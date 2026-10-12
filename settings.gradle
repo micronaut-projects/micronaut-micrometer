@@ -54,10 +54,14 @@ include 'test-suite-python'
 // micrometer-observation-kafka implements the KafkaConsumerProcessingObserver SPI of micronaut-kafka 6.3
 include 'micrometer-observation-kafka'
 
+// JMH benchmarks: not published, not part of the BOM
+include 'benchmarks'
+
 enableFeaturePreview 'TYPESAFE_PROJECT_ACCESSORS'
 
 micronautBuild {
     useStandardizedProjectNames = true
+    nonStandardProjectNamePrefixes.add('benchmarks')
     importMicronautCatalog()
     importMicronautCatalog("micronaut-aws")
     importMicronautCatalog("micronaut-cache")
