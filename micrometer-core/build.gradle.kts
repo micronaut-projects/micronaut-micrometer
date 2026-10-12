@@ -50,6 +50,7 @@ dependencies {
     testImplementation(mnR2dbc.r2dbc.pool)
     testImplementation(libs.reflections)
     testImplementation(libs.micrometer.java21)
+    testImplementation(mn.netty.pkitesting)
     testImplementation(mnTest.micronaut.test.junit5)
     testImplementation(mnLogging.logback.classic)
 
