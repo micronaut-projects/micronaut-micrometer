@@ -21,6 +21,7 @@ dependencies {
     compileOnly(mn.netty.transport.native.kqueue)
     compileOnly(mnR2dbc.r2dbc.pool)
     compileOnly(libs.hdr.histogram)
+    compileOnly(libs.micrometer.java21)
     compileOnly(mn.micronaut.retry)
 
     testAnnotationProcessor(mn.micronaut.inject.java)
@@ -48,6 +49,7 @@ dependencies {
     testImplementation(mn.netty.transport.native.kqueue)
     testImplementation(mnR2dbc.r2dbc.pool)
     testImplementation(libs.reflections)
+    testImplementation(libs.micrometer.java21)
     testImplementation(mnTest.micronaut.test.junit5)
     testImplementation(mnLogging.logback.classic)
 
