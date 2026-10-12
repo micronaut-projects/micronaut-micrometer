@@ -2,6 +2,9 @@ package io.micronaut.configuration.metrics.graal;
 
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micronaut.http.HttpHeaders;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.client.HttpClient;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -12,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +44,27 @@ class PrometheusEndpointTest {
         assertTrue(body.contains("jvm_memory_used_bytes"), body);
         // ProcessorMetrics only registers process.cpu.time when it can call getProcessCpuTime reflectively
         assertTrue(body.lines().anyMatch(line -> PROCESS_CPU_TIME_SAMPLE.matcher(line).matches()), body);
+    }
+
+    @Test
+    void testPrometheusEndpointFormats() {
+        Counter.builder("native.formats.counter").register(meterRegistry).increment();
+
+        HttpResponse<String> openMetrics = client.toBlocking().exchange(
+            HttpRequest.GET("/prometheus").header(HttpHeaders.ACCEPT, "application/openmetrics-text"), String.class);
+        assertTrue(openMetrics.header(HttpHeaders.CONTENT_TYPE).startsWith("application/openmetrics-text"));
+        assertTrue(openMetrics.body().contains("native_formats_counter_total 1.0"));
+        assertTrue(openMetrics.body().endsWith("# EOF\n"));
+
+        HttpResponse<byte[]> protobuf = client.toBlocking().exchange(
+            HttpRequest.GET("/prometheus").header(HttpHeaders.ACCEPT, "application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited"),
+            byte[].class);
+        assertTrue(protobuf.header(HttpHeaders.CONTENT_TYPE).startsWith("application/vnd.google.protobuf"));
+        assertTrue(new String(protobuf.body(), StandardCharsets.UTF_8).contains("native_formats_counter"));
+
+        String filtered = client.toBlocking().retrieve("/prometheus?includedNames=native_formats_counter");
+        assertTrue(filtered.contains("native_formats_counter_total 1.0"));
+        assertFalse(filtered.contains("jvm_memory_used_bytes"));
     }
 
     @Test
