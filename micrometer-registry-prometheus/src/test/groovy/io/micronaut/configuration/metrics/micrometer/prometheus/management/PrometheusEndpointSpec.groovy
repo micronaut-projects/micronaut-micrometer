@@ -13,15 +13,23 @@ import spock.lang.AutoCleanup
 import spock.lang.PendingFeature
 import spock.lang.Shared
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
 import java.io.IOException
 import java.io.OutputStream
-import java.io.UncheckedIOException
 import java.nio.charset.StandardCharsets
 import java.util.Locale
+import java.util.concurrent.Callable
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 class PrometheusEndpointSpec extends Specification {
+
+    PollingConditions conditions = new PollingConditions(timeout: 10)
 
     def setupSpec() {
         def registry = embeddedServer.applicationContext.getBean(MeterRegistry)
@@ -97,48 +105,115 @@ class PrometheusEndpointSpec extends Specification {
     }
 
     void "test large prometheus scrape read by short lived threads with a slow consumer"() {
-        given: 'a scrape larger than 64KB, read in chunks by threads that terminate between reads'
+        given: 'a scrape larger than the scrape buffer, read in chunks by threads that terminate between reads'
         def registry = new PrometheusMeterRegistry(io.micrometer.prometheusmetrics.PrometheusConfig.DEFAULT)
         2000.times { i ->
             Counter.builder("test.large.scrape.meter.with.a.long.name.$i").register(registry).increment()
         }
         def endpoint = new PrometheusEndpoint(registry)
         def expected = registry.scrape()
+        def readers = Executors.newVirtualThreadPerTaskExecutor()
 
         when:
         def inputStream = endpoint.scrapeStream()
         def output = new ByteArrayOutputStream()
-        IOException failure = null
-        int chunks = 0
-        boolean done = false
-        while (!done && failure == null) {
-            Thread.ofVirtual().start {
-                try {
-                    byte[] chunk = new byte[8192]
-                    int read = inputStream.read(chunk)
-                    if (read == -1) {
-                        done = true
-                    } else {
-                        output.write(chunk, 0, read)
-                    }
-                } catch (IOException e) {
-                    failure = e
-                }
-            }.join()
-            if (++chunks == 1) {
-                // a stalled consumer: the reading thread is gone while the scrape is still being produced
-                Thread.sleep(1500)
-            }
+        byte[] chunk = new byte[8192]
+        int read = readOnNewThread(readers, inputStream, chunk)
+        // a stalled consumer: the reading thread is gone while the scrape is still being produced
+        Thread.sleep(1500)
+        while (read != -1) {
+            output.write(chunk, 0, read)
+            read = readOnNewThread(readers, inputStream, chunk)
         }
         inputStream.close()
 
         then:
-        expected.getBytes(StandardCharsets.UTF_8).length > 64 * 1024
-        failure == null
+        expected.getBytes(StandardCharsets.UTF_8).length > PrometheusEndpoint.SCRAPE_BUFFER_SIZE
         output.toString(StandardCharsets.UTF_8) == expected
 
         cleanup:
+        readers.close()
         registry.close()
+    }
+
+    void "test a stalled reader bounds how far the scrape advances"() {
+        given: 'a scrape of 1 MiB written in 1 KiB chunks'
+        def registry = Mock(PrometheusMeterRegistry)
+        def written = new AtomicLong()
+        def scrapeSize = 1024 * 1024
+        registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+            byte[] bytes = new byte[1024]
+            Arrays.fill(bytes, (byte) 'a')
+            (scrapeSize / bytes.length).times {
+                outputStream.write(bytes)
+                written.addAndGet(bytes.length)
+            }
+        }
+        def endpoint = new PrometheusEndpoint(registry)
+        def readers = Executors.newVirtualThreadPerTaskExecutor()
+
+        when: 'nothing reads the response'
+        def inputStream = endpoint.scrapeStream()
+
+        then: 'the scrape stops once the buffer is full'
+        conditions.eventually {
+            assert written.get() == PrometheusEndpoint.SCRAPE_BUFFER_SIZE
+        }
+
+        when:
+        Thread.sleep(200)
+
+        then:
+        written.get() == PrometheusEndpoint.SCRAPE_BUFFER_SIZE
+        inputStream.available() == PrometheusEndpoint.SCRAPE_BUFFER_SIZE
+
+        when: 'successive threads read the rest'
+        byte[] chunk = new byte[16 * 1024]
+        long total = 0
+        int read = readOnNewThread(readers, inputStream, chunk)
+        while (read != -1) {
+            total += read
+            read = readOnNewThread(readers, inputStream, chunk)
+        }
+
+        then:
+        total == scrapeSize
+        written.get() == scrapeSize
+
+        cleanup:
+        inputStream?.close()
+        readers.close()
+    }
+
+    void "test closing the scrape stream early stops the scrape"() {
+        given:
+        def registry = Mock(PrometheusMeterRegistry)
+        def scrapeFailure = new CompletableFuture<Throwable>()
+        registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+            try {
+                while (true) {
+                    outputStream.write(new byte[1024])
+                }
+            } catch (IOException e) {
+                scrapeFailure.complete(e)
+                throw e
+            }
+        }
+        def endpoint = new PrometheusEndpoint(registry)
+
+        when:
+        def inputStream = endpoint.scrapeStream()
+        inputStream.read(new byte[1024])
+        inputStream.close()
+
+        then:
+        scrapeFailure.get(10, TimeUnit.SECONDS) instanceof IOException
+
+        when:
+        inputStream.read()
+
+        then:
+        thrown(IOException)
     }
 
     void "test prometheus scrape streams output"() {
@@ -181,11 +256,11 @@ class PrometheusEndpointSpec extends Specification {
         def failure = new IOException('boom')
 
         when:
-        endpoint.scrapeStream()
+        endpoint.scrapeStream().withCloseable { it.readAllBytes() }
 
         then:
-        def exception = thrown(UncheckedIOException)
-        exception.cause.is(failure)
+        def exception = thrown(IOException)
+        exception.is(failure)
         1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
             throw failure
         }
@@ -214,34 +289,46 @@ class PrometheusEndpointSpec extends Specification {
         0 * registry.scrape()
     }
 
-    void "test prometheus scrape stream does not use the deprecated executor"() {
+    void "test prometheus scrape is written on the scrape executor"() {
         given:
         def registry = Mock(PrometheusMeterRegistry)
-        def executor = Mock(ExecutorService)
+        def executor = Executors.newSingleThreadExecutor({ Runnable r -> new Thread(r, 'test-scrape-executor') })
         def endpoint = new PrometheusEndpoint(registry, executor)
+        String scrapeThread = null
 
         when:
         String result = endpoint.scrapeStream().getText(StandardCharsets.UTF_8.name())
 
         then:
         result == 'abc'
+        scrapeThread == 'test-scrape-executor'
         1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+            scrapeThread = Thread.currentThread().name
             outputStream.write('abc'.getBytes(StandardCharsets.UTF_8))
         }
-        0 * executor._
+
+        cleanup:
+        executor.shutdownNow()
     }
 
-    void "test prometheus scrape buffer is sized from the previous scrape"(int previousSize, int expected) {
-        expect:
-        PrometheusEndpoint.initialBufferSize(previousSize) == expected
+    void "test prometheus scrape stream is closed when the scrape executor rejects it"() {
+        given:
+        def registry = Mock(PrometheusMeterRegistry)
+        def executor = Executors.newSingleThreadExecutor()
+        executor.shutdown()
+        def endpoint = new PrometheusEndpoint(registry, executor)
 
-        where:
-        previousSize      | expected
-        0                 | 8 * 1024
-        1024              | 8 * 1024
-        64 * 1024         | 72 * 1024
-        1024 * 1024       | 1152 * 1024
-        Integer.MAX_VALUE | Integer.MAX_VALUE - 8
+        when:
+        endpoint.scrapeStream()
+
+        then:
+        thrown(RejectedExecutionException)
+        0 * registry._
+    }
+
+    private static int readOnNewThread(ExecutorService readers, InputStream inputStream, byte[] chunk) {
+        // each read runs on a new thread that terminates afterwards; a failed or stalled read fails the spec
+        readers.submit({ inputStream.read(chunk) } as Callable<Integer>).get(10, TimeUnit.SECONDS)
     }
 
     @PendingFeature

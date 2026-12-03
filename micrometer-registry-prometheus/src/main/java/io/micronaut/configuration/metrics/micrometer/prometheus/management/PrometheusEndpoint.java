@@ -19,15 +19,14 @@ import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import io.micronaut.management.endpoint.annotation.Endpoint;
 import io.micronaut.management.endpoint.annotation.Read;
 import io.micronaut.scheduling.TaskExecutors;
-import io.micronaut.scheduling.annotation.ExecuteOn;
 import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Adds a management endpoint for Prometheus.
@@ -38,30 +37,31 @@ import java.util.concurrent.ExecutorService;
 @Endpoint(PrometheusEndpoint.ID)
 public class PrometheusEndpoint {
     public static final String ID = "prometheus";
-    private static final int MIN_BUFFER_SIZE = 8 * 1024;
-    private static final int MAX_BUFFER_SIZE = Integer.MAX_VALUE - 8;
+
+    /**
+     * The number of bytes the scrape can advance ahead of the response.
+     */
+    static final int SCRAPE_BUFFER_SIZE = 64 * 1024;
 
     private final PrometheusMeterRegistry prometheusMeterRegistry;
-    // Size of the previous scrape, used to size the next buffer so large registries do not grow it repeatedly
-    private volatile int lastScrapeSize;
+    private final ExecutorService scrapeExecutor;
 
     /**
      * @param prometheusMeterRegistry The meter registry
      */
-    @Inject
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry) {
-        this.prometheusMeterRegistry = prometheusMeterRegistry;
+        this(prometheusMeterRegistry, ForkJoinPool.commonPool());
     }
 
     /**
      * @param prometheusMeterRegistry The meter registry
-     * @param scrapeExecutor Not used. The scrape is written on the thread that handles the request.
-     * @deprecated The scrape no longer runs on a separate executor. Use {@link #PrometheusEndpoint(PrometheusMeterRegistry)}.
+     * @param scrapeExecutor The executor that writes the scrape while the response reads it
      */
-    @Deprecated(since = "6.2", forRemoval = true)
+    @Inject
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
-                              ExecutorService scrapeExecutor) {
-        this(prometheusMeterRegistry);
+                              @Named(TaskExecutors.BLOCKING) ExecutorService scrapeExecutor) {
+        this.prometheusMeterRegistry = prometheusMeterRegistry;
+        this.scrapeExecutor = scrapeExecutor;
     }
 
     /**
@@ -78,46 +78,36 @@ public class PrometheusEndpoint {
     /**
      * Scrapes the data.
      *
-     * <p>The scrape is written to an in-memory buffer on the calling thread, and the returned stream reads from
-     * that buffer. The endpoint runs on the {@link TaskExecutors#BLOCKING} executor so that large scrapes do not
-     * block the event loop.</p>
+     * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
+     * bytes that the returned stream reads from, so a response holds at most that much of the scrape in memory.
+     * The stream can be read by successive threads, including threads that terminate between reads. A failure of
+     * the scrape is reported by the stream once the buffered data has been read, and closing the stream early stops
+     * the scrape.</p>
      *
      * @return the data
      */
     @Read(produces = "text/plain; version=0.0.4")
-    @ExecuteOn(TaskExecutors.BLOCKING)
     public InputStream scrapeStream() {
-        ScrapeBuffer buffer = new ScrapeBuffer(initialBufferSize(lastScrapeSize));
+        ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
         try {
-            prometheusMeterRegistry.scrape(buffer);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to scrape Prometheus meter registry", e);
+            scrapeExecutor.execute(() -> writeScrape(pipe));
+        } catch (RejectedExecutionException e) {
+            pipe.close();
+            throw e;
         }
-        lastScrapeSize = buffer.size();
-        return buffer.toInputStream();
+        return pipe.input();
     }
 
-    /**
-     * Sizes the buffer for the next scrape from the size of the previous one, with some headroom for new meters.
-     *
-     * @param previousSize The size of the previous scrape
-     * @return The initial buffer size
-     */
-    static int initialBufferSize(int previousSize) {
-        long size = (long) previousSize + (previousSize >> 3);
-        return (int) Math.min(MAX_BUFFER_SIZE, Math.max(MIN_BUFFER_SIZE, size));
-    }
-
-    /**
-     * A {@link ByteArrayOutputStream} that exposes its content as an {@link InputStream} without copying it.
-     */
-    private static final class ScrapeBuffer extends ByteArrayOutputStream {
-        ScrapeBuffer(int size) {
-            super(size);
-        }
-
-        InputStream toInputStream() {
-            return new ByteArrayInputStream(buf, 0, count);
+    private void writeScrape(ScrapePipe pipe) {
+        boolean completed = false;
+        Exception failure = null;
+        try {
+            prometheusMeterRegistry.scrape(pipe.output());
+            completed = true;
+        } catch (IOException | RuntimeException e) {
+            failure = e;
+        } finally {
+            pipe.finish(completed, failure);
         }
     }
 }
