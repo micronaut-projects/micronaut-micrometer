@@ -204,7 +204,7 @@ class PrometheusEndpointFormatsSpec extends Specification {
         server.close()
     }
 
-    void "the scrape is buffered and sized from the previous scrape"() {
+    void "successive scrapes of a format are each streamed"() {
         given:
         PrometheusEndpoint endpoint = server.applicationContext.getBean(PrometheusEndpoint)
 
@@ -215,8 +215,7 @@ class PrometheusEndpointFormatsSpec extends Specification {
 
         then:
         first.contentType.get().toString().startsWith('application/openmetrics-text')
-        firstBytes.length > 0
-        endpoint.lastScrapeSize > 0
-        second.body().bytes.length > 0
+        new String(firstBytes, StandardCharsets.UTF_8).endsWith('# EOF\n')
+        new String(second.body().bytes, StandardCharsets.UTF_8).endsWith('# EOF\n')
     }
 }
