@@ -1,8 +1,8 @@
 [versions]
-micronaut-platform = "5.2.2"
-micronaut = "5.2.15"
+micronaut-platform = "5.2.8"
+micronaut = "5.3.0"
 
-micronaut-gradle-plugin = "5.0.2"
+micronaut-gradle-plugin = "5.1.0"
 managed-metrics-core = '4.2.40'
 managed-micrometer = '1.17.1'
 managed-micrometer-tracing = '1.7.1'
@@ -19,14 +19,14 @@ jackson2 = '2.22.3'
 amqp-client = '5.37.0'
 
 micronaut-aws = "5.1.1"
-micronaut-cache = "6.1.1"
+micronaut-cache = "6.2.0"
 micronaut-grpc = "5.2.0"
 micronaut-r2dbc = "7.2.0"
 micronaut-rxjava3 = "4.1.0"
 micronaut-reactor = "4.3.0"
-micronaut-serde = "3.2.4"
-micronaut-sql = "7.2.0"
-micronaut-data = "5.2.2"
+micronaut-serde = "3.2.6"
+micronaut-sql = "7.2.1"
+micronaut-data = "5.2.5"
 micronaut-validation = "5.2.1"
 micronaut-logging = "2.1.0"
 
