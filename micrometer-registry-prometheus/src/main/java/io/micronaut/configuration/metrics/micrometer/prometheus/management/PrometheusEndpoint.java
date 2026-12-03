@@ -26,7 +26,6 @@ import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.management.endpoint.annotation.Endpoint;
 import io.micronaut.management.endpoint.annotation.Read;
 import io.micronaut.scheduling.TaskExecutors;
-import io.micronaut.scheduling.annotation.ExecuteOn;
 import io.prometheus.metrics.config.OpenMetrics2Properties;
 import io.prometheus.metrics.config.PrometheusProperties;
 import io.prometheus.metrics.config.PrometheusPropertiesLoader;
@@ -34,13 +33,11 @@ import io.prometheus.metrics.expositionformats.ExpositionFormatWriter;
 import io.prometheus.metrics.expositionformats.ExpositionFormats;
 import io.prometheus.metrics.expositionformats.OpenMetrics2TextFormatWriter;
 import jakarta.inject.Inject;
+import jakarta.inject.Named;
 import org.jspecify.annotations.Nullable;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,6 +48,8 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Adds a management endpoint for Prometheus.
@@ -80,18 +79,20 @@ public class PrometheusEndpoint {
     static final String OPENMETRICS_FORMAT = "application/openmetrics-text; version=1.0.0; charset=utf-8";
     static final String PROTOBUF_FORMAT = "application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited";
 
+    /**
+     * The number of bytes the scrape can advance ahead of the response.
+     */
+    static final int SCRAPE_BUFFER_SIZE = 64 * 1024;
+
     private static final String WILDCARD = "*";
     private static final String Q_PARAMETER = "q";
     // a media type is more specific than a type range whatever the number of parameters
     private static final int PARAMETER_SPECIFICITY = 64;
-    private static final int MIN_BUFFER_SIZE = 8 * 1024;
-    private static final int MAX_BUFFER_SIZE = Integer.MAX_VALUE - 8;
 
     private final PrometheusMeterRegistry prometheusMeterRegistry;
     // the representations of the scrape, the text format first
     private final List<Representation> representations;
-    // Size of the previous scrape, used to size the next buffer so large registries do not grow it repeatedly
-    private volatile int lastScrapeSize;
+    private final ExecutorService scrapeExecutor;
 
     /**
      * @param prometheusMeterRegistry The meter registry
@@ -106,23 +107,36 @@ public class PrometheusEndpoint {
      * @param openMetricsEnabled Whether the OpenMetrics format can be returned
      * @since 6.2.0
      */
-    @Inject
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
                               PrometheusConfig prometheusConfig,
-                              @Property(name = OPENMETRICS_ENABLED, defaultValue = "true") boolean openMetricsEnabled) {
-        this.prometheusMeterRegistry = prometheusMeterRegistry;
-        this.representations = representations(ExpositionFormats.init(prometheusProperties(prometheusConfig)), openMetricsEnabled);
+                              boolean openMetricsEnabled) {
+        this(prometheusMeterRegistry, prometheusConfig, openMetricsEnabled, ForkJoinPool.commonPool());
     }
 
     /**
      * @param prometheusMeterRegistry The meter registry
-     * @param scrapeExecutor Not used. The scrape is written on the thread that handles the request.
-     * @deprecated The scrape no longer runs on a separate executor. Use {@link #PrometheusEndpoint(PrometheusMeterRegistry)}.
+     * @param prometheusConfig The configuration of the meter registry, which selects the available formats
+     * @param openMetricsEnabled Whether the OpenMetrics format can be returned
+     * @param scrapeExecutor The executor that writes the scrape while the response reads it
+     * @since 6.2.0
      */
-    @Deprecated(since = "6.2", forRemoval = true)
+    @Inject
+    public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
+                              PrometheusConfig prometheusConfig,
+                              @Property(name = OPENMETRICS_ENABLED, defaultValue = "true") boolean openMetricsEnabled,
+                              @Named(TaskExecutors.BLOCKING) ExecutorService scrapeExecutor) {
+        this.prometheusMeterRegistry = prometheusMeterRegistry;
+        this.representations = representations(ExpositionFormats.init(prometheusProperties(prometheusConfig)), openMetricsEnabled);
+        this.scrapeExecutor = scrapeExecutor;
+    }
+
+    /**
+     * @param prometheusMeterRegistry The meter registry
+     * @param scrapeExecutor The executor that writes the scrape while the response reads it
+     */
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
                               ExecutorService scrapeExecutor) {
-        this(prometheusMeterRegistry);
+        this(prometheusMeterRegistry, PrometheusConfig.DEFAULT, true, scrapeExecutor);
     }
 
     /**
@@ -150,9 +164,11 @@ public class PrometheusEndpoint {
     /**
      * Scrapes the data in the format that the {@code Accept} header asks for.
      *
-     * <p>The scrape is written to an in-memory buffer on the calling thread, and the response body reads from
-     * that buffer. The endpoint runs on the {@link TaskExecutors#BLOCKING} executor so that large scrapes do not
-     * block the event loop.</p>
+     * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
+     * bytes that the response body reads from, so a response holds at most that much of the scrape in memory.
+     * The body can be read by successive threads, including threads that terminate between reads. A failure of
+     * the scrape is reported by the body once the buffered data has been read, and closing the body early stops
+     * the scrape.</p>
      *
      * @param accept The {@code Accept} header
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
@@ -161,20 +177,33 @@ public class PrometheusEndpoint {
      * @since 6.2.0
      */
     @Read(produces = {TEXT_FORMAT, OPENMETRICS_FORMAT, PROTOBUF_FORMAT})
-    @ExecuteOn(TaskExecutors.BLOCKING)
     public HttpResponse<InputStream> scrape(@Header(HttpHeaders.ACCEPT) @Nullable String accept,
                                             @QueryValue @Nullable Set<String> includedNames) {
         ExpositionFormatWriter writer = findWriter(accept);
-        ScrapeBuffer buffer = new ScrapeBuffer(initialBufferSize(lastScrapeSize));
+        String contentType = writer.getContentType();
+        Set<String> names = includedNames == null || includedNames.isEmpty() ? null : includedNames;
+        ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
+        try {
+            scrapeExecutor.execute(() -> writeScrape(pipe, contentType, names));
+        } catch (RejectedExecutionException e) {
+            pipe.close();
+            throw e;
+        }
+        return HttpResponse.ok(pipe.input()).contentType(contentType);
+    }
+
+    private void writeScrape(ScrapePipe pipe, String contentType, @Nullable Set<String> includedNames) {
+        boolean completed = false;
+        Exception failure = null;
         try {
             // the registry selects the same writer from its content type, as its formats use the same properties
-            prometheusMeterRegistry.scrape(buffer, writer.getContentType(),
-                includedNames == null || includedNames.isEmpty() ? null : includedNames);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to scrape Prometheus meter registry", e);
+            prometheusMeterRegistry.scrape(pipe.output(), contentType, includedNames);
+            completed = true;
+        } catch (IOException | RuntimeException e) {
+            failure = e;
+        } finally {
+            pipe.finish(completed, failure);
         }
-        lastScrapeSize = buffer.size();
-        return HttpResponse.ok(buffer.toInputStream()).contentType(writer.getContentType());
     }
 
     /**
@@ -249,17 +278,6 @@ public class PrometheusEndpoint {
         // the same properties as PrometheusMeterRegistry, so that the formats match those of the registry
         Properties properties = prometheusConfig.prometheusProperties();
         return properties != null ? PrometheusPropertiesLoader.load(properties) : PrometheusPropertiesLoader.load();
-    }
-
-    /**
-     * Sizes the buffer for the next scrape from the size of the previous one, with some headroom for new meters.
-     *
-     * @param previousSize The size of the previous scrape
-     * @return The initial buffer size
-     */
-    static int initialBufferSize(int previousSize) {
-        long size = (long) previousSize + (previousSize >> 3);
-        return (int) Math.min(MAX_BUFFER_SIZE, Math.max(MIN_BUFFER_SIZE, size));
     }
 
     /**
@@ -396,19 +414,6 @@ public class PrometheusEndpoint {
             return value.length() >= 2 && value.charAt(0) == '"' && value.charAt(value.length() - 1) == '"'
                 ? value.substring(1, value.length() - 1)
                 : value;
-        }
-    }
-
-    /**
-     * A {@link ByteArrayOutputStream} that exposes its content as an {@link InputStream} without copying it.
-     */
-    private static final class ScrapeBuffer extends ByteArrayOutputStream {
-        ScrapeBuffer(int size) {
-            super(size);
-        }
-
-        InputStream toInputStream() {
-            return new ByteArrayInputStream(buf, 0, count);
         }
     }
 }
