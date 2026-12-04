@@ -7,15 +7,23 @@ import io.micrometer.observation.ObservationRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.MutableHttpRequest
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
+import io.micronaut.http.filter.FilterContinuation
 import io.micronaut.micrometer.observation.http.AbstractObservationFilter
+import io.micronaut.micrometer.observation.http.client.ObservationClientFilter
 import io.micronaut.runtime.server.EmbeddedServer
 import jakarta.inject.Singleton
 import spock.lang.AutoCleanup
 import spock.lang.Specification
+import spock.lang.Unroll
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
 
 /**
  * When the observation registry is a no-op (e.g. no handler) or the HTTP observations are
@@ -70,6 +78,72 @@ class ObservationHttpNoopRegistrySpec extends Specification {
 
         cleanup:
         client?.close()
+    }
+
+    @Unroll
+    void 'the client filter returns the stage of the continuation and attaches no observation when #reason'() {
+        given:
+        ObservationClientFilter filter = new ObservationClientFilter(registry, null, null)
+        MutableHttpRequest<?> request = HttpRequest.GET('http://localhost/noop/attribute')
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+
+        when:
+        CompletionStage<HttpResponse<?>> result = filter.request(request, new FixedContinuation(downstream))
+
+        then:
+        result.is(downstream)
+        !request.getAttribute(AbstractObservationFilter.MICROMETER_OBSERVATION_ATTRIBUTE_KEY).isPresent()
+
+        where:
+        reason                               | registry
+        'the registry is a no-op'            | ObservationRegistry.NOOP
+        'a predicate rejects the observation' | registry({ String name, Observation.Context ctx -> false } as ObservationPredicate)
+    }
+
+    void 'the client filter observes the request when the registry observes it'() {
+        given: 'the counterpart of the no-op cases, so that their assertions can fail'
+        ObservationClientFilter filter = new ObservationClientFilter(registry({ String name, Observation.Context ctx -> true } as ObservationPredicate), null, null)
+        MutableHttpRequest<?> request = HttpRequest.GET('http://localhost/noop/attribute')
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+
+        when:
+        CompletionStage<HttpResponse<?>> result = filter.request(request, new FixedContinuation(downstream))
+
+        then:
+        !result.is(downstream)
+        request.getAttribute(AbstractObservationFilter.MICROMETER_OBSERVATION_ATTRIBUTE_KEY).isPresent()
+
+        cleanup:
+        downstream.complete(null)
+    }
+
+    private static ObservationRegistry registry(ObservationPredicate predicate) {
+        ObservationRegistry registry = ObservationRegistry.create()
+        registry.observationConfig()
+            .observationHandler({ Observation.Context ctx -> true } as io.micrometer.observation.ObservationHandler)
+            .observationPredicate(predicate)
+        registry
+    }
+
+    /**
+     * Proceeds with a fixed stage.
+     */
+    private static final class FixedContinuation implements FilterContinuation<CompletionStage<HttpResponse<?>>> {
+        private final CompletionStage<HttpResponse<?>> stage
+
+        FixedContinuation(CompletionStage<HttpResponse<?>> stage) {
+            this.stage = stage
+        }
+
+        @Override
+        FilterContinuation<CompletionStage<HttpResponse<?>>> request(HttpRequest<?> request) {
+            this
+        }
+
+        @Override
+        CompletionStage<HttpResponse<?>> proceed() {
+            stage
+        }
     }
 
     @Requires(property = 'spec.name', value = SPEC_NAME)
