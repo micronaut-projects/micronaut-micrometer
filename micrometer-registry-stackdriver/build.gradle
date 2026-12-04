@@ -5,4 +5,5 @@ plugins {
 dependencies {
     api libs.micrometer.registry.stackdriver
     implementation(mnGrpc.protobuf.java) // apply com.google.protobuf:protobuf-java directly because the version brought transitively contains a vulnerable version.
+    implementation(libs.guava) // apply com.google.guava:guava directly because the version brought transitively by google-cloud-monitoring is vulnerable (GHSA-xxph-c9ww-hj94).
 }

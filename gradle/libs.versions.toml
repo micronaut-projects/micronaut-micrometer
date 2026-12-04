@@ -1,6 +1,6 @@
 [versions]
 micronaut-platform = "5.2.2"
-micronaut = "5.2.15"
+micronaut = "5.3.0"
 
 micronaut-gradle-plugin = "5.0.2"
 managed-metrics-core = '4.2.40'
@@ -14,6 +14,7 @@ reflections = '0.10.2'
 hdr-histogram = '2.2.2'
 rabbitmq = '5.33.1'
 httpclient5 = '5.6.5'
+guava = '33.8.0-jre'
 
 jackson2 = '2.22.3'
 amqp-client = '5.37.0'
@@ -51,6 +52,7 @@ boms-micrometer = { module = 'io.micrometer:micrometer-bom', version.ref = 'mana
 grpc-api = { module = 'io.grpc:grpc-api' }
 hdr-histogram = { module = 'org.hdrhistogram:HdrHistogram', version.ref = 'hdr-histogram' }
 httpclient5 = { module = 'org.apache.httpcomponents.client5:httpclient5', version.ref = 'httpclient5' }
+guava = { module = 'com.google.guava:guava', version.ref = 'guava' }
 jackson2-core = { module = 'com.fasterxml.jackson.core:jackson-core', version.ref = 'jackson2' }
 jackson2-databind = { module = 'com.fasterxml.jackson.core:jackson-databind', version.ref = 'jackson2' }
 amqp-client = { module = 'com.rabbitmq:amqp-client', version.ref = 'amqp-client' }
