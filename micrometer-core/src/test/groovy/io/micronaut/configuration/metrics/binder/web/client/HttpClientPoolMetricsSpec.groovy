@@ -26,11 +26,15 @@ import io.micronaut.websocket.annotation.OnMessage
 import io.micronaut.websocket.annotation.OnOpen
 import io.micronaut.websocket.annotation.ServerWebSocket
 import io.netty.bootstrap.Bootstrap
+import io.netty.channel.ChannelFactory
+import io.netty.channel.ChannelFuture
 import io.netty.channel.ChannelInboundHandlerAdapter
+import io.netty.channel.DefaultEventLoopGroup
 import io.netty.channel.EventLoopGroup
 import io.netty.channel.MultiThreadIoEventLoopGroup
 import io.netty.channel.nio.NioIoHandler
 import io.netty.channel.socket.nio.NioDatagramChannel
+import io.netty.channel.socket.nio.NioSocketChannel
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -39,6 +43,7 @@ import spock.lang.Unroll
 import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 import static io.micronaut.configuration.metrics.binder.web.client.HttpClientPoolMetrics.CONNECTIONS
@@ -115,6 +120,44 @@ class HttpClientPoolMetricsSpec extends Specification {
                 "micronaut.server.ssl.port"                                : 0,
                 "micronaut.http.client.ssl.insecure-trust-all-certificates": true
         ]
+    }
+
+    void "test a connection attempt is pending until the TLS handshake completes and its time includes the wait"() {
+        given: "a TCP relay to the server that holds each connection until it is released"
+        EmbeddedServer embeddedServer = startServer(TLS_PROPERTIES)
+        ApplicationContext context = embeddedServer.applicationContext
+        MeterRegistry registry = context.getBean(MeterRegistry)
+        HoldingRelay relay = new HoldingRelay(embeddedServer.port)
+        HttpClient client = context.createBean(HttpClient, new URL("https://localhost:$relay.port"))
+
+        when: "a request opens a connection whose TLS handshake is held"
+        CompletableFuture<String> response = Mono.from(client.retrieve("/pool-metrics")).toFuture()
+
+        then:
+        conditions.eventually {
+            assert gauge(registry, CONNECTIONS, STATE_PENDING) == 1
+        }
+        gauge(registry, CONNECTIONS, STATE_OPEN) == 0
+        createTime(registry).count() == 0
+
+        when: "the relay lets the handshake through after a wait"
+        long heldNanos = System.nanoTime()
+        Thread.sleep(300)
+        heldNanos = System.nanoTime() - heldNanos
+        relay.release.countDown()
+
+        then:
+        response.get(10, TimeUnit.SECONDS) == "root"
+        gauge(registry, CONNECTIONS, STATE_PENDING) == 0
+        gauge(registry, CONNECTIONS, STATE_OPEN) == 1
+        createTime(registry).count() == 1
+        createTime(registry).totalTime(TimeUnit.NANOSECONDS) >= heldNanos
+        registry.get(CONNECTIONS_FAILED).counter().count() == 0
+
+        cleanup:
+        client?.close()
+        relay?.close()
+        embeddedServer.close()
     }
 
     @Unroll
@@ -215,11 +258,17 @@ class HttpClientPoolMetricsSpec extends Specification {
         Bootstrap bootstrap = new Bootstrap().channel(NioDatagramChannel).handler(new ChannelInboundHandlerAdapter())
         EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory())
         NioDatagramChannel udp = new NioDatagramChannel()
+        NettyClientCustomizer attempt = customizer.specializeForBootstrap(bootstrap)
+
+        when: 'the UDP channel is registered with the initializer of the attempt'
+        udp.pipeline().addLast(bootstrap.config().handler())
         group.register(udp).sync()
 
+        then:
+        gauge(registry, CONNECTIONS, STATE_PENDING) == 1
+
         when: 'the connection holder of the QUIC channel builds the stream pipeline of the connection'
-        NettyClientCustomizer connection = customizer.specializeForBootstrap(bootstrap)
-            .specializeForChannel(udp, NettyClientCustomizer.ChannelRole.CONNECTION)
+        NettyClientCustomizer connection = attempt.specializeForChannel(udp, NettyClientCustomizer.ChannelRole.CONNECTION)
         connection.onStreamPipelineBuilt()
 
         then:
@@ -259,6 +308,59 @@ class HttpClientPoolMetricsSpec extends Specification {
         embeddedServer.close()
     }
 
+    @Unroll
+    void "test a channel that cannot be #failure leaves no pending connection"() {
+        given:
+        SimpleMeterRegistry registry = new SimpleMeterRegistry()
+        HttpClientPoolMetricsCustomizer customizer = new HttpClientPoolMetricsCustomizer(new HttpClientPoolMetrics(registry))
+        EventLoopGroup group = new DefaultEventLoopGroup(1)
+        Bootstrap bootstrap = new Bootstrap()
+            .group(group)
+            .channelFactory(channelFactory)
+            .handler(new ChannelInboundHandlerAdapter())
+            .remoteAddress("localhost", 1)
+
+        when:
+        customizer.specializeForBootstrap(bootstrap)
+        ChannelFuture connect = bootstrap.connect().await()
+
+        then:
+        !connect.success
+        gauge(registry, CONNECTIONS, STATE_PENDING) == 0
+        registry.get(CONNECTIONS_FAILED).counter().count() == 0
+
+        cleanup:
+        group?.shutdownGracefully()
+
+        where:
+        failure      | channelFactory
+        "created"    | ({ throw new IllegalStateException("no channel") } as ChannelFactory)
+        // a NIO channel is not compatible with the event loops of a DefaultEventLoopGroup
+        "registered" | ({ new NioSocketChannel() } as ChannelFactory)
+    }
+
+    void "test a wss connection that fails before its WebSocket handler is added is not a failed pool connection"() {
+        given:
+        EmbeddedServer embeddedServer = startServer(["micronaut.http.client.ssl.enabled": false])
+        ApplicationContext context = embeddedServer.applicationContext
+        MeterRegistry registry = context.getBean(MeterRegistry)
+        WebSocketClient webSocketClient = context.getBean(WebSocketClient)
+
+        when:
+        Flux.from(webSocketClient.connect(WebSocketDummyClient, URI.create("wss://localhost:$embeddedServer.port/pool-metrics-ws/Travolta"))).blockFirst()
+
+        then:
+        thrown(Exception)
+        conditions.eventually {
+            assert gauge(registry, CONNECTIONS, STATE_PENDING) == 0
+        }
+        registry.get(CONNECTIONS_FAILED).counter().count() == 0
+        gauge(registry, CONNECTIONS, STATE_OPEN) == 0
+
+        cleanup:
+        embeddedServer.close()
+    }
+
     void "test websocket clients do not register pool connections"() {
         given:
         EmbeddedServer embeddedServer = startServer()
@@ -285,6 +387,71 @@ class HttpClientPoolMetricsSpec extends Specification {
 
         cleanup:
         embeddedServer.close()
+    }
+
+    private static final Map<String, Object> TLS_PROPERTIES = [
+            "micronaut.server.http-version"                            : "HTTP_2_0",
+            "micronaut.server.ssl.build-self-signed"                   : true,
+            "micronaut.server.ssl.enabled"                             : true,
+            "micronaut.server.ssl.port"                                : 0,
+            "micronaut.http.client.ssl.insecure-trust-all-certificates": true
+    ]
+
+    private static io.micrometer.core.instrument.Timer createTime(MeterRegistry registry) {
+        // the protocol is h2 or http/1.1 depending on the ALPN support of the TLS provider
+        def timers = registry.find(CONNECTIONS_CREATE_TIME).timers().findAll { it.count() > 0 }
+        timers ? timers.first() : registry.get(CONNECTIONS_CREATE_TIME).tag(PROTOCOL_TAG, HTTP_2).timer()
+    }
+
+    /**
+     * Accepts TCP connections and relays them to the target port once released.
+     */
+    private static final class HoldingRelay implements Closeable {
+        final CountDownLatch release = new CountDownLatch(1)
+        private final ServerSocket serverSocket = new ServerSocket(0)
+        private final List<Socket> sockets = Collections.synchronizedList([])
+
+        HoldingRelay(int targetPort) {
+            Thread.startDaemon("holding-relay") {
+                while (!serverSocket.closed) {
+                    Socket inbound
+                    try {
+                        inbound = serverSocket.accept()
+                    } catch (IOException ignored) {
+                        return
+                    }
+                    sockets << inbound
+                    Thread.startDaemon("holding-relay-connection") {
+                        release.await(10, TimeUnit.SECONDS)
+                        Socket outbound = new Socket("localhost", targetPort)
+                        sockets << outbound
+                        Thread.startDaemon("holding-relay-out") { pipe(inbound, outbound) }
+                        pipe(outbound, inbound)
+                    }
+                }
+            }
+        }
+
+        int getPort() {
+            serverSocket.localPort
+        }
+
+        private static void pipe(Socket from, Socket to) {
+            try {
+                from.inputStream.transferTo(to.outputStream)
+            } catch (IOException ignored) {
+            } finally {
+                from.close()
+                to.close()
+            }
+        }
+
+        @Override
+        void close() {
+            release.countDown()
+            serverSocket.close()
+            sockets.each { it.close() }
+        }
     }
 
     private static EmbeddedServer startServer(Map<String, Object> properties = [:]) {
