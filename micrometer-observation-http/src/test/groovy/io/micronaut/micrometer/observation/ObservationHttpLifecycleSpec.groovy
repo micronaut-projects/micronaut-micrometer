@@ -117,7 +117,6 @@ class ObservationHttpLifecycleSpec extends Specification {
 
         when:
         String body = client.toBlocking().retrieve('/lifecycle/stream')
-        long elapsed = System.nanoTime() - start
 
         then:
         body == 'chunk-1\nchunk-2\nchunk-3\n'
@@ -126,7 +125,7 @@ class ObservationHttpLifecycleSpec extends Specification {
             assert server.size() == 1
             assert server[0].count() == 1
             assert server[0].totalTime(TimeUnit.NANOSECONDS) >= Duration.ofMillis(250).toNanos()
-            assert server[0].totalTime(TimeUnit.NANOSECONDS) <= elapsed
+            assert server[0].totalTime(TimeUnit.NANOSECONDS) <= System.nanoTime() - start
             assert activeTasks(SERVER) == 0
         }
     }

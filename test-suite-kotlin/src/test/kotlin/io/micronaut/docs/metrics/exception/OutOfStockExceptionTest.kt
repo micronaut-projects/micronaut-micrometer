@@ -35,7 +35,8 @@ class OutOfStockExceptionTest {
         val search = meterRegistry.find("http.server.requests")
             .tags("uri", "/stock/{name}", "exception", "OutOfStockException", "status", "200")
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-        while (search.timer() == null && System.nanoTime() < deadline) {
+        // a timer is visible before its first sample is counted
+        while ((search.timer()?.count() ?: 0L) == 0L && System.nanoTime() < deadline) {
             Thread.onSpinWait()
         }
         val timer = search.timer()

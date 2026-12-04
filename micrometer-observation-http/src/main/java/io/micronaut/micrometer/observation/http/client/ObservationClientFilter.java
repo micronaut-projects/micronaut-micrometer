@@ -116,16 +116,18 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
     /**
      * The stage returned by the filter: it stops the observation exactly once, when the downstream
      * completes or when it is cancelled, and only then completes with the outcome of the downstream,
-     * in the context of the caller.
+     * in the context of the caller. The first of the two to claim the stage decides both the outcome
+     * of the observation and the returned outcome: a cancellation that comes while the observation
+     * is being stopped with the response fails.
      */
     private static final class ClientObservation extends CompletableFuture<HttpResponse<?>>
         implements BiConsumer<HttpResponse<?>, Throwable> {
 
-        private static final VarHandle STOPPED_HANDLE;
+        private static final VarHandle CLAIMED_HANDLE;
 
         static {
             try {
-                STOPPED_HANDLE = MethodHandles.lookup().findVarHandle(ClientObservation.class, "stopped", boolean.class);
+                CLAIMED_HANDLE = MethodHandles.lookup().findVarHandle(ClientObservation.class, "claimed", boolean.class);
             } catch (ReflectiveOperationException e) {
                 throw new ExceptionInInitializerError(e);
             }
@@ -136,8 +138,8 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
         private final PropagatedContext completionContext;
         @Nullable
         private CompletableFuture<HttpResponse<?>> downstream;
-        @SuppressWarnings("unused") // accessed through STOPPED_HANDLE
-        private volatile boolean stopped;
+        @SuppressWarnings("unused") // accessed through CLAIMED_HANDLE
+        private volatile boolean claimed;
 
         ClientObservation(Observation observation, ClientRequestObservationContext context, PropagatedContext completionContext) {
             this.observation = observation;
@@ -154,32 +156,62 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
 
         @Override
         public void accept(@Nullable HttpResponse<?> response, @Nullable Throwable error) {
-            Throwable failure = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            if (failure == null) {
-                stop(response, null);
-            } else if (failure instanceof CancellationException) {
-                stop(null, null);
-            } else {
-                stop(failure instanceof HttpResponseProvider provider ? provider.getResponse() : null, failure);
+            if (!claim()) {
+                // cancelled: the observation was stopped
+                return;
             }
-            if (completionContext.isBound()) {
-                completeWith(response, failure);
-            } else {
-                completionContext.propagate(() -> completeWith(response, failure));
+            Throwable failure = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            try {
+                if (failure == null) {
+                    stop(response, null);
+                } else if (failure instanceof CancellationException) {
+                    stop(null, null);
+                } else {
+                    stop(responseOf(failure), failure);
+                }
+            } finally {
+                if (completionContext.isBound()) {
+                    completeWith(response, failure);
+                } else {
+                    completionContext.propagate(() -> completeWith(response, failure));
+                }
             }
         }
 
         @Override
         public boolean cancel(boolean mayInterruptIfRunning) {
+            if (!claim()) {
+                // completed, or completing with the outcome of the downstream
+                return false;
+            }
             boolean cancelled = super.cancel(mayInterruptIfRunning);
-            if (cancelled) {
-                stop(null, null);
-                CompletableFuture<HttpResponse<?>> future = downstream;
-                if (future != null) {
-                    future.cancel(mayInterruptIfRunning);
-                }
+            stop(null, null);
+            CompletableFuture<HttpResponse<?>> future = downstream;
+            if (future != null) {
+                future.cancel(mayInterruptIfRunning);
             }
             return cancelled;
+        }
+
+        private boolean claim() {
+            return CLAIMED_HANDLE.compareAndSet(this, false, true);
+        }
+
+        /**
+         * @param failure The failure
+         * @return The response of an {@link HttpResponseProvider} failure, or {@code null}, also if
+         * the failure cannot provide it
+         */
+        @Nullable
+        private static HttpResponse<?> responseOf(Throwable failure) {
+            if (failure instanceof HttpResponseProvider provider) {
+                try {
+                    return provider.getResponse();
+                } catch (RuntimeException e) {
+                    LOG.warn("Failed to get the response of the failure {}: {}", failure, e.getMessage(), e);
+                }
+            }
+            return null;
         }
 
         @Nullable
@@ -200,9 +232,6 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
          * @param failure  The failure, or {@code null}
          */
         private void stop(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
-            if (!STOPPED_HANDLE.compareAndSet(this, false, true)) {
-                return;
-            }
             try {
                 if (failure != null) {
                     observation.error(failure);

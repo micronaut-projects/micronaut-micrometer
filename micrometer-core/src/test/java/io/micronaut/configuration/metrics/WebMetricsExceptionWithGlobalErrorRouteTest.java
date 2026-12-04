@@ -38,7 +38,9 @@ class WebMetricsExceptionWithGlobalErrorRouteTest {
         Assertions.assertEquals("BAD REQUEST FROM HANDLER", e.getMessage());
         // the server timer is recorded once the response was written
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (meterRegistry.find("http.server.requests").tags("uri", "/metrics/test", "status", "400").timer() == null && System.nanoTime() < deadline) {
+        // a timer is visible before its first sample is counted
+        var search = meterRegistry.find("http.server.requests").tags("uri", "/metrics/test", "status", "400");
+        while ((search.timer() == null || search.timer().count() == 0) && System.nanoTime() < deadline) {
             Thread.onSpinWait();
         }
         long count = meterRegistry.timer("http.server.requests", List.of(Tag.of("method", "GET"), Tag.of("uri", "/metrics/test"), Tag.of("status", "400"), Tag.of("exception", "IllegalArgumentException"))).count();

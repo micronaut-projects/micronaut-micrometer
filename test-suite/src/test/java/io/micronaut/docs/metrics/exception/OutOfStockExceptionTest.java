@@ -37,7 +37,8 @@ class OutOfStockExceptionTest {
         var search = meterRegistry.find("http.server.requests")
                 .tags("uri", "/stock/{name}", "exception", "OutOfStockException", "status", "200");
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (search.timer() == null && System.nanoTime() < deadline) {
+        // a timer is visible before its first sample is counted
+        while ((search.timer() == null || search.timer().count() == 0) && System.nanoTime() < deadline) {
             Thread.onSpinWait();
         }
         var timer = search.timer();

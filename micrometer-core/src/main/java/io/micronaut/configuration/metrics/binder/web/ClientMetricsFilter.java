@@ -19,7 +19,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.configuration.metrics.annotation.RequiresMetrics;
 import io.micronaut.configuration.metrics.binder.web.config.HttpClientMeterConfig;
 import io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig;
-import io.micronaut.context.annotation.Property;
+import io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.util.SupplierUtil;
@@ -38,7 +38,6 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
-import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -54,7 +53,8 @@ import static io.micronaut.core.util.StringUtils.FALSE;
  *
  * <p>An around filter: the timer of the request is recorded exactly once, when the response or
  * the failure is received (the response of an error status is taken from the
- * {@link HttpResponseProvider} failure), or when the request is cancelled.</p>
+ * {@link HttpResponseProvider} failure), or when the request is cancelled. The outcome that
+ * completes the returned stage is the outcome that is recorded.</p>
  *
  * @author Denis Stepanov
  * @since 5.7
@@ -76,12 +76,12 @@ final class ClientMetricsFilter {
 
     /**
      * @param meterRegistryProvider the meter registry provider
-     * @param exclusions            the regular expressions of the paths not to record
+     * @param exclusionsConfig      the paths not to record
      */
     public ClientMetricsFilter(Provider<MeterRegistry> meterRegistryProvider,
-                               @Property(name = "micronaut.metrics.http.client.exclusions") @Nullable List<String> exclusions) {
+                               HttpMetricsExclusionsConfig.Client exclusionsConfig) {
         this.meterRegistry = SupplierUtil.memoized(meterRegistryProvider::get);
-        this.exclusions = HttpPathExclusions.of(exclusions);
+        this.exclusions = HttpPathExclusions.of(exclusionsConfig.exclusions());
     }
 
     /**
@@ -104,15 +104,17 @@ final class ClientMetricsFilter {
     /**
      * The stage returned by the filter: it records the timer exactly once, when the downstream
      * completes or when it is cancelled, and then completes with the outcome of the downstream.
+     * The first of the two to claim the stage decides both the recorded and the returned outcome:
+     * a cancellation that comes while the response is being recorded fails.
      */
     private static final class RequestMetrics extends CompletableFuture<HttpResponse<?>>
         implements BiConsumer<HttpResponse<?>, Throwable> {
 
-        private static final VarHandle RECORDED_HANDLE;
+        private static final VarHandle CLAIMED_HANDLE;
 
         static {
             try {
-                RECORDED_HANDLE = MethodHandles.lookup().findVarHandle(RequestMetrics.class, "recorded", boolean.class);
+                CLAIMED_HANDLE = MethodHandles.lookup().findVarHandle(RequestMetrics.class, "claimed", boolean.class);
             } catch (ReflectiveOperationException e) {
                 throw new ExceptionInInitializerError(e);
             }
@@ -123,8 +125,8 @@ final class ClientMetricsFilter {
         private final long start = System.nanoTime();
         @Nullable
         private CompletableFuture<HttpResponse<?>> downstream;
-        @SuppressWarnings("unused") // accessed through RECORDED_HANDLE
-        private volatile boolean recorded;
+        @SuppressWarnings("unused") // accessed through CLAIMED_HANDLE
+        private volatile boolean claimed;
 
         RequestMetrics(ClientMetricsFilter filter, HttpRequest<?> request) {
             this.filter = filter;
@@ -140,27 +142,60 @@ final class ClientMetricsFilter {
 
         @Override
         public void accept(@Nullable HttpResponse<?> response, @Nullable Throwable error) {
+            if (!claim()) {
+                // cancelled: the cancellation was recorded
+                return;
+            }
             Throwable failure = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            if (failure == null) {
-                recordOnce(response, null);
-                complete(response);
-            } else {
-                recordOnce(failure instanceof HttpResponseProvider provider ? provider.getResponse() : null, failure);
-                completeExceptionally(failure);
+            try {
+                if (failure == null) {
+                    record(response, null);
+                } else {
+                    record(responseOf(failure), failure);
+                }
+            } finally {
+                if (failure == null) {
+                    complete(response);
+                } else {
+                    completeExceptionally(failure);
+                }
             }
         }
 
         @Override
         public boolean cancel(boolean mayInterruptIfRunning) {
+            if (!claim()) {
+                // completed, or completing with the outcome of the downstream
+                return false;
+            }
             boolean cancelled = super.cancel(mayInterruptIfRunning);
-            if (cancelled) {
-                recordOnce(null, new CancellationException());
-                CompletableFuture<HttpResponse<?>> future = downstream;
-                if (future != null) {
-                    future.cancel(mayInterruptIfRunning);
-                }
+            record(null, new CancellationException());
+            CompletableFuture<HttpResponse<?>> future = downstream;
+            if (future != null) {
+                future.cancel(mayInterruptIfRunning);
             }
             return cancelled;
+        }
+
+        private boolean claim() {
+            return CLAIMED_HANDLE.compareAndSet(this, false, true);
+        }
+
+        /**
+         * @param failure The failure
+         * @return The response of an {@link HttpResponseProvider} failure, or {@code null}, also if
+         * the failure cannot provide it
+         */
+        @Nullable
+        private static HttpResponse<?> responseOf(Throwable failure) {
+            if (failure instanceof HttpResponseProvider provider) {
+                try {
+                    return provider.getResponse();
+                } catch (RuntimeException e) {
+                    LOG.warn("Failed to get the response of the failure {}: {}", failure, e.getMessage(), e);
+                }
+            }
+            return null;
         }
 
         @Nullable
@@ -177,16 +212,20 @@ final class ClientMetricsFilter {
             return WebMetricsHelper.NO_SERVICE_ID;
         }
 
-        private void recordOnce(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
-            if (!RECORDED_HANDLE.compareAndSet(this, false, true)) {
-                return;
-            }
+        /**
+         * Records the timer, called once by the outcome that claimed the stage.
+         *
+         * @param response The response, or {@code null}
+         * @param failure  The failure, or {@code null}
+         */
+        private void record(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
             try {
                 WebMetricsHelper.recordTimer(
                     filter.meterRegistry.get(),
                     HttpClientMeterConfig.REQUESTS_METRIC,
                     start,
-                    request.getMethodName(),
+                    // CUSTOM for a method that is not a standard one, as on the server
+                    request.getMethod().toString(),
                     resolvePath(request),
                     resolveServiceId(request),
                     true,
