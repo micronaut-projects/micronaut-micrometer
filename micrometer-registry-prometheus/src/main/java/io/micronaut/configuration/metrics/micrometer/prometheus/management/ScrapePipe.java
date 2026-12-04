@@ -23,6 +23,7 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.util.Objects;
+import java.util.concurrent.Future;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -33,6 +34,10 @@ import java.util.concurrent.locks.ReentrantLock;
  * and a response never holds more than the buffer size in memory. Unlike {@link java.io.PipedInputStream}, the
  * buffer does not track the threads that use it, so successive reads can come from different threads, including
  * threads that terminate between reads.</p>
+ *
+ * <p>Closing the reading side cancels the scrape: a writer blocked on the full buffer fails, and the
+ * {@linkplain #producer(Future) task of the scrape} is cancelled and interrupted, so a scrape that has not started
+ * does not start and a scrape blocked before it writes, for example in a gauge, is interrupted.</p>
  *
  * @since 6.2.0
  */
@@ -51,6 +56,7 @@ final class ScrapePipe {
     private boolean completed;
     private @Nullable Exception failure;
     private boolean readerClosed;
+    private @Nullable Future<?> producer;
 
     /**
      * @param capacity The number of bytes the writer can advance ahead of the reader
@@ -74,6 +80,28 @@ final class ScrapePipe {
     }
 
     /**
+     * Sets the task that writes the scrape, cancelled with interruption when the reading side is closed before the
+     * scrape {@linkplain #finish(boolean, Exception) finished}. If the reading side is closed already, the task is
+     * cancelled now.
+     *
+     * @param task The task of the scrape
+     */
+    void producer(Future<?> task) {
+        lock.lock();
+        try {
+            if (!readerClosed) {
+                if (!finished) {
+                    producer = task;
+                }
+                return;
+            }
+        } finally {
+            lock.unlock();
+        }
+        task.cancel(true);
+    }
+
+    /**
      * Ends the scrape. Readers receive the end of the stream once the buffer is drained if the scrape completed,
      * otherwise the failure.
      *
@@ -86,105 +114,38 @@ final class ScrapePipe {
             this.finished = true;
             this.completed = completed;
             this.failure = failure;
+            // the task is done: closing the reading side must not interrupt the thread that ran it
+            this.producer = null;
             readable.signalAll();
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    private int read(byte[] bytes, int offset, int length) throws IOException {
-        Objects.checkFromIndexSize(offset, length, bytes.length);
-        if (length == 0) {
-            return 0;
-        }
-        lock.lock();
-        try {
-            while (count == 0 && !finished && !readerClosed) {
-                await(readable);
-            }
-            if (readerClosed) {
-                throw new IOException("Prometheus scrape stream closed");
-            }
-            if (count == 0) {
-                return endOfStream();
-            }
-            int read = Math.min(length, count);
-            int first = Math.min(read, buffer.length - readIndex);
-            System.arraycopy(buffer, readIndex, bytes, offset, first);
-            System.arraycopy(buffer, 0, bytes, offset + first, read - first);
-            readIndex = (readIndex + read) % buffer.length;
-            count -= read;
-            writable.signalAll();
-            return read;
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    private int endOfStream() throws IOException {
-        if (completed) {
-            return -1;
-        }
-        if (failure instanceof IOException ioException) {
-            throw ioException;
-        }
-        throw new IOException("Failed to scrape Prometheus meter registry", failure);
-    }
-
-    private void write(byte[] bytes, int offset, int length) throws IOException {
-        Objects.checkFromIndexSize(offset, length, bytes.length);
-        int written = 0;
-        lock.lock();
-        try {
-            while (written < length) {
-                while (count == buffer.length && !readerClosed) {
-                    await(writable);
-                }
-                if (readerClosed) {
-                    throw new IOException("Prometheus scrape stream closed by the reader");
-                }
-                int writeIndex = (readIndex + count) % buffer.length;
-                int chunk = Math.min(length - written, Math.min(buffer.length - count, buffer.length - writeIndex));
-                System.arraycopy(bytes, offset + written, buffer, writeIndex, chunk);
-                count += chunk;
-                written += chunk;
-                readable.signalAll();
-            }
-        } finally {
-            lock.unlock();
-        }
-    }
-
-    private int available() {
-        lock.lock();
-        try {
-            return count;
         } finally {
             lock.unlock();
         }
     }
 
     /**
-     * Closes the reading side. A writer blocked on the full buffer, and any later write, fails so the scrape stops.
+     * Closes the reading side. A writer blocked on the full buffer, and any later write, fails, and the task of the
+     * scrape is cancelled, so the scrape stops.
      */
     void close() {
+        Future<?> task;
         lock.lock();
         try {
             readerClosed = true;
+            task = producer;
+            producer = null;
             readable.signalAll();
             writable.signalAll();
         } finally {
             lock.unlock();
         }
+        if (task != null) {
+            task.cancel(true);
+        }
     }
 
-    private static void await(Condition condition) throws InterruptedIOException {
-        try {
-            condition.await();
-        } catch (InterruptedException _) {
-            Thread.currentThread().interrupt();
-            throw new InterruptedIOException("Interrupted while streaming the Prometheus scrape");
-        }
+    private static InterruptedIOException interrupted() {
+        Thread.currentThread().interrupt();
+        return new InterruptedIOException("Interrupted while streaming the Prometheus scrape");
     }
 
     private final class Input extends InputStream {
@@ -192,18 +153,60 @@ final class ScrapePipe {
         @Override
         public int read() throws IOException {
             byte[] single = new byte[1];
-            int read = ScrapePipe.this.read(single, 0, 1);
+            int read = read(single, 0, 1);
             return read == -1 ? -1 : single[0] & 0xFF;
         }
 
         @Override
         public int read(byte[] bytes, int offset, int length) throws IOException {
-            return ScrapePipe.this.read(bytes, offset, length);
+            Objects.checkFromIndexSize(offset, length, bytes.length);
+            if (length == 0) {
+                return 0;
+            }
+            lock.lock();
+            try {
+                while (count == 0 && !finished && !readerClosed) {
+                    readable.await();
+                }
+                if (readerClosed) {
+                    throw new IOException("Prometheus scrape stream closed");
+                }
+                if (count == 0) {
+                    return endOfStream();
+                }
+                int read = Math.min(length, count);
+                int first = Math.min(read, buffer.length - readIndex);
+                System.arraycopy(buffer, readIndex, bytes, offset, first);
+                System.arraycopy(buffer, 0, bytes, offset + first, read - first);
+                readIndex = (readIndex + read) % buffer.length;
+                count -= read;
+                writable.signalAll();
+                return read;
+            } catch (InterruptedException _) {
+                throw interrupted();
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        private int endOfStream() throws IOException {
+            if (completed) {
+                return -1;
+            }
+            if (failure instanceof IOException ioException) {
+                throw ioException;
+            }
+            throw new IOException("Failed to scrape Prometheus meter registry", failure);
         }
 
         @Override
         public int available() {
-            return ScrapePipe.this.available();
+            lock.lock();
+            try {
+                return count;
+            } finally {
+                lock.unlock();
+            }
         }
 
         @Override
@@ -216,12 +219,34 @@ final class ScrapePipe {
 
         @Override
         public void write(int b) throws IOException {
-            ScrapePipe.this.write(new byte[] {(byte) b}, 0, 1);
+            write(new byte[] {(byte) b}, 0, 1);
         }
 
         @Override
         public void write(byte[] bytes, int offset, int length) throws IOException {
-            ScrapePipe.this.write(bytes, offset, length);
+            Objects.checkFromIndexSize(offset, length, bytes.length);
+            int written = 0;
+            lock.lock();
+            try {
+                while (written < length) {
+                    while (count == buffer.length && !readerClosed) {
+                        writable.await();
+                    }
+                    if (readerClosed) {
+                        throw new IOException("Prometheus scrape stream closed by the reader");
+                    }
+                    int writeIndex = (readIndex + count) % buffer.length;
+                    int chunk = Math.min(length - written, Math.min(buffer.length - count, buffer.length - writeIndex));
+                    System.arraycopy(bytes, offset + written, buffer, writeIndex, chunk);
+                    count += chunk;
+                    written += chunk;
+                    readable.signalAll();
+                }
+            } catch (InterruptedException _) {
+                throw interrupted();
+            } finally {
+                lock.unlock();
+            }
         }
     }
 }
