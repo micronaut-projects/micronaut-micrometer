@@ -53,7 +53,7 @@ record MeterValue(@Nullable Double number, @Nullable Duration duration) {
         String trimmed = value.trim();
         try {
             return new MeterValue(Double.parseDouble(trimmed), null);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             Duration duration = conversionService.convert(trimmed, Duration.class).orElseThrow(() ->
                 new ConfigurationException("Invalid value '" + value + "' for '" + property + "'. Expected a number or a duration such as 100ms"));
             return new MeterValue(null, duration);
