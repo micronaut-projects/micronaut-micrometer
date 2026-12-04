@@ -41,6 +41,8 @@ import java.util.Map;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 
 /**
  * Implements observation logic for {@link Observed} annotation using the Micrometer Observation API.
@@ -106,11 +108,11 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
             observation.stop();
             return InterceptedMethod.of(context, conversionService).handleException(e);
         }
-        if (result == null) {
-            return null;
-        }
         final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
-        final Publisher<?> publisher = Publishers.convertPublisher(conversionService, result, Publisher.class);
+        // a null result is an empty publisher, as for InterceptedMethod.interceptResultAsPublisher()
+        final Publisher<?> publisher = result == null
+            ? Publishers.empty()
+            : Publishers.convertPublisher(conversionService, result, Publisher.class);
         final Publisher<?> observed = observedMethod.singleResult
             ? ObservedSubscriber.observe(Mono.from(publisher), observedMethod, observationRegistry)
             : ObservedSubscriber.observe(Flux.from(publisher), observedMethod, observationRegistry);
@@ -133,12 +135,11 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
             observation.stop();
             throw e;
         }
-        return interceptedMethod.handleResult(completionStage.whenComplete((o, throwable) -> {
-            if (throwable != null) {
-                observation.error(unwrap(throwable));
-            }
-            observation.stop();
-        }));
+        final StopObservation stop = new StopObservation(observation);
+        // a caller that cancels the returned stage must not prevent the observation from stopping
+        // when the stage of the method completes
+        completionStage.whenComplete(stop);
+        return interceptedMethod.handleResult(completionStage.whenComplete(stop));
     }
 
     private @Nullable ObservedMethod observedMethod(MethodInvocationContext<Object, Object> context) {
@@ -202,6 +203,29 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
     }
 
     /**
+     * Stops an observation once, when the stage of the method or the stage returned to the caller
+     * completes, whichever comes first.
+     */
+    private static final class StopObservation implements BiConsumer<Object, Throwable> {
+        private final Observation observation;
+        private final AtomicBoolean stopped = new AtomicBoolean();
+
+        private StopObservation(Observation observation) {
+            this.observation = observation;
+        }
+
+        @Override
+        public void accept(@Nullable Object result, @Nullable Throwable throwable) {
+            if (stopped.compareAndSet(false, true)) {
+                if (throwable != null) {
+                    observation.error(unwrap(throwable));
+                }
+                observation.stop();
+            }
+        }
+    }
+
+    /**
      * Settings of an observed method resolved once from its annotation.
      *
      * @param resultType The result type
@@ -219,16 +243,30 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
                           KeyValues lowCardinalityKeyValues) {
 
         /**
-         * Creates and starts the observation.
+         * Creates and starts the observation, a child of the current observation of the registry.
          *
          * @param registry The registry
          * @return The started observation
          */
         Observation start(ObservationRegistry registry) {
-            return Observation.createNotStarted(name, registry)
+            return start(registry, null);
+        }
+
+        /**
+         * Creates and starts the observation.
+         *
+         * @param registry The registry
+         * @param parent The parent observation, or {@code null} for the current observation of the registry
+         * @return The started observation
+         */
+        Observation start(ObservationRegistry registry, @Nullable Observation parent) {
+            Observation observation = Observation.createNotStarted(name, registry)
                 .contextualName(contextualName)
-                .lowCardinalityKeyValues(lowCardinalityKeyValues)
-                .start();
+                .lowCardinalityKeyValues(lowCardinalityKeyValues);
+            if (parent != null) {
+                observation.parentObservation(parent);
+            }
+            return observation.start();
         }
     }
 }
