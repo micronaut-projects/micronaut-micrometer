@@ -180,9 +180,14 @@ class NettyChannelMetricsHttpVersionSpec extends Specification {
         Counter channels = registry.get('netty.channel.count').tags('channel', 'count').counter()
         Gauge active = registry.get('netty.channel.count.active').gauge()
         Timer activeTime = registry.get('netty.channel.time').timer()
-        MicronautHttpClient client = context.createBean(MicronautHttpClient, server.URI)
+
+        expect: 'the idle UDP listener is accounted from startup, before any request'
+        channels.count() == 1
+        active.value() == 1
+        activeTime.count() == 0
 
         when: 'several requests open and close streams on one QUIC connection'
+        MicronautHttpClient client = context.createBean(MicronautHttpClient, server.URI)
         List<String> transports = (1..5).collect {
             client.toBlocking().retrieve('/channel-metrics/transport')
         }
