@@ -83,7 +83,7 @@ class ObservationHttpNoopRegistrySpec extends Specification {
     @Unroll
     void 'the client filter returns the stage of the continuation and attaches no observation when #reason'() {
         given:
-        ObservationClientFilter filter = new ObservationClientFilter(registry, null, null)
+        ObservationClientFilter filter = new ObservationClientFilter(registry, null, null, null)
         MutableHttpRequest<?> request = HttpRequest.GET('http://localhost/noop/attribute')
         CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
 
@@ -102,7 +102,7 @@ class ObservationHttpNoopRegistrySpec extends Specification {
 
     void 'the client filter observes the request when the registry observes it'() {
         given: 'the counterpart of the no-op cases, so that their assertions can fail'
-        ObservationClientFilter filter = new ObservationClientFilter(registry({ String name, Observation.Context ctx -> true } as ObservationPredicate), null, null)
+        ObservationClientFilter filter = new ObservationClientFilter(registry({ String name, Observation.Context ctx -> true } as ObservationPredicate), null, null, null)
         MutableHttpRequest<?> request = HttpRequest.GET('http://localhost/noop/attribute')
         CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
 
