@@ -118,7 +118,14 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
 
     @Override
     public @Nullable Object intercept(MethodInvocationContext<Object, Object> context) {
-        final TimedMethod timedMethod = timedMethod(context);
+        final TimedMethod timedMethod;
+        try {
+            timedMethod = timedMethod(context);
+        } catch (RuntimeException e) {
+            // a failing annotation value, such as an expression, must not prevent the method from running
+            LOGGER.error("Error resolving the @Timed settings of method {}", context.getExecutableMethod(), e);
+            return context.proceed();
+        }
         if (timedMethod == null || timedMethod.timers.length == 0) {
             return context.proceed();
         }
@@ -152,6 +159,10 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
             // nothing was subscribed, so record the synchronous failure of the method itself
             stop(context, timedMethod, start, null, MethodMetricsSupport.exceptionTag(e));
             return InterceptedMethod.of(context, conversionService).handleException(e);
+        } catch (Error e) {
+            // recorded as for an exception, and rethrown unchanged
+            stop(context, timedMethod, start, null, MethodMetricsSupport.exceptionTag(e));
+            throw e;
         }
         if (result == null) {
             return null;
@@ -170,6 +181,10 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         invocation.start();
         try {
             final CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
+            // the stage of the method finishes the invocation even when the caller cancels the returned stage
+            // first, as the action of a dependent stage that is already complete is skipped
+            completionStage.whenComplete(invocation);
+            // finished by the returned stage too, so that the timer is recorded before the caller sees the result
             return interceptedMethod.handleResult(completionStage.whenComplete(invocation));
         } catch (Exception e) {
             invocation.finish(MethodMetricsSupport.exceptionTag(e));
@@ -255,6 +270,7 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
                 try {
                     final LongTaskTimer.Builder builder = LongTaskTimer.builder(timer.name)
                         .description(timer.description)
+                        .publishPercentileHistogram(timer.histogram)
                         .tags(MethodMetricsSupport.taggerTags(timedMethod.taggers, context));
                     if (timer.parsedExtraTags != null) {
                         builder.tags(timer.parsedExtraTags);

@@ -77,6 +77,26 @@ class TimedLifecycleTarget {
         throw new AssertionError("direct");
     }
 
+    @Timed(value = "timed.lifecycle.long.task.histogram", longTask = true, histogram = true)
+    Integer longTaskHistogram() {
+        return 1;
+    }
+
+    @Timed(value = "timed.lifecycle.long.task.no.histogram", longTask = true)
+    Integer longTaskNoHistogram() {
+        return 1;
+    }
+
+    @Timed(value = "timed.lifecycle.tag.expression.error", extraTags = {"length", "#{ #name.length() }"})
+    int tagExpressionError(String name) {
+        return 42;
+    }
+
+    @Timed("timed.lifecycle.mono.sync.error")
+    Mono<Integer> monoSyncError() {
+        throw new AssertionError("direct");
+    }
+
     @Timed("timed.lifecycle.both.timer")
     @Timed(value = "timed.lifecycle.both.long.task", longTask = true)
     Integer timerAndLongTask() {
