@@ -6,6 +6,7 @@ import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 
 class CountedLifecycleSpec extends Specification {
@@ -24,6 +25,45 @@ class CountedLifecycleSpec extends Specification {
         def e = thrown(AssertionError)
         e.message == 'direct'
         registry.get("counted.lifecycle.future.sync.error").tags("exception", "AssertionError").counter().count() == 1
+    }
+
+    void "a reactive method that throws an Error before returning its publisher is counted"() {
+        when:
+        target.monoSyncError()
+
+        then:
+        def e = thrown(AssertionError)
+        e.message == 'direct'
+        registry.get("counted.lifecycle.mono.sync.error").tags("exception", "AssertionError", "result", "failure").counter().count() == 1
+    }
+
+    void "a tag expression that throws does not prevent the method from running"() {
+        expect:
+        target.tagExpressionError(null) == 42
+        registry.find("counted.lifecycle.tag.expression.error").counter() == null
+    }
+
+    void "a CompletionStage is counted once when the caller cancels the returned stage first"() {
+        given:
+        CompletableFuture<Integer> source = new CompletableFuture<>()
+
+        when:
+        CompletableFuture<Integer> returned = target.future(source)
+        returned.cancel(false)
+        source.complete(1)
+
+        then:
+        registry.get("counted.lifecycle.future").tags("exception", "none", "result", "success").counter().count() == 1
+        registry.find("counted.lifecycle.future").counters().size() == 1
+    }
+
+    void "a CompletionStage is counted once"() {
+        when:
+        Integer value = target.future(CompletableFuture.completedFuture(1)).get()
+
+        then:
+        value == 1
+        registry.get("counted.lifecycle.future").tags("exception", "none", "result", "success").counter().count() == 1
     }
 
     void "recordFailuresOnly is honoured for a Mono"() {
