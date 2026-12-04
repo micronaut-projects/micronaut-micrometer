@@ -76,7 +76,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         if (observedMethod == null) {
             return context.proceed();
         }
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty().propagate()) {
+        try (PropagatedContext.Scope _ = PropagatedContext.getOrEmpty().propagate()) {
             return switch (observedMethod.resultType) {
                 case SYNCHRONOUS -> interceptSynchronous(context, observedMethod);
                 case PUBLISHER -> interceptPublisher(context, observedMethod);
@@ -87,7 +87,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
 
     private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context, ObservedMethod observedMethod) {
         final Observation observation = observedMethod.start(observationRegistry);
-        try (Observation.Scope ignore = observation.openScope()) {
+        try (Observation.Scope _ = observation.openScope()) {
             return context.proceed();
         } catch (Throwable e) {
             observation.error(e);
@@ -123,7 +123,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final Observation observation = observedMethod.start(observationRegistry);
         final CompletionStage<?> completionStage;
-        try (Observation.Scope ignore = observation.openScope()) {
+        try (Observation.Scope _ = observation.openScope()) {
             completionStage = interceptedMethod.interceptResultAsCompletionStage();
         } catch (Exception e) {
             observation.error(e);

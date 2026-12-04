@@ -210,7 +210,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
         public void subscribe(CoreSubscriber<? super T> actual) {
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
-            try (Observation.Scope ignore = subscriber.observation.openScope()) {
+            try (Observation.Scope _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
             }
         }
@@ -234,7 +234,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
         public void subscribe(CoreSubscriber<? super T> actual) {
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
-            try (Observation.Scope ignore = subscriber.observation.openScope()) {
+            try (Observation.Scope _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
             }
         }
