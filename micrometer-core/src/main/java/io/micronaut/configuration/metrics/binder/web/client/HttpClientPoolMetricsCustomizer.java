@@ -33,13 +33,19 @@ import io.netty.handler.codec.http2.Http2FrameCodec;
  *
  * <ul>
  *     <li>A connection attempt starts when the client specializes the customizer for the
- *     bootstrap of a new connection, just before it connects.</li>
+ *     bootstrap of a new connection, just before it connects. It is pending once its channel is
+ *     registered, so a channel that cannot be created or registered leaves nothing pending.</li>
  *     <li>It is established when the stream pipeline of the connection is built, which is when the
  *     pool can use it (after the TLS handshake and the protocol negotiation).</li>
- *     <li>It ends when its channel closes. An attempt whose channel closes before it is established
- *     failed.</li>
+ *     <li>It ends when its channel closes. A pool attempt whose channel closes before it is
+ *     established failed. An attempt is a pool attempt once the client specializes the customizer
+ *     for its connection channel, or once the initializer of the client has set up its channel
+ *     without closing it.</li>
  *     <li>A WebSocket connection is not a pool connection. Its attempt is abandoned once its
- *     initial pipeline, which has the WebSocket client handler, is built.</li>
+ *     initial pipeline, which has the WebSocket client handler, is built. The client specializes the
+ *     customizer for a WebSocket channel only then, and closes the channel while setting it up when
+ *     it fails earlier, for example for a {@code wss} attempt with SSL disabled, so such an attempt
+ *     is not a failed pool attempt.</li>
  *     <li>A request is active from when its request pipeline is built until the handler added to
  *     that pipeline is removed, which the client does when the request completes, or when the
  *     channel of the request closes.</li>
@@ -61,7 +67,7 @@ final class HttpClientPoolMetricsCustomizer implements NettyClientCustomizer {
         if (handler == null) {
             return this;
         }
-        HttpClientPoolMetrics.ConnectionAttempt attempt = metrics.beginConnectionAttempt();
+        HttpClientPoolMetrics.ConnectionAttempt attempt = metrics.newConnectionAttempt();
         bootstrap.handler(new AttemptInitializer(attempt, handler));
         return new AttemptCustomizer(metrics, attempt);
     }
@@ -84,8 +90,9 @@ final class HttpClientPoolMetricsCustomizer implements NettyClientCustomizer {
     }
 
     /**
-     * Ends the attempt when the channel of the connection attempt closes, including a channel that
-     * fails to connect, then lets the initializer of the client initialize the channel.
+     * Begins the attempt once the channel of the connection attempt is registered, ends it when
+     * that channel closes, including a channel that fails to connect, then lets the initializer of
+     * the client initialize the channel.
      */
     private static final class AttemptInitializer extends ChannelInitializer<Channel> {
         private final HttpClientPoolMetrics.ConnectionAttempt attempt;
@@ -98,8 +105,14 @@ final class HttpClientPoolMetricsCustomizer implements NettyClientCustomizer {
 
         @Override
         protected void initChannel(Channel ch) {
+            attempt.begin();
             ch.closeFuture().addListener(future -> attempt.closed());
+            // the channel is registered and this runs on its event loop, so the initializer of the
+            // client sets up the channel before addLast returns
             ch.pipeline().addLast(handler);
+            if (ch.isOpen()) {
+                attempt.poolConnection();
+            }
         }
     }
 
@@ -115,6 +128,7 @@ final class HttpClientPoolMetricsCustomizer implements NettyClientCustomizer {
         @Override
         public NettyClientCustomizer specializeForChannel(Channel channel, ChannelRole role) {
             if (role == ChannelRole.CONNECTION) {
+                attempt.poolConnection();
                 return new ConnectionCustomizer(metrics, attempt, channel);
             }
             return this;
