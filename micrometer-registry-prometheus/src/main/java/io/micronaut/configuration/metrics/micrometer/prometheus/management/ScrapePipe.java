@@ -181,7 +181,7 @@ final class ScrapePipe {
     private static void await(Condition condition) throws InterruptedIOException {
         try {
             condition.await();
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
             throw new InterruptedIOException("Interrupted while streaming the Prometheus scrape");
         }
