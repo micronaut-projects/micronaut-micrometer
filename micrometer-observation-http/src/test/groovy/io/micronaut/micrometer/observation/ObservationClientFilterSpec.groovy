@@ -1,0 +1,133 @@
+package io.micronaut.micrometer.observation
+
+import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationHandler
+import io.micronaut.context.ApplicationContext
+import io.micronaut.context.annotation.Requires
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpResponseProvider
+import io.micronaut.http.filter.FilterContinuation
+import io.micronaut.micrometer.observation.http.client.ObservationClientFilter
+import jakarta.inject.Singleton
+import spock.lang.AutoCleanup
+import spock.lang.Specification
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Calls the client observation filter directly, to control when the downstream completes.
+ */
+class ObservationClientFilterSpec extends Specification {
+
+    static final String SPEC_NAME = 'ObservationClientFilterSpec'
+
+    @AutoCleanup
+    ApplicationContext context = ApplicationContext.run(['spec.name': SPEC_NAME])
+    ObservationClientFilter filter = context.getBean(ObservationClientFilter)
+    BlockingHandler handler = context.getBean(BlockingHandler)
+
+    void 'a cancellation while the observation is being stopped fails, and the response completes the returned stage'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+        CompletableFuture<HttpResponse<?>> returned = filter.request(HttpRequest.GET('http://localhost/client-observation'), new FixedContinuation(downstream)).toCompletableFuture()
+        handler.armed.set(true)
+
+        when: 'the response is received and the stop of the observation is held'
+        Thread completer = Thread.start { downstream.complete(HttpResponse.ok()) }
+        assert handler.entered.await(10, TimeUnit.SECONDS)
+        boolean cancelled = returned.cancel(true)
+        handler.release.countDown()
+        completer.join(10_000)
+
+        then: 'the response decided the outcome of both the caller and the observation'
+        !cancelled
+        returned.get(10, TimeUnit.SECONDS).code() == 200
+        handler.stopped.size() == 1
+        handler.stopped.peek().getLowCardinalityKeyValue('status').value == '200'
+    }
+
+    void 'a failure whose response cannot be read still completes the returned stage with the failure'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+        CompletableFuture<HttpResponse<?>> returned = filter.request(HttpRequest.GET('http://localhost/client-observation'), new FixedContinuation(downstream)).toCompletableFuture()
+        BrokenResponseException failure = new BrokenResponseException()
+
+        when:
+        downstream.completeExceptionally(failure)
+        returned.get(10, TimeUnit.SECONDS)
+
+        then:
+        ExecutionException e = thrown()
+        e.cause.is(failure)
+        handler.stopped.size() == 1
+        handler.stopped.peek().error.is(failure)
+    }
+
+    /**
+     * A failure that provides a response, but fails to.
+     */
+    static final class BrokenResponseException extends RuntimeException implements HttpResponseProvider {
+        BrokenResponseException() {
+            super('downstream failure')
+        }
+
+        @Override
+        HttpResponse<?> getResponse() {
+            throw new IllegalStateException('no response')
+        }
+    }
+
+    /**
+     * Proceeds with a fixed stage.
+     */
+    static final class FixedContinuation implements FilterContinuation<CompletionStage<HttpResponse<?>>> {
+        private final CompletionStage<HttpResponse<?>> stage
+
+        FixedContinuation(CompletionStage<HttpResponse<?>> stage) {
+            this.stage = stage
+        }
+
+        @Override
+        FilterContinuation<CompletionStage<HttpResponse<?>>> request(HttpRequest<?> request) {
+            this
+        }
+
+        @Override
+        CompletionStage<HttpResponse<?>> proceed() {
+            stage
+        }
+    }
+
+    /**
+     * Records the stopped observations, and holds the first stop once armed.
+     */
+    @Singleton
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    static class BlockingHandler implements ObservationHandler<Observation.Context> {
+        final AtomicBoolean armed = new AtomicBoolean()
+        final CountDownLatch entered = new CountDownLatch(1)
+        final CountDownLatch release = new CountDownLatch(1)
+        final Queue<Observation.Context> stopped = new ConcurrentLinkedQueue<>()
+
+        @Override
+        void onStop(Observation.Context context) {
+            if (armed.compareAndSet(true, false)) {
+                entered.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+            stopped.add(context)
+        }
+
+        @Override
+        boolean supportsContext(Observation.Context context) {
+            true
+        }
+    }
+}

@@ -18,8 +18,8 @@ package io.micronaut.configuration.metrics.binder.web;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.configuration.metrics.annotation.RequiresMetrics;
 import io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig;
+import io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig;
 import io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfig;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.order.Ordered;
@@ -46,7 +46,6 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
-import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -89,14 +88,14 @@ final class ServerMetricsFilter implements Ordered {
     /**
      * @param meterRegistryProvider  the meter registry provider
      * @param clientErrorsUrisConfig the client errors
-     * @param exclusions             the regular expressions of the paths not to record
+     * @param exclusionsConfig       the paths not to record
      */
     public ServerMetricsFilter(Provider<MeterRegistry> meterRegistryProvider,
                                HttpMetricsConfig.ClientErrorsUrisConfig clientErrorsUrisConfig,
-                               @Property(name = "micronaut.metrics.http.exclusions") @Nullable List<String> exclusions) {
+                               HttpMetricsExclusionsConfig exclusionsConfig) {
         this.meterRegistry = SupplierUtil.memoized(meterRegistryProvider::get);
         this.reportClientErrorURIs = clientErrorsUrisConfig.enabled();
-        this.exclusions = HttpPathExclusions.of(exclusions);
+        this.exclusions = HttpPathExclusions.of(exclusionsConfig.exclusions());
     }
 
     @Override
@@ -114,7 +113,9 @@ final class ServerMetricsFilter implements Ordered {
             // the filters run again for the same request: its timer runs already
             return;
         }
-        RequestMetrics metrics = new RequestMetrics(this, request.getMethodName());
+        // the name of the HttpMethod constant: CUSTOM for a method that is not a standard one, so
+        // that the values of the tag are bounded
+        RequestMetrics metrics = new RequestMetrics(this, request.getMethod().toString());
         request.setAttribute(REQUEST_METRICS_ATTRIBUTE, metrics);
         LifecycleHttpRequest<?> lifecycle = lifecycle(request);
         if (lifecycle != null) {

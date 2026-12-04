@@ -74,10 +74,15 @@ class WebMetricsExceptionCodeTest {
         // the meter filters of the test registry rename the method tag, so search by the others
         List<Tag> searchTags = tags.stream().filter(tag -> !tag.getKey().equals("method")).toList();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (meterRegistry.find("http.server.requests").tags(searchTags).timer() == null && System.nanoTime() < deadline) {
+        // a timer is visible before its first sample is counted
+        while (!recorded(meterRegistry.find("http.server.requests").tags(searchTags).timer()) && System.nanoTime() < deadline) {
             Thread.onSpinWait();
         }
         return meterRegistry.timer("http.server.requests", tags);
+    }
+
+    private static boolean recorded(Timer timer) {
+        return timer != null && timer.count() > 0;
     }
 
     @Controller("/metrics")
