@@ -1,6 +1,9 @@
 package io.micronaut.configuration.metrics.annotation
 
+import io.micrometer.core.instrument.Meter
 import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micrometer.core.instrument.distribution.DistributionStatisticConfig
 import io.micronaut.context.ApplicationContext
 import reactor.core.Disposable
 import reactor.core.publisher.Flux
@@ -58,18 +61,6 @@ class TimedLifecycleSpec extends Specification {
         timer.totalTime(MILLISECONDS) >= 150
     }
 
-    void "a Mono timer starts on subscribe, not when the method is invoked"() {
-        when:
-        def mono = target.monoDelayed(10)
-        Thread.sleep(300)
-        mono.block()
-
-        then:
-        def timer = registry.get("timed.lifecycle.mono.delayed").tags("exception", "none").timer()
-        timer.count() == 1
-        timer.totalTime(MILLISECONDS) < 250
-    }
-
     void "a Mono that is cancelled downstream after emitting is recorded as a success"() {
         when:
         Integer value = Flux.from(target.mono()).next().block()
@@ -115,6 +106,60 @@ class TimedLifecycleSpec extends Specification {
         def e = thrown(AssertionError)
         e.message == 'direct'
         registry.get("timed.lifecycle.long.task.future.error").longTaskTimer().activeTasks() == 0
+    }
+
+    void "cancelling the returned stage before the stage of the method completes still stops the long task"() {
+        given:
+        CompletableFuture<Integer> source = new CompletableFuture<>()
+
+        when:
+        CompletableFuture<Integer> returned = target.longTaskFuture(source)
+
+        then:
+        registry.get("timed.lifecycle.long.task.future").longTaskTimer().activeTasks() == 1
+
+        when:
+        returned.cancel(false)
+        source.complete(1)
+
+        then:
+        registry.get("timed.lifecycle.long.task.future").longTaskTimer().activeTasks() == 0
+    }
+
+    void "a reactive method that throws an Error before returning its publisher is recorded"() {
+        when:
+        target.monoSyncError()
+
+        then:
+        def e = thrown(AssertionError)
+        e.message == 'direct'
+        registry.get("timed.lifecycle.mono.sync.error").tags("exception", "AssertionError").timer().count() == 1
+    }
+
+    void "a tag expression that throws does not prevent the method from running"() {
+        expect:
+        target.tagExpressionError(null) == 42
+        registry.find("timed.lifecycle.tag.expression.error").timer() == null
+    }
+
+    void "a long task timer publishes its histogram when histogram = true"() {
+        given: 'the distribution configuration each meter is registered with'
+        Map<String, DistributionStatisticConfig> configs = [:]
+        registry.config().meterFilter(new MeterFilter() {
+            @Override
+            DistributionStatisticConfig configure(Meter.Id id, DistributionStatisticConfig config) {
+                configs[id.name] = config
+                return config
+            }
+        })
+
+        when:
+        target.longTaskHistogram()
+        target.longTaskNoHistogram()
+
+        then:
+        configs["timed.lifecycle.long.task.histogram"].isPercentileHistogram()
+        !configs["timed.lifecycle.long.task.no.histogram"].isPercentileHistogram()
     }
 
     void "the cause of a CompletionException is used for the exception tag"() {

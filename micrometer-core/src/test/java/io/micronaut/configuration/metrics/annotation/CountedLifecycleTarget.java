@@ -55,6 +55,21 @@ class CountedLifecycleTarget {
         throw new IllegalStateException("sync");
     }
 
+    @Counted("counted.lifecycle.mono.sync.error")
+    Mono<Integer> monoSyncError() {
+        throw new AssertionError("direct");
+    }
+
+    @Counted(value = "counted.lifecycle.tag.expression.error", extraTags = {"length", "#{ #name.length() }"})
+    int tagExpressionError(String name) {
+        return 42;
+    }
+
+    @Counted("counted.lifecycle.future")
+    CompletableFuture<Integer> future(CompletableFuture<Integer> source) {
+        return source;
+    }
+
     @Counted("counted.lifecycle.mono")
     Mono<Integer> mono() {
         return Mono.just(1);

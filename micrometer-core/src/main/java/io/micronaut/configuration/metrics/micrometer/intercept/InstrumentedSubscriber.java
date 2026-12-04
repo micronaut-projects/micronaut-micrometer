@@ -31,7 +31,8 @@ import reactor.util.context.Context;
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
 
 /**
- * Subscriber that notifies {@link #onStart()} when subscribed and {@link #onFinish(Throwable, boolean)} exactly once
+ * Subscriber that notifies {@link #onStart()} before the source is subscribed, so that work the source does on
+ * subscription (such as the supplier of {@code Mono.defer}) is included, and {@link #onFinish(Throwable, boolean)} exactly once
  * when the subscription completes, errors or is cancelled. For single result publishers the first value is treated as
  * successful completion, so a downstream cancellation after the value has been emitted is not reported as a
  * cancellation.
@@ -85,7 +86,7 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
     }
 
     /**
-     * Invoked when the publisher is subscribed.
+     * Invoked before the source is subscribed.
      */
     protected abstract void onStart();
 
@@ -101,11 +102,6 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
     public final void onSubscribe(Subscription s) {
         if (Operators.validate(upstream, s)) {
             upstream = s;
-            try {
-                onStart();
-            } catch (Exception e) {
-                LOG.error("Error starting method metrics", e);
-            }
             actual.onSubscribe(this);
         }
     }
@@ -166,6 +162,15 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
         return null;
     }
 
+    private InstrumentedSubscriber<T> start() {
+        try {
+            onStart();
+        } catch (Exception e) {
+            LOG.error("Error starting method metrics", e);
+        }
+        return this;
+    }
+
     private void finish(@Nullable Throwable error, boolean cancelled) {
         if (FINISHED_UPDATER.compareAndSet(this, 0, 1)) {
             try {
@@ -203,7 +208,7 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            source.subscribe(factory.create(actual, true));
+            source.subscribe(factory.<T>create(actual, true).start());
         }
     }
 
@@ -221,7 +226,7 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            source.subscribe(factory.create(actual, false));
+            source.subscribe(factory.<T>create(actual, false).start());
         }
     }
 }

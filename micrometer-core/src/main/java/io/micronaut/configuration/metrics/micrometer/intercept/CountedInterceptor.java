@@ -44,6 +44,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 import static io.micrometer.core.aop.TimedAspect.EXCEPTION_TAG;
@@ -82,7 +83,14 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
 
     @Override
     public @Nullable Object intercept(MethodInvocationContext<Object, Object> context) {
-        final CountedMethod countedMethod = countedMethod(context);
+        final CountedMethod countedMethod;
+        try {
+            countedMethod = countedMethod(context);
+        } catch (RuntimeException e) {
+            // a failing annotation value, such as an expression, must not prevent the method from running
+            LOGGER.error("Error resolving the @Counted settings of method {}", context.getExecutableMethod(), e);
+            return context.proceed();
+        }
         if (countedMethod == null || !countedMethod.enabled) {
             return context.proceed();
         }
@@ -114,6 +122,10 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         } catch (Exception e) {
             doCount(context, countedMethod, MethodMetricsSupport.exceptionTag(e));
             return InterceptedMethod.of(context, conversionService).handleException(e);
+        } catch (Error e) {
+            // counted as for an exception, and rethrown unchanged
+            doCount(context, countedMethod, MethodMetricsSupport.exceptionTag(e));
+            throw e;
         }
         if (result == null) {
             return null;
@@ -139,7 +151,12 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
             doCount(context, countedMethod, MethodMetricsSupport.exceptionTag(e));
             throw e;
         }
-        return interceptedMethod.handleResult(completionStage.whenComplete(new CountedInvocation(context, countedMethod)));
+        final CountedInvocation invocation = new CountedInvocation(context, countedMethod);
+        // the stage of the method counts the invocation even when the caller cancels the returned stage first, as
+        // the action of a dependent stage that is already complete is skipped
+        completionStage.whenComplete(invocation);
+        // counted by the returned stage too, so that the count is recorded before the caller sees the result
+        return interceptedMethod.handleResult(completionStage.whenComplete(invocation));
     }
 
     /**
@@ -243,6 +260,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
 
         private final MethodInvocationContext<Object, Object> context;
         private final CountedMethod countedMethod;
+        // a completion stage notifies both the stage of the method and the returned stage
+        private final AtomicBoolean counted = new AtomicBoolean();
 
         CountedInvocation(MethodInvocationContext<Object, Object> context, CountedMethod countedMethod) {
             this.context = context;
@@ -259,7 +278,9 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
 
         @Override
         public void accept(Object result, @Nullable Throwable throwable) {
-            onResult(throwable);
+            if (counted.compareAndSet(false, true)) {
+                onResult(throwable);
+            }
         }
 
         @Override
