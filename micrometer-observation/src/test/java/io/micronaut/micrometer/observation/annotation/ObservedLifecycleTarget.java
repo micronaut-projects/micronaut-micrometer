@@ -23,6 +23,16 @@ public class ObservedLifecycleTarget {
         return source;
     }
 
+    @Observed(name = "observed.lifecycle.mono.null")
+    Mono<Integer> monoNull() {
+        return null;
+    }
+
+    @Observed(name = "observed.lifecycle.future")
+    CompletableFuture<Integer> future(CompletableFuture<Integer> source) {
+        return source;
+    }
+
     @Observed(name = "observed.lifecycle.sync.throw")
     Integer syncThrow() {
         throw new IllegalStateException("sync");

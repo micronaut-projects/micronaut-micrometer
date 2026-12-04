@@ -2,12 +2,18 @@ package io.micronaut.micrometer.observation.annotation
 
 import io.micrometer.observation.Observation
 import io.micrometer.observation.ObservationHandler
+import io.micrometer.observation.ObservationRegistry
+import io.micronaut.core.async.propagation.ReactorPropagation
+import io.micronaut.micrometer.observation.ObservationPropagationContext
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import jakarta.inject.Singleton
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
+import reactor.core.scheduler.Schedulers
+import reactor.util.context.Context
+import spock.lang.Unroll
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
@@ -114,6 +120,88 @@ class ObservedLifecycleSpec extends Specification {
         then:
         value == 1
         handler.events("observed.lifecycle.mono") == ["start", "stop"]
+    }
+
+    void "a Mono that emits its value before it completes is observed until it completes"() {
+        given:
+        Sinks.Many<Integer> sink = Sinks.many().unicast().onBackpressureBuffer()
+        List<Integer> received = []
+        boolean completed = false
+
+        when:
+        // a Mono lambda subscriber completes on the value, Flux.from passes the signals through as they are
+        Flux.from(target.mono(Mono.fromDirect(sink.asFlux()))).subscribe({ received << it }, null, { completed = true })
+        sink.tryEmitNext(1)
+
+        then:
+        received == [1]
+        !completed
+        handler.events("observed.lifecycle.mono") == ["start"]
+
+        when:
+        sink.tryEmitComplete()
+
+        then:
+        completed
+        handler.events("observed.lifecycle.mono") == ["start", "stop"]
+    }
+
+    void "a reactive method that returns null returns an empty publisher that is observed"() {
+        when:
+        Mono<Integer> mono = target.monoNull()
+
+        then:
+        mono != null
+
+        when:
+        boolean completed = false
+        mono.subscribe(null, null, { completed = true })
+
+        then:
+        completed
+        handler.events("observed.lifecycle.mono.null") == ["start", "stop"]
+    }
+
+    void "cancelling the returned stage before the stage of the method completes still stops the observation"() {
+        given:
+        CompletableFuture<Integer> source = new CompletableFuture<>()
+
+        when:
+        CompletableFuture<Integer> returned = target.future(source)
+        returned.cancel(true)
+
+        then:
+        handler.events("observed.lifecycle.future") == ["start"]
+
+        when:
+        source.complete(1)
+
+        then:
+        handler.events("observed.lifecycle.future") == ["start", "stop"]
+    }
+
+    @Unroll
+    void "the parent observation in the Reactor context #location is the parent across a scheduler switch"() {
+        given:
+        ObservationRegistry registry = ctx.getBean(ObservationRegistry)
+        Observation parent = Observation.start("observed.lifecycle.parent", registry)
+
+        when: 'the subscription happens on a thread with no observation in scope'
+        Optional<Observation> observation = target.observationFromContext()
+            .subscribeOn(Schedulers.boundedElastic())
+            .contextWrite(addParent.curry(parent))
+            .block()
+
+        then:
+        observation.get().context.parentObservation.is(parent)
+
+        cleanup:
+        parent?.stop()
+
+        where:
+        location                            | addParent
+        "as a Micronaut propagated context" | { Observation p, Context c -> ReactorPropagation.addContextElement(c, new ObservationPropagationContext(p)) }
+        "under the Micrometer key"          | { Observation p, Context c -> c.put("micrometer.observation", p) }
     }
 
     void "a synchronous exception is recorded once"() {
