@@ -82,7 +82,7 @@ public class PrometheusEndpoint {
      * bytes that the returned stream reads from, so a response holds at most that much of the scrape in memory.
      * The stream can be read by successive threads, including threads that terminate between reads. A failure of
      * the scrape is reported by the stream once the buffered data has been read, and closing the stream early stops
-     * the scrape.</p>
+     * the scrape: its task is cancelled, so a queued scrape does not start and a running one is interrupted.</p>
      *
      * @return the data
      */
@@ -90,7 +90,8 @@ public class PrometheusEndpoint {
     public InputStream scrapeStream() {
         ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
         try {
-            scrapeExecutor.execute(() -> writeScrape(pipe));
+            // closing the stream cancels the task: a queued scrape does not start, a running one is interrupted
+            pipe.producer(scrapeExecutor.submit(() -> writeScrape(pipe)));
         } catch (RejectedExecutionException e) {
             pipe.close();
             throw e;
