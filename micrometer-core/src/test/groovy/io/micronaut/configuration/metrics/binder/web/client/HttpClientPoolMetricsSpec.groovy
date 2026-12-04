@@ -201,8 +201,8 @@ class HttpClientPoolMetricsSpec extends Specification {
     }
 
     void "test the connections of evicted pools and of a closed client are counted down without leaving meters behind"() {
-        given: "idle connections close quickly, and the client then evicts their per-host pools"
-        EmbeddedServer embeddedServer = startServer(["micronaut.http.client.connection-pool-idle-timeout": "200ms"])
+        given: "idle connections close after a second, long enough for the open checks, and the client then evicts their per-host pools"
+        EmbeddedServer embeddedServer = startServer(["micronaut.http.client.connection-pool-idle-timeout": "1s"])
         ApplicationContext context = embeddedServer.applicationContext
         MeterRegistry registry = context.getBean(MeterRegistry)
         HttpClient client = context.createBean(HttpClient, embeddedServer.URL)
