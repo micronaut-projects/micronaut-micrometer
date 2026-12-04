@@ -34,6 +34,7 @@ dependencies {
     testImplementation(mn.micronaut.retry)
     testImplementation(mn.micronaut.http.client)
     testImplementation(mn.micronaut.http.server.netty)
+    testImplementation(mn.micronaut.http.netty.http3)
     testImplementation(mn.micronaut.inject.groovy)
     testImplementation(mnSql.micronaut.jdbc)
     testImplementation(mn.micronaut.management)
