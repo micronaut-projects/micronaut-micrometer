@@ -19,6 +19,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.micronaut.core.async.propagation.ReactorPropagation;
 import io.micronaut.micrometer.observation.ObservationPropagationContext;
+import io.micronaut.micrometer.observation.utils.ObservedReactorPropagation;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Subscription;
 import reactor.core.CoreSubscriber;
@@ -29,13 +30,15 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.MonoOperator;
 import reactor.core.publisher.Operators;
 import reactor.util.context.Context;
+import reactor.util.context.ContextView;
 
 import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
 
 /**
  * Observes a single subscription of a reactive result: the observation is started when the publisher is subscribed
- * and stopped exactly once when it completes, errors or is cancelled. For single result publishers the first value
- * completes the observation, so a downstream cancellation after the value has been emitted is not a cancellation.
+ * and stopped exactly once when it completes, errors or is cancelled, also for a {@link Mono}, which can emit its
+ * value before it completes. The parent of the observation is the observation in the Reactor context of the
+ * subscriber, if any, so that it does not depend on the thread that subscribes.
  *
  * @param <T> The element type
  */
@@ -45,18 +48,21 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private static final AtomicIntegerFieldUpdater<ObservedSubscriber> STOPPED_UPDATER =
         AtomicIntegerFieldUpdater.newUpdater(ObservedSubscriber.class, "stopped");
 
+    /**
+     * The key of the current observation in a Reactor context, {@code ObservationThreadLocalAccessor.KEY}, which is
+     * not referenced so that Micrometer context propagation stays optional.
+     */
+    private static final String OBSERVATION_CONTEXT_KEY = "micrometer.observation";
+
     private final CoreSubscriber<? super T> actual;
-    private final boolean singleResult;
     private final Observation observation;
     private final Context context;
     private @Nullable Subscription upstream;
     private volatile int stopped;
 
-    private ObservedSubscriber(CoreSubscriber<? super T> actual, boolean singleResult, Observation observation) {
+    private ObservedSubscriber(CoreSubscriber<? super T> actual, Context actualContext, Observation observation) {
         this.actual = actual;
-        this.singleResult = singleResult;
         this.observation = observation;
-        Context actualContext = actual.currentContext();
         this.context = observation.isNoop()
             ? actualContext
             : ReactorPropagation.addContextElement(actualContext, new ObservationPropagationContext(observation));
@@ -92,17 +98,28 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
      * Starts the observation of a subscription.
      *
      * @param actual The downstream subscriber
-     * @param singleResult Whether the publisher emits at most one value
      * @param observedMethod The observed method
      * @param registry The registry
      * @param <T> The element type
      * @return The subscriber
      */
     private static <T> ObservedSubscriber<T> start(CoreSubscriber<? super T> actual,
-                                                   boolean singleResult,
                                                    ObservedInterceptor.ObservedMethod observedMethod,
                                                    ObservationRegistry registry) {
-        return new ObservedSubscriber<>(actual, singleResult, observedMethod.start(registry));
+        Context actualContext = actual.currentContext();
+        return new ObservedSubscriber<>(actual, actualContext, observedMethod.start(registry, parent(actualContext)));
+    }
+
+    /**
+     * @param context The Reactor context of the subscriber
+     * @return The observation of the context, or {@code null} to use the current observation of the registry
+     */
+    private static @Nullable Observation parent(ContextView context) {
+        Observation parent = ObservedReactorPropagation.currentObservation(context);
+        if (parent == null && context.getOrDefault(OBSERVATION_CONTEXT_KEY, null) instanceof Observation observation) {
+            parent = observation;
+        }
+        return parent;
     }
 
     @Override
@@ -115,9 +132,6 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
 
     @Override
     public void onNext(T t) {
-        if (singleResult) {
-            stop(null);
-        }
         actual.onNext(t);
     }
 
@@ -194,7 +208,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            ObservedSubscriber<T> subscriber = start(actual, true, observedMethod, registry);
+            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (Observation.Scope ignore = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
@@ -218,7 +232,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            ObservedSubscriber<T> subscriber = start(actual, false, observedMethod, registry);
+            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (Observation.Scope ignore = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
