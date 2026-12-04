@@ -128,7 +128,7 @@ final class MethodMetricsSupport {
     static @Nullable Tags parseTags(String[] extraTags) {
         try {
             return Tags.of(extraTags);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }
