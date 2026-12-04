@@ -405,7 +405,7 @@ public class PrometheusEndpoint {
             try {
                 BigDecimal quality = new BigDecimal(value);
                 return quality.signum() < 0 || quality.compareTo(BigDecimal.ONE) > 0 ? null : quality;
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }
