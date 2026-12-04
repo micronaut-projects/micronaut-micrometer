@@ -134,7 +134,7 @@ class MeterRegistryReloadTest {
             System.gc();
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 break;
             }
