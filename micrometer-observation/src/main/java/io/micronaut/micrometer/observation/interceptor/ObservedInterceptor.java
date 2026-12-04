@@ -105,7 +105,11 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
             case SYNCHRONOUS -> context.proceed();
             case PUBLISHER -> {
                 try {
-                    yield context.proceed();
+                    final Object result = context.proceed();
+                    // a null result is an empty publisher, as on the observed path
+                    yield result == null
+                        ? InterceptedMethod.of(context, conversionService).handleResult(Publishers.empty())
+                        : result;
                 } catch (Exception e) {
                     yield InterceptedMethod.of(context, conversionService).handleException(e);
                 }

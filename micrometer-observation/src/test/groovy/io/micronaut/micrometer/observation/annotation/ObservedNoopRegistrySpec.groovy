@@ -33,6 +33,15 @@ class ObservedNoopRegistrySpec extends Specification {
         target.observationFromContext().block() == Optional.empty()
     }
 
+    void "a reactive method that returns null returns an empty publisher"() {
+        when:
+        Mono<Integer> mono = target.monoNull()
+
+        then:
+        mono != null
+        mono.hasElement().block() == false
+    }
+
     void "a synchronous method that throws throws"() {
         when:
         target.syncThrow()
