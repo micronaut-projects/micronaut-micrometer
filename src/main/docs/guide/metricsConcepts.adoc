@@ -266,7 +266,7 @@ The provided metrics include the channel count, current active channel count, ch
 
 ===== HTTP Client Pool Metrics
 
-The connection pools of the Netty HTTP clients can be instrumented with `micronaut.metrics.binders.web.client.pool.enabled=true`. Default is *false*. The meters cover the connections and requests of every HTTP client in the application, declarative clients included, and every per-host pool of those clients. They have no client or host tag, so the per-host pools that a client creates and evicts never leave meters behind. WebSocket connections are not pool connections and are not counted.
+The connection pools of the Netty HTTP clients can be instrumented with `micronaut.metrics.binders.web.client.pool.enabled=true`. Default is *false*. The meters cover the connections and requests of the Netty HTTP clients that the application context manages, such as injected and declarative clients and clients created with `ApplicationContext.createBean(HttpClient.class, ...)`, and every per-host pool of those clients. Clients created outside the context, for example with `HttpClient.create(...)`, do not use the context's customizers and are not counted. They have no client or host tag, so the per-host pools that a client creates and evicts never leave meters behind. WebSocket connections are not pool connections and are not counted.
 
 .HTTP Client Pool Metrics provided
 |=======

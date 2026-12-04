@@ -108,12 +108,12 @@ final class HttpClientPoolMetrics {
     }
 
     /**
-     * Start tracking a connection attempt.
+     * Create a connection attempt and start its timer. The attempt is pending once it
+     * {@linkplain ConnectionAttempt#begin() begins}.
      *
      * @return The attempt
      */
-    ConnectionAttempt beginConnectionAttempt() {
-        pendingConnections.incrementAndGet();
+    ConnectionAttempt newConnectionAttempt() {
         return new ConnectionAttempt(Timer.start(meterRegistry));
     }
 
@@ -129,15 +129,35 @@ final class HttpClientPoolMetrics {
      * A connection attempt, from the start of the connect until the connection closes.
      */
     final class ConnectionAttempt {
-        private static final int PENDING = 0;
-        private static final int OPEN = 1;
-        private static final int DONE = 2;
+        private static final int NEW = 0;
+        private static final int PENDING = 1;
+        private static final int OPEN = 2;
+        private static final int DONE = 3;
 
-        private final AtomicInteger state = new AtomicInteger(PENDING);
+        private final AtomicInteger state = new AtomicInteger(NEW);
         private final Timer.Sample sample;
+        private volatile boolean poolConnection;
 
         private ConnectionAttempt(Timer.Sample sample) {
             this.sample = sample;
+        }
+
+        /**
+         * The channel of the attempt exists and is registered, so its closing ends the attempt.
+         */
+        void begin() {
+            if (state.compareAndSet(NEW, PENDING)) {
+                pendingConnections.incrementAndGet();
+            }
+        }
+
+        /**
+         * The client is setting up the connection for the pool, so closing before it is
+         * established is a failure. A WebSocket connection that fails before the WebSocket handler
+         * is added, which closes its channel while the client sets it up, is never marked.
+         */
+        void poolConnection() {
+            poolConnection = true;
         }
 
         /**
@@ -169,7 +189,9 @@ final class HttpClientPoolMetrics {
         void closed() {
             if (state.compareAndSet(PENDING, DONE)) {
                 pendingConnections.decrementAndGet();
-                failedConnections.increment();
+                if (poolConnection) {
+                    failedConnections.increment();
+                }
             } else if (state.compareAndSet(OPEN, DONE)) {
                 openConnections.decrementAndGet();
             }
