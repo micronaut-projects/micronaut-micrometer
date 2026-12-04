@@ -67,7 +67,7 @@ class StatsdTest implements TestPropertyProvider {
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
             try {
                 socket.receive(packet);
-            } catch (SocketTimeoutException e) {
+            } catch (SocketTimeoutException _) {
                 continue;
             }
             String payload = new String(packet.getData(), packet.getOffset(), packet.getLength(), StandardCharsets.UTF_8);
