@@ -190,8 +190,13 @@ public final class ObservationServerFilter extends AbstractObservationFilter imp
         @Override
         public void run() {
             released = true;
+            if (!responded) {
+                stop();
+                return;
+            }
+            // read after the volatile responded flag that publishes it
             PropagatedContext requestContext = propagatedContext;
-            if (!responded || requestContext.isEmpty()) {
+            if (requestContext.isEmpty()) {
                 stop();
             } else {
                 // the handlers see the context of the request, as in the response filter

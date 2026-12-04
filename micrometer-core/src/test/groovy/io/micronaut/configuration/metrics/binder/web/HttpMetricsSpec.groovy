@@ -194,8 +194,9 @@ class HttpMetricsSpec extends Specification {
         rawClient.toBlocking().retrieve('/test-http-metrics/streaming') == 'chunk-1\nchunk-2\nchunk-3\n'
 
         when:
-        long elapsedNanos = System.nanoTime() - start
         Timer serverTimer = awaitServerTimer(registry, 'uri', '/test-http-metrics/streaming')
+        // measured once the sample was recorded: the server may record it after the client received the last byte
+        long elapsedNanos = System.nanoTime() - start
 
         then:
         serverTimer.count() == 1
@@ -440,11 +441,12 @@ class HttpMetricsSpec extends Specification {
 
     /**
      * The server timer is recorded once the response was written, which may happen after the
-     * client received the response.
+     * client received the response. A timer is visible before its first sample is counted, so
+     * this waits for the sample.
      */
     static Timer awaitServerTimer(MeterRegistry registry, String... tags) {
         new PollingConditions(timeout: 5).eventually {
-            assert registry.find(HttpServerMeterConfig.REQUESTS_METRIC).tags(tags).timer() != null
+            assert registry.find(HttpServerMeterConfig.REQUESTS_METRIC).tags(tags).timer()?.count() >= 1
         }
         return registry.get(HttpServerMeterConfig.REQUESTS_METRIC).tags(tags).timer()
     }
