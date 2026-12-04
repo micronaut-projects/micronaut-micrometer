@@ -20,11 +20,13 @@ import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Callable
 
 class PrometheusEndpointSpec extends Specification {
@@ -125,13 +127,15 @@ class PrometheusEndpointSpec extends Specification {
             output.write(chunk, 0, read)
             read = readOnNewThread(readers, inputStream, chunk)
         }
-        inputStream.close()
 
         then:
         expected.getBytes(StandardCharsets.UTF_8).length > PrometheusEndpoint.SCRAPE_BUFFER_SIZE
         output.toString(StandardCharsets.UTF_8) == expected
 
         cleanup:
+        // also when a read timed out: closing the stream ends it, and its thread is interrupted
+        inputStream?.close()
+        readers.shutdownNow()
         readers.close()
         registry.close()
     }
@@ -182,6 +186,7 @@ class PrometheusEndpointSpec extends Specification {
 
         cleanup:
         inputStream?.close()
+        readers.shutdownNow()
         readers.close()
     }
 
@@ -214,6 +219,63 @@ class PrometheusEndpointSpec extends Specification {
 
         then:
         thrown(IOException)
+    }
+
+    void "test closing the scrape stream interrupts a scrape that has not written yet"() {
+        given: 'a scrape blocked before its first write, for example in a gauge'
+        def registry = Mock(PrometheusMeterRegistry)
+        def started = new CountDownLatch(1)
+        def interrupted = new CountDownLatch(1)
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
+            started.countDown()
+            try {
+                Thread.sleep(30_000)
+            } catch (InterruptedException ignored) {
+                interrupted.countDown()
+                Thread.currentThread().interrupt()
+            }
+        }
+        def executor = Executors.newSingleThreadExecutor()
+        def endpoint = new PrometheusEndpoint(registry, executor)
+
+        when:
+        def inputStream = endpoint.scrapeStream()
+        assert started.await(10, TimeUnit.SECONDS)
+        inputStream.close()
+
+        then:
+        interrupted.await(10, TimeUnit.SECONDS)
+
+        cleanup:
+        executor.shutdownNow()
+    }
+
+    void "test a queued scrape does not start once its stream is closed"() {
+        given: 'a scrape executor busy with another task'
+        def registry = Mock(PrometheusMeterRegistry)
+        def executor = Executors.newSingleThreadExecutor()
+        def release = new CountDownLatch(1)
+        def busy = new CountDownLatch(1)
+        executor.execute {
+            busy.countDown()
+            release.await(10, TimeUnit.SECONDS)
+        }
+        assert busy.await(10, TimeUnit.SECONDS)
+        def endpoint = new PrometheusEndpoint(registry, executor)
+        def scraped = new AtomicBoolean()
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames -> scraped.set(true) }
+
+        when: 'the client goes away while the scrape waits in the queue'
+        endpoint.scrapeStream().close()
+        release.countDown()
+        // runs after the queued scrape would have
+        executor.submit({ -> }).get(10, TimeUnit.SECONDS)
+
+        then:
+        !scraped.get()
+
+        cleanup:
+        executor.shutdownNow()
     }
 
     void "test prometheus scrape streams output"() {

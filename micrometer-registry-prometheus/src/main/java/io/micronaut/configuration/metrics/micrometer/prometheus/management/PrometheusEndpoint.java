@@ -168,7 +168,7 @@ public class PrometheusEndpoint {
      * bytes that the response body reads from, so a response holds at most that much of the scrape in memory.
      * The body can be read by successive threads, including threads that terminate between reads. A failure of
      * the scrape is reported by the body once the buffered data has been read, and closing the body early stops
-     * the scrape.</p>
+     * the scrape: its task is cancelled, so a queued scrape does not start and a running one is interrupted.</p>
      *
      * @param accept The {@code Accept} header
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
@@ -184,7 +184,8 @@ public class PrometheusEndpoint {
         Set<String> names = includedNames == null || includedNames.isEmpty() ? null : includedNames;
         ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
         try {
-            scrapeExecutor.execute(() -> writeScrape(pipe, contentType, names));
+            // closing the body cancels the task: a queued scrape does not start, a running one is interrupted
+            pipe.producer(scrapeExecutor.submit(() -> writeScrape(pipe, contentType, names)));
         } catch (RejectedExecutionException e) {
             pipe.close();
             throw e;
