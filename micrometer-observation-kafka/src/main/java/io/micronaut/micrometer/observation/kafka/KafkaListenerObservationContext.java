@@ -17,7 +17,6 @@ package io.micronaut.micrometer.observation.kafka;
 
 import io.micrometer.observation.transport.Kind;
 import io.micrometer.observation.transport.ReceiverContext;
-import io.micronaut.core.annotation.Internal;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
 import org.jspecify.annotations.Nullable;
@@ -30,8 +29,12 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>This context extends {@link ReceiverContext} with {@link Kind#CONSUMER} so that any incoming
  * trace context carried on the consumed record's headers can be joined during processing.</p>
+ *
+ * <p>A custom {@link KafkaListenerObservationConvention} reads the record, the client id and the group id from
+ * this context.</p>
+ *
+ * @since 6.2.0
  */
-@Internal
 public final class KafkaListenerObservationContext extends ReceiverContext<ConsumerRecord<?, ?>> {
 
     private final String clientId;
