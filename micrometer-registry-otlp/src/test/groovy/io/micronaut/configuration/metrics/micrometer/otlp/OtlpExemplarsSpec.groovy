@@ -142,6 +142,17 @@ class OtlpExemplarsSpec extends Specification {
         provider.exemplarContext == null
     }
 
+    void "the exemplar context provider uses an unsampled span that reports itself as no-op when include is all"() {
+        given: 'an unsampled span with valid ids, which Brave reports as a no-op span'
+        TestTracer tracer = new TestTracer()
+        tracer.current = span(false, TRACE_ID, true)
+
+        expect:
+        new MicrometerTracingExemplarContextProvider(tracer, true).exemplarContext.traceId == TRACE_ID
+        new MicrometerTracingExemplarContextProvider(tracer, true).exemplarContext.spanId == SPAN_ID
+        new MicrometerTracingExemplarContextProvider(tracer, false).exemplarContext == null
+    }
+
     void "the exemplar context provider uses every span when include is all"() {
         given:
         ApplicationContext context = ApplicationContext.run([
@@ -191,14 +202,14 @@ class OtlpExemplarsSpec extends Specification {
                 .collectMany { it.exemplarsList }
     }
 
-    static Span span(boolean sampled, String traceId = TRACE_ID) {
+    static Span span(boolean sampled, String traceId = TRACE_ID, boolean noop = false) {
         TraceContext traceContext = [
                 traceId : { traceId },
                 spanId  : { SPAN_ID },
                 parentId: { null },
                 sampled : { sampled }
         ] as TraceContext
-        return [context: { traceContext }, isNoop: { false }] as Span
+        return [context: { traceContext }, isNoop: { noop }] as Span
     }
 
     /**

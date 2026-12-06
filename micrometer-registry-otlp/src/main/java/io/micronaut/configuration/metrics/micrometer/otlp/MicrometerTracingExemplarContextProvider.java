@@ -50,11 +50,12 @@ final class MicrometerTracingExemplarContextProvider implements ExemplarContextP
     @Override
     public @Nullable OtlpExemplarContext getExemplarContext() {
         Span span = tracer.currentSpan();
-        // a no-op span, such as the span of Tracer.NOOP, has empty trace and span ids
-        if (span == null || span.isNoop()) {
+        if (span == null) {
             return null;
         }
         TraceContext context = span.context();
+        // the span of Tracer.NOOP has empty ids. Span.isNoop() is not checked: Brave reports an unsampled span, which
+        // has valid ids, as a no-op span
         if (context.traceId().isEmpty() || context.spanId().isEmpty()
             || (!allSpans && !Boolean.TRUE.equals(context.sampled()))) {
             return null;
