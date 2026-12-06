@@ -102,6 +102,8 @@ public class PrometheusEndpoint {
         return pipe.input();
     }
 
+    // the Error is caught only to hand it to the reader, and rethrown
+    @SuppressWarnings("java:S1181")
     private void writeScrape(ScrapePipe pipe) {
         boolean completed = false;
         Throwable failure = null;
