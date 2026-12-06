@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 
@@ -70,10 +71,11 @@ class MeterRegistryReloadTest {
             assertNotNull(second.find("logback.events").functionCounter());
             assertEquals(1, turboFilters(), "the turbo filter of the stopped generation was removed");
 
-            WeakReference<MeterRegistry> firstRegistry = new WeakReference<>(first);
+            ReferenceQueue<MeterRegistry> collected = new ReferenceQueue<>();
+            WeakReference<MeterRegistry> firstRegistry = new WeakReference<>(first, collected);
             first = null;
             ReloadTck.assertRetiredGenerationsCollected(harness);
-            awaitCollected(firstRegistry);
+            awaitCollected(firstRegistry, collected);
         }
         assertEquals(0, turboFilters(), "the turbo filter of the last generation was removed");
     }
@@ -129,11 +131,14 @@ class MeterRegistryReloadTest {
             .count();
     }
 
-    private static void awaitCollected(WeakReference<?> reference) {
+    private static <T> void awaitCollected(WeakReference<T> reference, ReferenceQueue<T> queue) {
+        // the reference is enqueued once its referent is collected
         for (int i = 0; i < 50 && reference.get() != null; i++) {
             System.gc();
             try {
-                Thread.sleep(100);
+                if (queue.remove(100) == reference) {
+                    break;
+                }
             } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
                 break;
