@@ -85,6 +85,6 @@ Here you will find the definition of all default metrics exposed by a binder.
 
 === Prometheus Exemplars
 
-When a Micrometer Tracing `io.micrometer.tracing.Tracer` bean exists, the Prometheus registry records exemplars with the trace and span ids of the current sampled span. Exemplars are only included in the OpenMetrics and protobuf formats. Set `micronaut.metrics.exemplars.enabled` to `false` to disable them, and `micronaut.metrics.exemplars.include` to `all` to also record them for spans that are not sampled. A `io.prometheus.metrics.tracer.common.SpanContext` bean takes precedence over the one created from the `Tracer`, and a `io.micrometer.core.instrument.Clock` bean replaces the system clock of the registry.
+When a Micrometer Tracing `io.micrometer.tracing.Tracer` bean exists, the Prometheus registry records exemplars with the trace and span ids of the current sampled span. Exemplars are only included in the OpenMetrics and protobuf formats. Set `micronaut.metrics.exemplars.enabled` to `false` to disable them, a `SpanContext` bean of the application included, and `micronaut.metrics.exemplars.include` to `all` to also record them for spans that are not sampled. A `io.prometheus.metrics.tracer.common.SpanContext` bean takes precedence over the one created from the `Tracer`, and a `io.micrometer.core.instrument.Clock` bean replaces the system clock of the registry.
 
 How often exemplars are sampled is configured with the `io.prometheus.exemplars.*` Prometheus client properties, see above.

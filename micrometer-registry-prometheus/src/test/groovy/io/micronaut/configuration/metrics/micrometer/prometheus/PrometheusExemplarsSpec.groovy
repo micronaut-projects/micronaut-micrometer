@@ -118,6 +118,29 @@ class PrometheusExemplarsSpec extends Specification {
         context.close()
     }
 
+    void "disabled exemplars also exclude a SpanContext bean of the application"() {
+        given:
+        ApplicationContext context = ApplicationContext.run([
+                'spec.name'                                        : 'PrometheusExemplarsSpec',
+                'custom.span-context'                              : true,
+                (PrometheusMeterRegistryFactory.EXEMPLARS_ENABLED) : false
+        ])
+        PrometheusMeterRegistry registry = context.getBean(PrometheusMeterRegistry)
+        CustomSpanContext spanContext = context.getBean(CustomSpanContext)
+        spanContext.currentTraceId = TRACE_ID
+        spanContext.currentSpanId = SPAN_ID
+        spanContext.currentSpanSampled = true
+
+        when:
+        Counter.builder('test.exemplar.disabled.counter').register(registry).increment()
+
+        then:
+        !registry.scrape('application/openmetrics-text').contains(TRACE_ID)
+
+        cleanup:
+        context.close()
+    }
+
     void "a SpanContext bean takes precedence over the one created from the Tracer"() {
         given:
         ApplicationContext context = ApplicationContext.run(['spec.name': 'PrometheusExemplarsSpec', 'custom.span-context': true])

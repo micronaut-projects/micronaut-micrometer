@@ -32,6 +32,9 @@ import org.jspecify.annotations.Nullable;
 @Internal
 final class MicrometerTracingExemplarContextProvider implements ExemplarContextProvider {
 
+    private static final int SHORT_TRACE_ID_LENGTH = 16;
+    private static final String SHORT_TRACE_ID_PADDING = "0".repeat(SHORT_TRACE_ID_LENGTH);
+
     private final Tracer tracer;
     private final boolean allSpans;
 
@@ -54,6 +57,15 @@ final class MicrometerTracingExemplarContextProvider implements ExemplarContextP
         if (!allSpans && !Boolean.TRUE.equals(context.sampled())) {
             return null;
         }
-        return new OtlpExemplarContext(context.traceId(), context.spanId());
+        return new OtlpExemplarContext(otlpTraceId(context.traceId()), context.spanId());
+    }
+
+    /**
+     * @param traceId The trace id of the span
+     * @return The trace id as the 32 hex characters of an OpenTelemetry trace id: a 64-bit trace id, which tracers
+     * such as Brave can use, is left-padded with zeros, as OTLP trace ids are 16 bytes
+     */
+    static String otlpTraceId(String traceId) {
+        return traceId.length() == SHORT_TRACE_ID_LENGTH ? SHORT_TRACE_ID_PADDING + traceId : traceId;
     }
 }
