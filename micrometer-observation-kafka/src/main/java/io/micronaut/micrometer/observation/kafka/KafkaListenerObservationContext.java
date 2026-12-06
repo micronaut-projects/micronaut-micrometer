@@ -43,13 +43,13 @@ public final class KafkaListenerObservationContext extends ReceiverContext<Consu
     private final String groupId;
 
     /**
-     * @param record   the record being processed
-     * @param clientId the Micronaut Kafka client id of the consumer
-     * @param groupId  the Kafka consumer group id, if any
+     * @param consumerRecord the record being processed
+     * @param clientId       the Micronaut Kafka client id of the consumer
+     * @param groupId        the Kafka consumer group id, if any
      */
-    public KafkaListenerObservationContext(ConsumerRecord<?, ?> record, String clientId, @Nullable String groupId) {
+    public KafkaListenerObservationContext(ConsumerRecord<?, ?> consumerRecord, String clientId, @Nullable String groupId) {
         super(KafkaListenerObservationContext::header, Kind.CONSUMER);
-        setCarrier(record);
+        setCarrier(consumerRecord);
         this.clientId = clientId;
         this.groupId = groupId;
     }
@@ -70,11 +70,11 @@ public final class KafkaListenerObservationContext extends ReceiverContext<Consu
     }
 
     @Nullable
-    private static String header(@Nullable ConsumerRecord<?, ?> record, String name) {
-        if (record == null) {
+    private static String header(@Nullable ConsumerRecord<?, ?> consumerRecord, String name) {
+        if (consumerRecord == null) {
             return null;
         }
-        Header header = record.headers().lastHeader(name);
+        Header header = consumerRecord.headers().lastHeader(name);
         if (header == null || header.value() == null) {
             return null;
         }

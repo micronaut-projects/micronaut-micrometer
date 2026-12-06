@@ -81,11 +81,11 @@ public final class DefaultKafkaListenerObservationConvention implements KafkaLis
 
     @Override
     public KeyValues getHighCardinalityKeyValues(KafkaListenerObservationContext context) {
-        ConsumerRecord<?, ?> record = context.getCarrier();
+        ConsumerRecord<?, ?> consumerRecord = context.getCarrier();
         return KeyValues.of(
             KeyValue.of(HighCardinalityKeyNames.MESSAGING_KAFKA_CLIENT_ID, context.getClientId()),
-            KeyValue.of(HighCardinalityKeyNames.MESSAGING_KAFKA_DESTINATION_PARTITION, Integer.toString(record.partition())),
-            KeyValue.of(HighCardinalityKeyNames.MESSAGING_KAFKA_MESSAGE_OFFSET, Long.toString(record.offset()))
+            KeyValue.of(HighCardinalityKeyNames.MESSAGING_KAFKA_DESTINATION_PARTITION, Integer.toString(consumerRecord.partition())),
+            KeyValue.of(HighCardinalityKeyNames.MESSAGING_KAFKA_MESSAGE_OFFSET, Long.toString(consumerRecord.offset()))
         );
     }
 
@@ -95,8 +95,10 @@ public final class DefaultKafkaListenerObservationConvention implements KafkaLis
 
     private KeyValue consumerGroup(KafkaListenerObservationContext context) {
         String groupId = context.getGroupId();
-        return KeyValue.of(LowCardinalityKeyNames.MESSAGING_KAFKA_CONSUMER_GROUP,
-            StringUtils.hasText(groupId) ? groupId : CONSUMER_GROUP_UNKNOWN);
+        if (groupId == null || !StringUtils.hasText(groupId)) {
+            return KeyValue.of(LowCardinalityKeyNames.MESSAGING_KAFKA_CONSUMER_GROUP, CONSUMER_GROUP_UNKNOWN);
+        }
+        return KeyValue.of(LowCardinalityKeyNames.MESSAGING_KAFKA_CONSUMER_GROUP, groupId);
     }
 
     private KeyValue error(KafkaListenerObservationContext context) {
