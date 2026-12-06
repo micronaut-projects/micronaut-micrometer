@@ -19,7 +19,7 @@ You can configure this reporter using `micronaut.metrics.export.prometheus.pushg
 |connection-timeout | Connection timeout of the push requests
 |read-timeout | Read timeout of the push requests
 |grouping-keys | Grouping keys to be used when pushing/deleting metrics.
-|shutdown-operation | What is done with the metrics in the Pushgateway when the application shuts down: `NONE` leaves them, `PUSH` pushes them a last time and `DELETE` deletes them. Default is `NONE`.
+|shutdown-operation | What is done with the metrics in the Pushgateway when the application shuts down: `NONE` leaves them, `PUSH` pushes them a last time and `DELETE` deletes them. The scheduled pushes stop first, and a push in flight completes before the operation. `DELETE` deletes the whole group of the job and grouping keys: replicas that push with the same job and grouping keys share the group, so one that shuts down deletes the metrics of the others too. Give each replica its own grouping key, such as an instance key, to delete only its metrics. Default is `NONE`.
 |=======
 
 .Example Prometheus Pushgateway Config
