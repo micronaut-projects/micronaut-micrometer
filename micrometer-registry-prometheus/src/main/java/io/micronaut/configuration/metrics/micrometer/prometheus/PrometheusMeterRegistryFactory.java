@@ -19,9 +19,9 @@ import io.micrometer.core.instrument.Clock;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import io.micrometer.tracing.Tracer;
+import io.micronaut.configuration.metrics.micrometer.ExemplarsConfiguration;
 import io.micronaut.configuration.metrics.micrometer.ExportConfigurationProperties;
 import io.micronaut.context.annotation.Factory;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.annotation.Secondary;
 import io.micronaut.context.env.Environment;
@@ -35,7 +35,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.Properties;
 
-import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS;
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_EXPORT;
 
 /**
@@ -61,15 +60,15 @@ public class PrometheusMeterRegistryFactory {
      *
      * @since 6.2.0
      */
-    public static final String EXEMPLARS_ENABLED = MICRONAUT_METRICS + "exemplars.enabled";
+    public static final String EXEMPLARS_ENABLED = ExemplarsConfiguration.ENABLED;
 
     /**
      * Which spans exemplars are recorded for: {@code sampled-traces} (the default) for sampled spans only, or {@code all}
-     * for every span.
+     * for every span, see {@link ExemplarsConfiguration}.
      *
      * @since 6.2.0
      */
-    public static final String EXEMPLARS_INCLUDE = MICRONAUT_METRICS + "exemplars.include";
+    public static final String EXEMPLARS_INCLUDE = ExemplarsConfiguration.INCLUDE;
 
     /**
      * Create a PrometheusMeterRegistry bean if global metrics are enabled
@@ -79,21 +78,24 @@ public class PrometheusMeterRegistryFactory {
      * @param prometheusConfig The Prometheus configuration
      * @param clock The clock, or {@code null} to use the system clock
      * @param spanContext The span context that exemplars are sampled from, or {@code null} for no exemplars
+     * @param exemplars The exemplar settings: when they are disabled, the span context is not used
      * @return PrometheusMeterRegistry
      */
     @Singleton
     PrometheusMeterRegistry prometheusConfig(PrometheusConfig prometheusConfig,
                                              @Nullable Clock clock,
-                                             @Nullable SpanContext spanContext) {
+                                             @Nullable SpanContext spanContext,
+                                             ExemplarsConfiguration exemplars) {
+        // disabled exemplars also exclude a span context of the application
         return new PrometheusMeterRegistry(prometheusConfig, new PrometheusRegistry(),
-            clock != null ? clock : Clock.SYSTEM, spanContext);
+            clock != null ? clock : Clock.SYSTEM, exemplars.isEnabled() ? spanContext : null);
     }
 
     /**
      * Creates the span context that exemplars are sampled from, from the current Micrometer Tracing span.
      *
      * @param tracer The tracer
-     * @param include Which spans exemplars are recorded for, {@code sampled-traces} or {@code all}
+     * @param exemplars The exemplar settings
      * @return The span context
      * @since 6.2.0
      */
@@ -102,9 +104,8 @@ public class PrometheusMeterRegistryFactory {
     @Requires(classes = Tracer.class)
     @Requires(beans = Tracer.class)
     @Requires(property = EXEMPLARS_ENABLED, notEquals = StringUtils.FALSE)
-    SpanContext micrometerTracingSpanContext(Tracer tracer,
-                                             @Property(name = EXEMPLARS_INCLUDE, defaultValue = "sampled-traces") String include) {
-        return new MicrometerTracingSpanContext(tracer, "all".equalsIgnoreCase(include));
+    SpanContext micrometerTracingSpanContext(Tracer tracer, ExemplarsConfiguration exemplars) {
+        return new MicrometerTracingSpanContext(tracer, exemplars.allSpans());
     }
 
     /**

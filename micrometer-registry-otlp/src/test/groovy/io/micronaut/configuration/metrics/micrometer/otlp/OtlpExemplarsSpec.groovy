@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.Clock
 import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.MockClock
 import io.micrometer.registry.otlp.ExemplarContextProvider
+import io.micrometer.registry.otlp.OtlpExemplarContext
 import io.micrometer.registry.otlp.OtlpMeterRegistry
 import io.micrometer.registry.otlp.OtlpMetricsSender
 import io.micrometer.tracing.Baggage
@@ -13,6 +14,7 @@ import io.micrometer.tracing.Tracer
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
+import io.micronaut.context.exceptions.BeanInstantiationException
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import spock.lang.Specification
@@ -24,6 +26,8 @@ class OtlpExemplarsSpec extends Specification {
 
     static final String TRACE_ID = '0af7651916cd43dd8448eb211c80319c'
     static final String SPAN_ID = 'b7ad6b7169203331'
+    // a 64-bit trace id, as Brave can use
+    static final String SHORT_TRACE_ID = '8448eb211c80319c'
 
     void "the registry is built with the optional beans and records exemplars from the current span"() {
         given:
@@ -35,16 +39,7 @@ class OtlpExemplarsSpec extends Specification {
         when:
         Counter.builder('test.exemplar.counter').register(registry).increment()
         registry.close()
-        // opentelemetry-proto is a runtime dependency of micrometer-registry-otlp, so the request is read dynamically
-        def requestType = Class.forName('io.opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest')
-        List exemplars = sender.requests
-                .collect { requestType.parseFrom(it.metricsData) }
-                .collectMany { it.resourceMetricsList }
-                .collectMany { it.scopeMetricsList }
-                .collectMany { it.metricsList }
-                .findAll { it.name == 'test.exemplar.counter' }
-                .collectMany { it.sum.dataPointsList }
-                .collectMany { it.exemplarsList }
+        List exemplars = exemplars(sender, 'test.exemplar.counter')
 
         then:
         context.getBean(ExemplarContextProvider) instanceof MicrometerTracingExemplarContextProvider
@@ -57,6 +52,63 @@ class OtlpExemplarsSpec extends Specification {
 
         cleanup:
         context.close()
+    }
+
+    void "a 64-bit trace id is exported as the 16 bytes of an OpenTelemetry trace id"() {
+        given:
+        ApplicationContext context = ApplicationContext.run(['spec.name': 'OtlpExemplarsSpec'])
+        OtlpMeterRegistry registry = context.getBean(OtlpMeterRegistry)
+        TestSender sender = context.getBean(TestSender)
+        context.getBean(TestTracer).current = span(true, SHORT_TRACE_ID)
+
+        when:
+        Counter.builder('test.exemplar.short.counter').register(registry).increment()
+        registry.close()
+        List exemplars = exemplars(sender, 'test.exemplar.short.counter')
+
+        then:
+        exemplars.size() == 1
+        exemplars[0].traceId.size() == 16
+        exemplars[0].traceId.toByteArray().encodeHex().toString() == '0000000000000000' + SHORT_TRACE_ID
+        exemplars[0].spanId.toByteArray().encodeHex().toString() == SPAN_ID
+
+        cleanup:
+        context.close()
+    }
+
+    void "disabled exemplars also exclude an exemplar context provider of the application"() {
+        given:
+        ApplicationContext context = ApplicationContext.run([
+                'spec.name'                                 : 'OtlpExemplarsSpec',
+                'custom.exemplar-context-provider'          : true,
+                (OtlpMeterRegistryFactory.EXEMPLARS_ENABLED): false
+        ])
+        OtlpMeterRegistry registry = context.getBean(OtlpMeterRegistry)
+        TestSender sender = context.getBean(TestSender)
+
+        when:
+        Counter.builder('test.exemplar.disabled.counter').register(registry).increment()
+        registry.close()
+
+        then: 'the provider of the application would give an exemplar'
+        context.getBean(ExemplarContextProvider).exemplarContext.traceId == TRACE_ID
+        !sender.requests.isEmpty()
+        exemplars(sender, 'test.exemplar.disabled.counter').isEmpty()
+
+        cleanup:
+        context.close()
+    }
+
+    void "an invalid include value fails the configuration"() {
+        when: 'the registry is created at startup'
+        ApplicationContext.run([
+                'spec.name'                                 : 'OtlpExemplarsSpec',
+                (OtlpMeterRegistryFactory.EXEMPLARS_INCLUDE): 'sampled'
+        ]).close()
+
+        then:
+        BeanInstantiationException e = thrown()
+        e.message.contains("Invalid value 'sampled' of micronaut.metrics.exemplars.include")
     }
 
     void "the exemplar context provider only uses sampled spans"() {
@@ -114,9 +166,25 @@ class OtlpExemplarsSpec extends Specification {
         ]
     }
 
-    static Span span(boolean sampled) {
+    /**
+     * @return The exemplars of the meter in the exported requests
+     */
+    static List exemplars(TestSender sender, String name) {
+        // opentelemetry-proto is a runtime dependency of micrometer-registry-otlp, so the request is read dynamically
+        def requestType = Class.forName('io.opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest')
+        sender.requests
+                .collect { requestType.parseFrom(it.metricsData) }
+                .collectMany { it.resourceMetricsList }
+                .collectMany { it.scopeMetricsList }
+                .collectMany { it.metricsList }
+                .findAll { it.name == name }
+                .collectMany { it.sum.dataPointsList }
+                .collectMany { it.exemplarsList }
+    }
+
+    static Span span(boolean sampled, String traceId = TRACE_ID) {
         TraceContext traceContext = [
-                traceId : { TRACE_ID },
+                traceId : { traceId },
                 spanId  : { SPAN_ID },
                 parentId: { null },
                 sampled : { sampled }
@@ -181,6 +249,12 @@ class OtlpExemplarsSpec extends Specification {
         @Singleton
         TestSender sender() {
             new TestSender()
+        }
+
+        @Singleton
+        @Requires(property = 'custom.exemplar-context-provider')
+        ExemplarContextProvider customExemplarContextProvider() {
+            { -> new OtlpExemplarContext(TRACE_ID, SPAN_ID) } as ExemplarContextProvider
         }
 
         @Singleton
