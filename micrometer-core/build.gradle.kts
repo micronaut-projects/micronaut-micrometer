@@ -4,7 +4,9 @@ plugins {
 
 dependencies {
     annotationProcessor(mn.micronaut.graal)
+
     implementation(platform(mnGrpc.boms.grpc))
+    implementation(mn.reactor)
 
     compileOnly(mnCache.jcache)
     compileOnly(libs.grpc.api)
@@ -18,14 +20,14 @@ dependencies {
     compileOnly(mn.netty.transport.native.kqueue)
     compileOnly(mnR2dbc.r2dbc.pool)
     compileOnly(libs.hdr.histogram)
-
-    implementation(mn.reactor)
     compileOnly(mn.micronaut.retry)
 
     testAnnotationProcessor(mn.micronaut.inject.java)
     testAnnotationProcessor(mnValidation.micronaut.validation.processor)
-    testCompileOnly(mnValidation.micronaut.validation.processor) // for Groovy
     testAnnotationProcessor(projects.micronautMicrometerAnnotation)
+
+    testCompileOnly(mnValidation.micronaut.validation.processor) // for Groovy
+
     testImplementation(libs.groovy.json)
     testImplementation(libs.grpc.api)
     testImplementation(mnValidation.micronaut.validation)
@@ -44,10 +46,10 @@ dependencies {
     testImplementation(mn.netty.transport.native.kqueue)
     testImplementation(mnR2dbc.r2dbc.pool)
     testImplementation(libs.reflections)
-    testRuntimeOnly(mn.micronaut.http.server.netty)
-
     testImplementation(mnTest.micronaut.test.junit5)
-    testRuntimeOnly(mnTest.junit.jupiter.engine)
     testImplementation(mnLogging.logback.classic)
+
+    testRuntimeOnly(mn.micronaut.http.server.netty)
+    testRuntimeOnly(mnTest.junit.jupiter.engine)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
