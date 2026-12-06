@@ -269,6 +269,8 @@ final class ServerMetricsFilter implements Ordered {
             if (!RECORDED_HANDLE.compareAndSet(this, false, true)) {
                 return;
             }
+            // the request completed: the tag providers do not add to its duration
+            long duration = System.nanoTime() - start;
             try {
                 HttpMetricsTagProvider[] tagProviders = filter.tagProviders;
                 Tags providedTags = tagProviders.length == 0
@@ -278,7 +280,7 @@ final class ServerMetricsFilter implements Ordered {
                 WebMetricsHelper.recordTimer(
                     filter.meterRegistry.get(),
                     HttpServerMeterConfig.REQUESTS_METRIC,
-                    start,
+                    duration,
                     method,
                     path,
                     null,

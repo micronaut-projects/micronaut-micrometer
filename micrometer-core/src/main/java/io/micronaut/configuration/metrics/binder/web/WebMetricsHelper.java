@@ -83,7 +83,8 @@ final class WebMetricsHelper {
      *
      * @param meterRegistry         The meter registry
      * @param metricName            The metric name
-     * @param start                 The start of the request, see {@link System#nanoTime()}
+     * @param duration              The duration of the request in nanoseconds, measured before the tags are
+     *                              computed so that the tag providers do not add to it
      * @param httpMethod            The HTTP method name
      * @param requestPath           The request path template, or {@code null} if it is unknown
      * @param serviceId             The ID of the service called in the request, or {@code null} for no tag
@@ -95,7 +96,7 @@ final class WebMetricsHelper {
     @SuppressWarnings("java:S107") // the tags of a request timer, without an intermediate object
     static void recordTimer(MeterRegistry meterRegistry,
                        String metricName,
-                       long start,
+                       long duration,
                        String httpMethod,
                        @Nullable String requestPath,
                        @Nullable String serviceId,
@@ -113,7 +114,7 @@ final class WebMetricsHelper {
         if (providedTags != null) {
             tags = tags.and(providedTags);
         }
-        meterRegistry.timer(metricName, tags).record(System.nanoTime() - start, NANOSECONDS);
+        meterRegistry.timer(metricName, tags).record(duration, NANOSECONDS);
     }
 
     /**

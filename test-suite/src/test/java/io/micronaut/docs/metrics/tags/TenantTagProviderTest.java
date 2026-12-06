@@ -31,18 +31,25 @@ class TenantTagProviderTest {
     @Test
     void theTenantTagIsAddedToTheHttpMetrics() {
         client.toBlocking().exchange(HttpRequest.GET("/tenants").header("X-Tenant", "acme"), String.class);
+        // a tenant that is not known is reported as other
+        client.toBlocking().exchange(HttpRequest.GET("/tenants").header("X-Tenant", "initech"), String.class);
 
-        assertNotNull(meterRegistry.find("http.client.requests").tags("tenant", "acme").timer());
+        assertEquals(1, meterRegistry.get("http.client.requests").tags("tenant", "acme").timer().count());
+        assertEquals(1, meterRegistry.get("http.client.requests").tags("tenant", "other").timer().count());
+        assertEquals(1, awaitServerCount("acme"));
+        assertEquals(1, awaitServerCount("other"));
+    }
 
-        // the server timer is recorded once the response was written
-        var search = meterRegistry.find("http.server.requests").tags("uri", "/tenants", "tenant", "acme");
+    private long awaitServerCount(String tenant) {
+        // the server timer is recorded once the response was written, and a timer is visible before its first sample
+        var search = meterRegistry.find("http.server.requests").tags("uri", "/tenants", "tenant", tenant);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (search.timer() == null && System.nanoTime() < deadline) {
+        while ((search.timer() == null || search.timer().count() == 0) && System.nanoTime() < deadline) {
             Thread.onSpinWait();
         }
         var timer = search.timer();
         assertNotNull(timer);
-        assertEquals(1, timer.count());
+        return timer.count();
     }
 
     @Requires(property = "spec.name", value = "TenantTagProviderTest")

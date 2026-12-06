@@ -8,6 +8,7 @@ import io.micronaut.http.HttpResponse;
 import jakarta.inject.Singleton;
 
 import java.util.List;
+import java.util.Set;
 // end::imports[]
 
 import io.micronaut.context.annotation.Requires;
@@ -17,10 +18,21 @@ import io.micronaut.context.annotation.Requires;
 @Singleton
 public class TenantTagProvider implements HttpMetricsTagProvider {
 
+    // a fixed set of values keeps the cardinality of the tag low
+    private static final Set<String> TENANTS = Set.of("acme", "globex");
+
     @Override
     public Iterable<Tag> getTags(HttpRequest<?> request, HttpResponse<?> response, Throwable throwable) {
         String tenant = request.getHeaders().get("X-Tenant");
-        return List.of(Tag.of("tenant", tenant == null ? "none" : tenant));
+        String value;
+        if (tenant == null) {
+            value = "none";
+        } else if (TENANTS.contains(tenant)) {
+            value = tenant;
+        } else {
+            value = "other";
+        }
+        return List.of(Tag.of("tenant", value));
     }
 }
 // end::class[]

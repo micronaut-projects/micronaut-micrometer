@@ -136,8 +136,12 @@ Without provider beans, the web metrics do no extra work.
 
 NOTE: The tags must have a low cardinality: every distinct combination of tag values creates a new timer.
 
+NOTE: The providers apply to the web metrics filters only. The Micrometer Observation HTTP module (`micronaut-micrometer-observation-http`) disables the web metrics filter of each side, server or client, on which observation is enabled, so the providers add no tags there: customize the observations with a `ServerRequestObservationConvention` or `ClientRequestObservationConvention` bean instead.
+
 .HttpMetricsTagProvider Example
 snippet::io.micronaut.docs.metrics.tags.TenantTagProvider[tags="imports,class"]
+
+The example maps the header to a fixed set of values, with `other` for any tenant it does not know, so that a client cannot create a timer for each value it sends.
 
 .Customizing
 

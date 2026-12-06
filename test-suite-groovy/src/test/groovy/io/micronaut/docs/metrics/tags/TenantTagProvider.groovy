@@ -15,10 +15,14 @@ import io.micronaut.context.annotation.Requires
 @Singleton
 class TenantTagProvider implements HttpMetricsTagProvider {
 
+    // a fixed set of values keeps the cardinality of the tag low
+    private static final Set<String> TENANTS = ["acme", "globex"] as Set
+
     @Override
     Iterable<Tag> getTags(HttpRequest<?> request, HttpResponse<?> response, Throwable throwable) {
         String tenant = request.headers.get("X-Tenant")
-        [Tag.of("tenant", tenant ?: "none")]
+        String value = tenant == null ? "none" : (tenant in TENANTS ? tenant : "other")
+        [Tag.of("tenant", value)]
     }
 }
 // end::class[]
