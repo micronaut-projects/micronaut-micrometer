@@ -69,7 +69,8 @@ class ClientMetricsFilterSpec extends Specification {
         then:
         cancelled
         returned.isCancelled()
-        downstream.isDone()
+        // the cancellation reached the downstream before it could complete
+        downstream.isCancelled()
         Timer timer = registry.get(HttpClientMeterConfig.REQUESTS_METRIC).timer()
         timer.count() == 1
         timer.id.getTag('exception') == 'CancellationException'

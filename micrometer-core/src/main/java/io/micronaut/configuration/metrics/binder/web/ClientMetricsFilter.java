@@ -36,12 +36,11 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.VarHandle;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -110,23 +109,13 @@ final class ClientMetricsFilter {
     private static final class RequestMetrics extends CompletableFuture<HttpResponse<?>>
         implements BiConsumer<HttpResponse<?>, Throwable> {
 
-        private static final VarHandle CLAIMED_HANDLE;
-
-        static {
-            try {
-                CLAIMED_HANDLE = MethodHandles.lookup().findVarHandle(RequestMetrics.class, "claimed", boolean.class);
-            } catch (ReflectiveOperationException e) {
-                throw new ExceptionInInitializerError(e);
-            }
-        }
-
         private final ClientMetricsFilter filter;
         private final HttpRequest<?> request;
         private final long start = System.nanoTime();
+        // set by the first of the downstream outcome and the cancellation
+        private final AtomicBoolean claimed = new AtomicBoolean();
         @Nullable
         private CompletableFuture<HttpResponse<?>> downstream;
-        @SuppressWarnings("unused") // accessed through CLAIMED_HANDLE
-        private volatile boolean claimed;
 
         RequestMetrics(ClientMetricsFilter filter, HttpRequest<?> request) {
             this.filter = filter;
@@ -142,43 +131,42 @@ final class ClientMetricsFilter {
 
         @Override
         public void accept(@Nullable HttpResponse<?> response, @Nullable Throwable error) {
-            if (!claim()) {
+            if (claimed.getAndSet(true)) {
                 // cancelled: the cancellation was recorded
                 return;
             }
-            Throwable failure = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
-            try {
-                if (failure == null) {
+            if (error == null) {
+                try {
                     record(response, null);
-                } else {
-                    record(responseOf(failure), failure);
-                }
-            } finally {
-                if (failure == null) {
+                } finally {
                     complete(response);
-                } else {
-                    completeExceptionally(failure);
                 }
+                return;
+            }
+            Throwable failure = error instanceof CompletionException completion && completion.getCause() != null
+                ? completion.getCause()
+                : error;
+            try {
+                record(responseOf(failure), failure);
+            } finally {
+                completeExceptionally(failure);
             }
         }
 
         @Override
         public boolean cancel(boolean mayInterruptIfRunning) {
-            if (!claim()) {
+            if (claimed.getAndSet(true)) {
                 // completed, or completing with the outcome of the downstream
                 return false;
             }
-            boolean cancelled = super.cancel(mayInterruptIfRunning);
+            // recorded before the caller sees the cancellation, as an outcome of the downstream
             record(null, new CancellationException());
             CompletableFuture<HttpResponse<?>> future = downstream;
             if (future != null) {
+                // its outcome is ignored: the stage is claimed
                 future.cancel(mayInterruptIfRunning);
             }
-            return cancelled;
-        }
-
-        private boolean claim() {
-            return CLAIMED_HANDLE.compareAndSet(this, false, true);
+            return super.cancel(mayInterruptIfRunning);
         }
 
         /**
@@ -188,14 +176,15 @@ final class ClientMetricsFilter {
          */
         @Nullable
         private static HttpResponse<?> responseOf(Throwable failure) {
-            if (failure instanceof HttpResponseProvider provider) {
-                try {
-                    return provider.getResponse();
-                } catch (RuntimeException e) {
-                    LOG.warn("Failed to get the response of the failure {}: {}", failure, e.getMessage(), e);
-                }
+            if (!(failure instanceof HttpResponseProvider provider)) {
+                return null;
             }
-            return null;
+            try {
+                return provider.getResponse();
+            } catch (RuntimeException e) {
+                LOG.warn("Failed to get the response of the failure {}: {}", failure, e.getMessage(), e);
+                return null;
+            }
         }
 
         @Nullable

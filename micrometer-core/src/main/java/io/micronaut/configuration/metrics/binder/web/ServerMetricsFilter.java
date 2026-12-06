@@ -141,19 +141,14 @@ final class ServerMetricsFilter implements Ordered {
      */
     @Nullable
     private static LifecycleHttpRequest<?> lifecycle(HttpRequest<?> request) {
-        HttpRequest<?> current = request;
-        while (!(current instanceof LifecycleHttpRequest<?>)) {
-            if (current instanceof HttpRequestWrapper<?> wrapper) {
-                current = wrapper.getDelegate();
-            } else {
-                return null;
-            }
-        }
-        String upgrade = request.getHeaders().get(HttpHeaders.UPGRADE);
-        if (upgrade != null && upgrade.equalsIgnoreCase(WEBSOCKET)) {
+        if (WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE))) {
             return null;
         }
-        return (LifecycleHttpRequest<?>) current;
+        HttpRequest<?> current = request;
+        while (current instanceof HttpRequestWrapper<?> wrapper && !(current instanceof LifecycleHttpRequest<?>)) {
+            current = wrapper.getDelegate();
+        }
+        return current instanceof LifecycleHttpRequest<?> lifecycle ? lifecycle : null;
     }
 
     private static String resolvePath(HttpRequest<?> request) {
