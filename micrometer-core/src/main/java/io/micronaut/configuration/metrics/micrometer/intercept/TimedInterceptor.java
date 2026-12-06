@@ -137,6 +137,8 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         };
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context, TimedMethod timedMethod) {
         final long start = clock.monotonicTime();
         final LongTaskTimer.@Nullable Sample[] longTasks = startLongTasks(context, timedMethod);
@@ -151,6 +153,8 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         }
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptPublisher(MethodInvocationContext<Object, Object> context, TimedMethod timedMethod) {
         final long start = clock.monotonicTime();
         final Object result;
@@ -176,6 +180,8 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         return Publishers.convertPublisher(conversionService, instrumented, context.getReturnType().getType());
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptCompletionStage(MethodInvocationContext<Object, Object> context, TimedMethod timedMethod) {
         final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final TimedInvocation invocation = new TimedInvocation(context, timedMethod);
@@ -395,6 +401,7 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         private final TimedMethod timedMethod;
         private long start;
         private LongTaskTimer.@Nullable Sample @Nullable [] longTasks;
+        @SuppressWarnings("java:S1068") // accessed through FINISHED_UPDATER
         private volatile int finished;
 
         TimedInvocation(MethodInvocationContext<Object, Object> context, TimedMethod timedMethod) {

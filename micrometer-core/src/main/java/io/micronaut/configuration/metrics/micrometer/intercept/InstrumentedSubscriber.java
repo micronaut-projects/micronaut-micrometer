@@ -50,6 +50,7 @@ abstract class InstrumentedSubscriber<T> implements CoreSubscriber<T>, Subscript
     private final CoreSubscriber<? super T> actual;
     private final boolean singleResult;
     private @Nullable Subscription upstream;
+    @SuppressWarnings("java:S1068") // accessed through FINISHED_UPDATER
     private volatile int finished;
 
     /**
