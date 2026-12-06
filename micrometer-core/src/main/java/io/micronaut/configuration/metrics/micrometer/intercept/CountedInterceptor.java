@@ -101,6 +101,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         };
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context, CountedMethod countedMethod) {
         final Object result;
         try {
@@ -115,6 +117,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         return result;
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptPublisher(MethodInvocationContext<Object, Object> context, CountedMethod countedMethod) {
         final Object result;
         try {
@@ -138,6 +142,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         return Publishers.convertPublisher(conversionService, instrumented, context.getReturnType().getType());
     }
 
+    // a failure, also an Error, is recorded and then rethrown or returned as the failed result
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptCompletionStage(MethodInvocationContext<Object, Object> context, CountedMethod countedMethod) {
         final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final CompletionStage<?> completionStage;
