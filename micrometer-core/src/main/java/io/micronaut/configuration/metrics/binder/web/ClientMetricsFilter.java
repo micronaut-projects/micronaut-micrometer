@@ -137,7 +137,7 @@ final class ClientMetricsFilter {
             }
             if (error == null) {
                 try {
-                    record(response, null);
+                    recordTimer(response, null);
                 } finally {
                     complete(response);
                 }
@@ -147,7 +147,7 @@ final class ClientMetricsFilter {
                 ? completion.getCause()
                 : error;
             try {
-                record(responseOf(failure), failure);
+                recordTimer(responseOf(failure), failure);
             } finally {
                 completeExceptionally(failure);
             }
@@ -160,7 +160,7 @@ final class ClientMetricsFilter {
                 return false;
             }
             // recorded before the caller sees the cancellation, as an outcome of the downstream
-            record(null, new CancellationException());
+            recordTimer(null, new CancellationException());
             CompletableFuture<HttpResponse<?>> future = downstream;
             if (future != null) {
                 // its outcome is ignored: the stage is claimed
@@ -207,7 +207,7 @@ final class ClientMetricsFilter {
          * @param response The response, or {@code null}
          * @param failure  The failure, or {@code null}
          */
-        private void record(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
+        private void recordTimer(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
             try {
                 WebMetricsHelper.recordTimer(
                     filter.meterRegistry.get(),
