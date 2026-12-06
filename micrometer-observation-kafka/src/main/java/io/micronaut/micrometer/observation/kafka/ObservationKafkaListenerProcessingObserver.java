@@ -70,8 +70,8 @@ public final class ObservationKafkaListenerProcessingObserver implements KafkaCo
 
     @Override
     @Nullable
-    public Object onStart(ConsumerRecord<?, ?> record, String clientId, @Nullable String groupId) {
-        KafkaListenerObservationContext context = new KafkaListenerObservationContext(record, clientId, groupId);
+    public Object onStart(ConsumerRecord<?, ?> consumerRecord, String clientId, @Nullable String groupId) {
+        KafkaListenerObservationContext context = new KafkaListenerObservationContext(consumerRecord, clientId, groupId);
         return KafkaListenerObservationDocumentation.KAFKA_LISTENER
             .observation(observationConvention, DEFAULT_CONVENTION, () -> context, observationRegistry)
             .start();
