@@ -36,8 +36,10 @@ import java.util.concurrent.locks.ReentrantLock;
  * threads that terminate between reads.</p>
  *
  * <p>Closing the reading side cancels the scrape: a writer blocked on the full buffer fails, and the
- * {@linkplain #producer(Future) task of the scrape} is cancelled and interrupted, so a scrape that has not started
- * does not start and a scrape blocked before it writes, for example in a gauge, is interrupted.</p>
+ * {@linkplain #producer(Future) task of the scrape} is cancelled with interruption, so a scrape that has not started
+ * does not start and a scrape blocked before it writes, for example in a gauge, is interrupted if its executor
+ * interrupts cancelled tasks. A callback that is already running continues until it responds to the interruption or
+ * returns.</p>
  *
  * @since 6.2.0
  */
@@ -54,7 +56,7 @@ final class ScrapePipe {
     private int count;
     private boolean finished;
     private boolean completed;
-    private @Nullable Exception failure;
+    private @Nullable Throwable failure;
     private boolean readerClosed;
     private @Nullable Future<?> producer;
 
@@ -81,7 +83,7 @@ final class ScrapePipe {
 
     /**
      * Sets the task that writes the scrape, cancelled with interruption when the reading side is closed before the
-     * scrape {@linkplain #finish(boolean, Exception) finished}. If the reading side is closed already, the task is
+     * scrape {@linkplain #finish(boolean, Throwable) finished}. If the reading side is closed already, the task is
      * cancelled now.
      *
      * @param task The task of the scrape
@@ -103,12 +105,13 @@ final class ScrapePipe {
 
     /**
      * Ends the scrape. Readers receive the end of the stream once the buffer is drained if the scrape completed,
-     * otherwise the failure.
+     * otherwise the failure: an {@link IOException} as is, any other failure, an {@link Error} included, as the cause
+     * of an {@link IOException}.
      *
      * @param completed Whether the scrape completed
      * @param failure The failure of the scrape, if any
      */
-    void finish(boolean completed, @Nullable Exception failure) {
+    void finish(boolean completed, @Nullable Throwable failure) {
         lock.lock();
         try {
             this.finished = true;

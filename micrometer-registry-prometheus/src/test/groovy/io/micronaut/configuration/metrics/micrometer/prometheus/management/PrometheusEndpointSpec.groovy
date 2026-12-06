@@ -23,7 +23,11 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -327,6 +331,39 @@ class PrometheusEndpointSpec extends Specification {
             throw failure
         }
         0 * registry.scrape()
+    }
+
+    void "test prometheus scrape stream reports an error of the scrape as the cause, and its task fails with it"() {
+        given:
+        def registry = Mock(PrometheusMeterRegistry)
+        def error = new AssertionError('collector')
+        def taskFailure = new CompletableFuture<Throwable>()
+        def executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>()) {
+            @Override
+            protected void afterExecute(Runnable task, Throwable thrown) {
+                try {
+                    ((Future<?>) task).get()
+                    taskFailure.complete(null)
+                } catch (ExecutionException e) {
+                    taskFailure.complete(e.cause)
+                }
+            }
+        }
+        def endpoint = new PrometheusEndpoint(registry, executor)
+
+        when:
+        endpoint.scrapeStream().withCloseable { it.readAllBytes() }
+
+        then:
+        def exception = thrown(IOException)
+        exception.cause.is(error)
+        taskFailure.get(10, TimeUnit.SECONDS).is(error)
+        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+            throw error
+        }
+
+        cleanup:
+        executor.shutdownNow()
     }
 
     void "test prometheus scrape stream supports single byte reads"() {
