@@ -69,6 +69,8 @@ You can further limit the metric by using a tag like `/metrics/jvm.memory.used?t
 
 You may even use multiple or nested tags, for example `/metrics/jvm.memory.used?tag=id:PS%20Old%20Gen&tag=area:heap`.
 
+A tag filter is `key:value`: the first colon separates the key from the value, and both must be nonempty, otherwise the request is rejected with `400 Bad Request`. The colons after the first one belong to the value, so a tag whose value contains a colon, such as a `host:port`, is given as `/metrics/http.client.requests?tag=server:localhost:8080`.
+
 .Sample Metric Detail Json
 ```json
 {
