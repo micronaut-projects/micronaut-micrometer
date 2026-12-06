@@ -16,7 +16,17 @@ class TenantTagProvider : HttpMetricsTagProvider {
 
     override fun getTags(request: HttpRequest<*>, response: HttpResponse<*>?, throwable: Throwable?): Iterable<Tag> {
         val tenant = request.headers["X-Tenant"]
-        return listOf(Tag.of("tenant", tenant ?: "none"))
+        val value = when (tenant) {
+            null -> "none"
+            in TENANTS -> tenant
+            else -> "other"
+        }
+        return listOf(Tag.of("tenant", value))
+    }
+
+    companion object {
+        // a fixed set of values keeps the cardinality of the tag low
+        private val TENANTS = setOf("acme", "globex")
     }
 }
 // end::class[]

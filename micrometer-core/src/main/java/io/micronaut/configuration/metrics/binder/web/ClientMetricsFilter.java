@@ -221,6 +221,8 @@ final class ClientMetricsFilter {
          * @param failure  The failure, or {@code null}
          */
         private void recordTimer(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
+            // the request completed: the tag providers do not add to its duration
+            long duration = System.nanoTime() - start;
             try {
                 HttpMetricsTagProvider[] tagProviders = filter.tagProviders;
                 Tags providedTags = tagProviders.length == 0
@@ -229,7 +231,7 @@ final class ClientMetricsFilter {
                 WebMetricsHelper.recordTimer(
                     filter.meterRegistry.get(),
                     HttpClientMeterConfig.REQUESTS_METRIC,
-                    start,
+                    duration,
                     // CUSTOM for a method that is not a standard one, as on the server
                     request.getMethod().toString(),
                     resolvePath(request),
