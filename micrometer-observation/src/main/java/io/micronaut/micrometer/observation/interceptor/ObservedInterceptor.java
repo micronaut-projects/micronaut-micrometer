@@ -76,7 +76,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         if (observedMethod == null) {
             return context.proceed();
         }
-        try (PropagatedContext.Scope _ = PropagatedContext.getOrEmpty().propagate()) {
+        try (var _ = PropagatedContext.getOrEmpty().propagate()) {
             return switch (observedMethod.resultType) {
                 case SYNCHRONOUS -> interceptSynchronous(context, observedMethod);
                 case PUBLISHER -> interceptPublisher(context, observedMethod);
@@ -85,9 +85,11 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         }
     }
 
+    // any failure, also an Error or an undeclared checked exception, is recorded on the observation and rethrown
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context, ObservedMethod observedMethod) {
         final Observation observation = observedMethod.start(observationRegistry);
-        try (Observation.Scope _ = observation.openScope()) {
+        try (var _ = observation.openScope()) {
             return context.proceed();
         } catch (Throwable e) {
             observation.error(e);
@@ -119,11 +121,13 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         return interceptedMethod.handleResult(observed);
     }
 
+    // an Error is recorded on the started observation and rethrown
+    @SuppressWarnings("java:S1181")
     private @Nullable Object interceptCompletionStage(MethodInvocationContext<Object, Object> context, ObservedMethod observedMethod) {
         final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final Observation observation = observedMethod.start(observationRegistry);
         final CompletionStage<?> completionStage;
-        try (Observation.Scope _ = observation.openScope()) {
+        try (var _ = observation.openScope()) {
             completionStage = interceptedMethod.interceptResultAsCompletionStage();
         } catch (Exception e) {
             observation.error(e);
