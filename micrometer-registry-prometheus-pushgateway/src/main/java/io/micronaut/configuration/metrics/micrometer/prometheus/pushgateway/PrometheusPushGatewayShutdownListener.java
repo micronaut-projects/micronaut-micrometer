@@ -30,7 +30,8 @@ import java.util.Locale;
 
 /**
  * Pushes or deletes the metrics in the Pushgateway when the application shuts down, as configured with
- * {@code micronaut.metrics.export.prometheus.pushgateway.shutdown-operation}.
+ * {@code micronaut.metrics.export.prometheus.pushgateway.shutdown-operation}. The scheduled pushes are stopped first,
+ * and a push in flight completes before the operation, so that it cannot recreate deleted metrics.
  *
  * @since 6.2.0
  */
@@ -42,24 +43,26 @@ final class PrometheusPushGatewayShutdownListener implements ApplicationEventLis
 
     private static final Logger LOG = LoggerFactory.getLogger(PrometheusPushGatewayShutdownListener.class);
 
-    private final PushGateway pushGateway;
+    private final PrometheusPushGatewayScheduler scheduler;
     private final ShutdownOperation shutdownOperation;
 
-    PrometheusPushGatewayShutdownListener(PushGateway pushGateway, PrometheusPushGatewayConfig config) {
-        this.pushGateway = pushGateway;
+    PrometheusPushGatewayShutdownListener(PrometheusPushGatewayScheduler scheduler, PrometheusPushGatewayConfig config) {
+        this.scheduler = scheduler;
         this.shutdownOperation = config.getShutdownOperation();
     }
 
     @Override
     public void onApplicationEvent(ShutdownEvent event) {
         try {
-            switch (shutdownOperation) {
-                case PUSH -> pushGateway.push();
-                case DELETE -> pushGateway.delete();
-                default -> {
-                    // the metrics are left in the Pushgateway
+            scheduler.stop(pushGateway -> {
+                switch (shutdownOperation) {
+                    case PUSH -> pushGateway.push();
+                    case DELETE -> pushGateway.delete();
+                    default -> {
+                        // the metrics are left in the Pushgateway
+                    }
                 }
-            }
+            });
         } catch (IOException | RuntimeException e) {
             LOG.warn("Failed to {} the metrics in the Prometheus Pushgateway on shutdown",
                 shutdownOperation.name().toLowerCase(Locale.ROOT), e);

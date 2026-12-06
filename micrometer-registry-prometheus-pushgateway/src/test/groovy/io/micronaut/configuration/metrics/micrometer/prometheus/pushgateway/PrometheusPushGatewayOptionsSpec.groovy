@@ -6,12 +6,19 @@ import io.prometheus.metrics.exporter.pushgateway.PushGateway
 import spock.lang.Specification
 
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 import static io.micronaut.configuration.metrics.micrometer.prometheus.pushgateway.PrometheusPushGatewayFactory.PROMETHEUS_PUSHGATEWAY_CONFIG
 
 class PrometheusPushGatewayOptionsSpec extends Specification {
 
     List<Map<String, String>> requests = new CopyOnWriteArrayList<>()
+
+    // when set, a PUT is held until it is released
+    CountDownLatch putArrived = new CountDownLatch(1)
+    volatile CountDownLatch releasePut
 
     HttpServer pushGateway = startPushGateway()
 
@@ -39,6 +46,33 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
         'none'    | []         | 'left'
         'push'    | ['PUT']    | 'pushed'
         'delete'  | ['DELETE'] | 'deleted'
+    }
+
+    void "the shutdown delete waits for a scheduled push in flight, so that the push cannot recreate the group"() {
+        given: 'a scheduled push held in flight'
+        releasePut = new CountDownLatch(1)
+        ApplicationContext context = ApplicationContext.run(config([
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.shutdown-operation'): 'delete',
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.initial-delay')     : '10ms',
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.interval')          : '1h'
+        ]))
+        assert putArrived.await(10, TimeUnit.SECONDS)
+
+        when: 'the context closes while the push is in flight'
+        Thread closing = Thread.start { context.close() }
+        closing.join(500)
+
+        then: 'nothing is deleted yet'
+        closing.alive
+        requests.isEmpty()
+
+        when:
+        releasePut.countDown()
+        closing.join(10_000)
+
+        then: 'the group is deleted after the push'
+        !closing.alive
+        requests*.method == ['PUT', 'DELETE']
     }
 
     void "nothing is done on shutdown by default"() {
@@ -108,6 +142,11 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
         HttpServer server = HttpServer.create(new InetSocketAddress('127.0.0.1', 0), 0)
         server.createContext('/') { exchange ->
             exchange.requestBody.bytes
+            CountDownLatch release = releasePut
+            if (release != null && exchange.requestMethod == 'PUT') {
+                putArrived.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
             requests << [
                     method       : exchange.requestMethod,
                     path         : exchange.requestURI.path,
@@ -117,6 +156,8 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
             exchange.sendResponseHeaders(200, -1)
             exchange.close()
         }
+        // a held request does not block the others
+        server.executor = Executors.newCachedThreadPool()
         server.start()
         server
     }
