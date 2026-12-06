@@ -81,10 +81,14 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
                 [(MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true]
         )
 
-        then: 'an available transport is looked up as its instrumented factory, an unavailable one has none'
-        context.findBean(EventLoopGroupFactory, Qualifiers.byName(factoryName))
-                .map { instrumentedClass.isInstance(it) }
-                .orElse(false) == available
+        then: 'an available transport is looked up as its instrumented factory, an unavailable one has no factory at all'
+        Optional<EventLoopGroupFactory> named = context.findBean(EventLoopGroupFactory, Qualifiers.byName(factoryName))
+        if (available) {
+            assert named.isPresent()
+            assert named.get().getClass() == instrumentedClass
+        } else {
+            assert named.isEmpty()
+        }
         context.findBean(instrumentedClass).isPresent() == available
 
         cleanup:
@@ -222,6 +226,23 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         expect: 'the server answers, and Micronaut Core 5.3 creates its own acceptor group, when micronaut.netty.event-loops.parent is not configured, without the TaskQueueInterceptor beans'
         new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
         registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, PARENT)).gauges().isEmpty()
+
+        cleanup:
+        context.close()
+    }
+
+    void "test a server worker group that is not configured has no queue metrics"() {
+        given:
+        ApplicationContext context = startServerContext([
+                (MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true,
+                'micronaut.server.netty.worker.event-loop-group'     : 'unregistered'
+        ])
+        EmbeddedServer server = context.getBean(EmbeddedServer)
+        MeterRegistry registry = context.getBean(MeterRegistry)
+
+        expect: 'the server answers, and Micronaut Core 5.3 creates its own worker group, when micronaut.netty.event-loops.unregistered is not configured, without the TaskQueueInterceptor beans'
+        new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, WORKER)).gauges().isEmpty()
 
         cleanup:
         context.close()
