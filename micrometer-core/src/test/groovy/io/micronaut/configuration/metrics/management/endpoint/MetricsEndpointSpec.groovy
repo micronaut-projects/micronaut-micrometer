@@ -3,7 +3,6 @@ package io.micronaut.configuration.metrics.management.endpoint
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Tag
 import io.micrometer.core.instrument.composite.CompositeMeterRegistry
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.core.annotation.Introspected
 import io.micronaut.http.HttpRequest
@@ -12,13 +11,17 @@ import io.micronaut.http.client.BlockingHttpClient
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.runtime.server.EmbeddedServer
-import jakarta.inject.Inject
+import io.micronaut.context.annotation.Factory
+import io.micronaut.context.annotation.Requires
+import jakarta.inject.Singleton
 import org.reflections.Reflections
 import spock.lang.IgnoreIf
 import spock.lang.Specification
 import spock.lang.Unroll
 
+import javax.sql.DataSource
 import java.lang.reflect.Type
+import java.util.concurrent.atomic.AtomicInteger
 
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_ENABLED
 import static io.micronaut.http.HttpStatus.NOT_FOUND
@@ -226,10 +229,37 @@ class MetricsEndpointSpec extends Specification {
         tag << ["key", ":value", "key:"]
     }
 
-    void "test metrics endpoint is created without data sources"() {
-        expect:
-        MetricsEndpoint.getConstructor(MeterRegistry).getAnnotation(Inject) != null
-        new MetricsEndpoint(new SimpleMeterRegistry()).listNames().names.isEmpty()
+    void "test resolving the metrics endpoint does not create data sources"() {
+        given: 'a lazy data source, and no JDBC metrics binding that would create it'
+        ApplicationContext dataSourceContext = ApplicationContext.run([
+                'spec.name'                             : 'MetricsEndpointDataSourceSpec',
+                'endpoints.metrics.sensitive'           : false,
+                (MICRONAUT_METRICS_ENABLED)             : true,
+                'micronaut.metrics.binders.jdbc.enabled': false
+        ])
+        DataSourceFactory dataSources = dataSourceContext.getBean(DataSourceFactory)
+
+        when:
+        MetricsEndpoint endpoint = dataSourceContext.getBean(MetricsEndpoint)
+
+        then:
+        endpoint.listNames() != null
+        dataSources.created.get() == 0
+
+        cleanup:
+        dataSourceContext.close()
+    }
+
+    @Factory
+    @Requires(property = 'spec.name', value = 'MetricsEndpointDataSourceSpec')
+    static class DataSourceFactory {
+        final AtomicInteger created = new AtomicInteger()
+
+        @Singleton
+        DataSource dataSource() {
+            created.incrementAndGet()
+            [:] as DataSource
+        }
     }
 
     @Unroll
