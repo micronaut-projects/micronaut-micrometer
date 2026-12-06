@@ -133,6 +133,15 @@ class OtlpExemplarsSpec extends Specification {
         provider.exemplarContext.spanId == SPAN_ID
     }
 
+    void "the exemplar context provider ignores the no-op span when include is all"() {
+        given: 'the span of the no-op tracer, whose trace and span ids are empty'
+        ExemplarContextProvider provider = new MicrometerTracingExemplarContextProvider(Tracer.NOOP, true)
+
+        expect:
+        Tracer.NOOP.currentSpan() != null
+        provider.exemplarContext == null
+    }
+
     void "the exemplar context provider uses every span when include is all"() {
         given:
         ApplicationContext context = ApplicationContext.run([

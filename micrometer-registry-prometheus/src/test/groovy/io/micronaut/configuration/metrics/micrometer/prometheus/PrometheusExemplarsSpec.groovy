@@ -64,6 +64,17 @@ class PrometheusExemplarsSpec extends Specification {
         spanContext.currentSpanSampled
     }
 
+    void "the span context ignores the no-op span when include is all"() {
+        given: 'the span of the no-op tracer, whose trace and span ids are empty'
+        SpanContext spanContext = new MicrometerTracingSpanContext(Tracer.NOOP, true)
+
+        expect:
+        Tracer.NOOP.currentSpan() != null
+        spanContext.currentTraceId == null
+        spanContext.currentSpanId == null
+        !spanContext.currentSpanSampled
+    }
+
     void "exemplars are recorded for spans that are not sampled when include is all"() {
         given:
         ApplicationContext context = ApplicationContext.run([

@@ -66,8 +66,16 @@ final class MicrometerTracingSpanContext implements SpanContext {
         // Micrometer Tracing has no way to keep a span because it is an exemplar
     }
 
+    /**
+     * @return The context of the current span, or {@code null} when there is no span or it is a no-op span, such as
+     * the span of {@link Tracer#NOOP}, whose trace and span ids are empty
+     */
     private @Nullable TraceContext currentContext() {
         Span span = tracer.currentSpan();
-        return span != null ? span.context() : null;
+        if (span == null || span.isNoop()) {
+            return null;
+        }
+        TraceContext context = span.context();
+        return context.traceId().isEmpty() || context.spanId().isEmpty() ? null : context;
     }
 }
