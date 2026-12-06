@@ -81,10 +81,8 @@ class HttpMetricsSpec extends Specification {
         MeterRegistry registry = context.getBean(MeterRegistry)
 
         then:
-        registry.get(HttpServerMeterConfig.REQUESTS_METRIC)
-            .tags('uri', '/test-http-metrics/tagged', 'custom', 'custom-value')
-            .timer()
-            .count() == 1
+        // the server timer is recorded once the response is written, possibly after the client returned
+        awaitServerTimer(registry, 'uri', '/test-http-metrics/tagged', 'custom', 'custom-value').count() == 1
         registry.get(HttpClientMeterConfig.REQUESTS_METRIC)
             .tags('uri', '/test-http-metrics/tagged', 'custom', 'custom-value')
             .timer()
