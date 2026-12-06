@@ -148,6 +148,40 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         loggerContext.stop()
     }
 
+    void "closing a binder keeps the reset listener of a binder created alongside it"() {
+        given: 'two binders created on the same Logback context'
+        def loggerContext = newLoggerContext()
+        def logger = loggerContext.getLogger("logback-binder-overlap-test")
+        def first = new MicronautLogbackMetrics([], loggerContext)
+        def second = new MicronautLogbackMetrics([], loggerContext)
+        def firstRegistry = new SimpleMeterRegistry()
+        def secondRegistry = new SimpleMeterRegistry()
+        first.bindTo(firstRegistry)
+        second.bindTo(secondRegistry)
+
+        expect: 'the superclass of each binder registers its reset listener on a context of its own, so a binder never adds, nor has to remove, a listener of the shared context other than its own'
+        !superclassContext(first).is(loggerContext)
+        !superclassContext(second).is(loggerContext)
+        loggerContext.getCopyOfListenerList() == [first.@resetListener, second.@resetListener]
+
+        when: 'the second binder is closed and the context is reset'
+        second.close()
+        loggerContext.reset()
+        logger.info("after reset")
+
+        then: 'the first binder re-added its turbo filter and still counts'
+        loggerContext.getCopyOfListenerList() == [first.@resetListener]
+        loggerContext.getTurboFilterList().toList() == first.@metricsTurboFilters.values().toList()
+        firstRegistry.get("logback.events").tags("level", "info").functionCounter().count() == 1d
+        secondRegistry.get("logback.events").tags("level", "info").functionCounter().count() == 0d
+
+        cleanup:
+        first.close()
+        firstRegistry.close()
+        secondRegistry.close()
+        loggerContext.stop()
+    }
+
     void "logback metrics bind same registry once"() {
         given:
         def loggerContext = newLoggerContext()
@@ -169,6 +203,12 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         binder.close()
         registry.close()
         loggerContext.stop()
+    }
+
+    private static Object superclassContext(LogbackMetrics binder) {
+        def field = LogbackMetrics.getDeclaredField('loggerContext')
+        field.accessible = true
+        field.get(binder)
     }
 
     private static newLoggerContext() {
