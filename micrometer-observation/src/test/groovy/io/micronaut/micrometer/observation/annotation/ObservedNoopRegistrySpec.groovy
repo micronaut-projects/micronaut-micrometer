@@ -30,7 +30,8 @@ class ObservedNoopRegistrySpec extends Specification {
         target.mono(mono).is(mono)
         target.flux(flux).is(flux)
         target.flux(flux).collectList().block() == [1, 2]
-        target.observationFromContext().block() == Optional.empty()
+        // through both lookups
+        target.observationFromContext().block() == [Optional.empty(), Optional.empty()]
     }
 
     void "a reactive method that returns null returns an empty publisher"() {
