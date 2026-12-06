@@ -54,6 +54,8 @@ class NettyChannelMetricsHttpVersionSpec extends Specification {
     def pipelineLogs = Class.forName("ch.qos.logback.core.read.ListAppender").getDeclaredConstructor().newInstance()
 
     def setup() {
+        // the event loops append while the assertions iterate: each iteration reads a snapshot
+        pipelineLogs.list = new java.util.concurrent.CopyOnWriteArrayList<>()
         pipelineLogs.start()
         PIPELINE_LOGGERS.each { org.slf4j.LoggerFactory.getLogger(it).addAppender(pipelineLogs) }
     }
