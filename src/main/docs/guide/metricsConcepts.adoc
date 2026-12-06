@@ -136,6 +136,8 @@ Without provider beans, the web metrics do no extra work.
 
 NOTE: The tags must have a low cardinality: every distinct combination of tag values creates a new timer.
 
+WARNING: A provider must not throw: if it does, the providers that follow it are not called and the request is not recorded, the failure being logged as a warning. Return a fallback value, such as `unknown`, when a value cannot be resolved.
+
 NOTE: The providers apply to the web metrics filters only. The Micrometer Observation HTTP module (`micronaut-micrometer-observation-http`) disables the web metrics filter of each side, server or client, on which observation is enabled, so the providers add no tags there: customize the observations with a `ServerRequestObservationConvention` or `ClientRequestObservationConvention` bean instead.
 
 .HttpMetricsTagProvider Example
