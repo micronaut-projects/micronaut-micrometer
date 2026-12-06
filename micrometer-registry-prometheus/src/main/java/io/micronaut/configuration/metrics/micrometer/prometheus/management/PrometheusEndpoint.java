@@ -167,8 +167,11 @@ public class PrometheusEndpoint {
      * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
      * bytes that the response body reads from, so a response holds at most that much of the scrape in memory.
      * The body can be read by successive threads, including threads that terminate between reads. A failure of
-     * the scrape is reported by the body once the buffered data has been read, and closing the body early stops
-     * the scrape: its task is cancelled, so a queued scrape does not start and a running one is interrupted.</p>
+     * the scrape is reported by the body once the buffered data has been read, with the failure as the cause. Closing
+     * the body early stops the scrape: a queued scrape does not start, a scrape blocked on the full buffer fails,
+     * and the task of a running scrape is cancelled with interruption. Whether the thread of a running scrape is
+     * interrupted depends on the scrape executor, and a meter callback that is already running continues until it
+     * responds to the interruption or returns.</p>
      *
      * @param accept The {@code Accept} header
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
@@ -195,13 +198,17 @@ public class PrometheusEndpoint {
 
     private void writeScrape(ScrapePipe pipe, String contentType, @Nullable Set<String> includedNames) {
         boolean completed = false;
-        Exception failure = null;
+        Throwable failure = null;
         try {
             // the registry selects the same writer from its content type, as its formats use the same properties
             prometheusMeterRegistry.scrape(pipe.output(), contentType, includedNames);
             completed = true;
         } catch (IOException | RuntimeException e) {
             failure = e;
+        } catch (Error e) {
+            // the reader gets the error as the cause of its failure, and the task fails with it
+            failure = e;
+            throw e;
         } finally {
             pipe.finish(completed, failure);
         }
