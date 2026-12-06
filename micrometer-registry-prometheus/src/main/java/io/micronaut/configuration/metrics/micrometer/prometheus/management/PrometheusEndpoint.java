@@ -21,7 +21,7 @@ import io.micronaut.configuration.metrics.micrometer.prometheus.PrometheusMeterR
 import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpResponse;
-import io.micronaut.http.annotation.Header;
+import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.management.endpoint.annotation.Endpoint;
 import io.micronaut.management.endpoint.annotation.Read;
@@ -54,11 +54,13 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * Adds a management endpoint for Prometheus.
  *
- * <p>The format of the scrape is negotiated from the {@code Accept} header: the Prometheus text format
- * ({@value #TEXT_FORMAT}), the OpenMetrics text format ({@value #OPENMETRICS_FORMAT}) or the Prometheus protobuf
- * format ({@value #PROTOBUF_FORMAT}). The quality of each format is that of the most specific media range that
- * matches it, the acceptable format with the highest quality is used, a format with {@code q=0} is never used, and
- * the text format is used when the header accepts none of them.</p>
+ * <p>The format of the scrape is negotiated from the {@code Accept} header fields, read in order: the Prometheus
+ * text format ({@value #TEXT_FORMAT}), the OpenMetrics text format ({@value #OPENMETRICS_FORMAT}) or the Prometheus
+ * protobuf format ({@value #PROTOBUF_FORMAT}). The quality of each format is that of the most specific media range
+ * that matches it, the acceptable format with the highest quality is used, and a format with {@code q=0} is never
+ * used. The text format is used when the header accepts none of them, unless it rejects the text format explicitly
+ * with {@code q=0}: the response is then {@code 406 Not Acceptable}. The negotiated responses have the
+ * {@code Vary: Accept} header.</p>
  *
  * @author graemerocher
  * @since 1.1
@@ -162,6 +164,21 @@ public class PrometheusEndpoint {
     }
 
     /**
+     * Scrapes the data in the format that the {@code Accept} header fields ask for, see
+     * {@link #scrape(String, Set)}.
+     *
+     * @param headers The headers of the request, whose {@code Accept} fields are read in order
+     * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
+     * All the metrics are included when it is not set.
+     * @return the data, with the content type of the format, or a {@code 406 Not Acceptable} response
+     * @since 6.2.0
+     */
+    @Read(produces = {TEXT_FORMAT, OPENMETRICS_FORMAT, PROTOBUF_FORMAT})
+    public HttpResponse<InputStream> scrape(HttpHeaders headers, @QueryValue @Nullable Set<String> includedNames) {
+        return scrape(headers.getAll(HttpHeaders.ACCEPT), includedNames);
+    }
+
+    /**
      * Scrapes the data in the format that the {@code Accept} header asks for.
      *
      * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
@@ -176,13 +193,18 @@ public class PrometheusEndpoint {
      * @param accept The {@code Accept} header
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
      * All the metrics are included when it is not set.
-     * @return the data, with the content type of the format
+     * @return the data, with the content type of the format, or a {@code 406 Not Acceptable} response
      * @since 6.2.0
      */
-    @Read(produces = {TEXT_FORMAT, OPENMETRICS_FORMAT, PROTOBUF_FORMAT})
-    public HttpResponse<InputStream> scrape(@Header(HttpHeaders.ACCEPT) @Nullable String accept,
-                                            @QueryValue @Nullable Set<String> includedNames) {
+    public HttpResponse<InputStream> scrape(@Nullable String accept, @Nullable Set<String> includedNames) {
+        return scrape(accept == null ? List.of() : List.of(accept), includedNames);
+    }
+
+    private HttpResponse<InputStream> scrape(List<String> accept, @Nullable Set<String> includedNames) {
         ExpositionFormatWriter writer = findWriter(accept);
+        if (writer == null) {
+            return HttpResponse.<InputStream>status(HttpStatus.NOT_ACCEPTABLE).header(HttpHeaders.VARY, HttpHeaders.ACCEPT);
+        }
         String contentType = writer.getContentType();
         Set<String> names = includedNames == null || includedNames.isEmpty() ? null : includedNames;
         ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
@@ -193,7 +215,8 @@ public class PrometheusEndpoint {
             pipe.close();
             throw e;
         }
-        return HttpResponse.ok(pipe.input()).contentType(contentType);
+        // the format depends on the Accept header: a cache must not reuse it for another one
+        return HttpResponse.ok(pipe.input()).contentType(contentType).header(HttpHeaders.VARY, HttpHeaders.ACCEPT);
     }
 
     private void writeScrape(ScrapePipe pipe, String contentType, @Nullable Set<String> includedNames) {
@@ -221,15 +244,16 @@ public class PrometheusEndpoint {
      * For equal qualities the representation whose range comes first in the header is used, then the first of text,
      * OpenMetrics 1, OpenMetrics 2 and protobuf.
      *
-     * @param accept The {@code Accept} header
-     * @return The writer, the Prometheus text format when the header accepts none of the representations
+     * @param accept The {@code Accept} header fields, in order
+     * @return The writer, the Prometheus text format when the header accepts none of the representations, or
+     * {@code null} if it also rejects the text format explicitly
      */
-    private ExpositionFormatWriter findWriter(@Nullable String accept) {
+    private @Nullable ExpositionFormatWriter findWriter(List<String> accept) {
         Representation text = representations.get(0);
-        if (accept == null || accept.isBlank()) {
+        List<MediaRange> ranges = MediaRange.parseAll(accept);
+        if (ranges.isEmpty()) {
             return text.writer();
         }
-        List<MediaRange> ranges = MediaRange.parseAll(accept);
         Representation best = null;
         MediaRange bestRange = null;
         for (Representation representation : representations) {
@@ -239,7 +263,12 @@ public class PrometheusEndpoint {
                 bestRange = range;
             }
         }
-        return best != null ? best.writer() : text.writer();
+        if (best != null) {
+            return best.writer();
+        }
+        MediaRange textRange = text.mostSpecificRange(ranges);
+        // the default, unless the header rejects it with q=0
+        return textRange != null && textRange.quality().signum() == 0 ? null : text.writer();
     }
 
     /**
@@ -362,18 +391,49 @@ public class PrometheusEndpoint {
     private record MediaRange(String type, String subtype, Map<String, String> parameters, BigDecimal quality, int index) {
 
         /**
-         * @param accept The {@code Accept} header
-         * @return The valid media ranges, in the order of the header
+         * @param accept The {@code Accept} header fields
+         * @return The valid media ranges, in the order of the fields
          */
-        static List<MediaRange> parseAll(String accept) {
+        static List<MediaRange> parseAll(List<String> accept) {
             List<MediaRange> ranges = new ArrayList<>();
-            for (String value : accept.split(",")) {
-                MediaRange range = parse(value, ranges.size());
-                if (range != null) {
-                    ranges.add(range);
+            for (String field : accept) {
+                for (String value : split(field, ',')) {
+                    MediaRange range = parse(value, ranges.size());
+                    if (range != null) {
+                        ranges.add(range);
+                    }
                 }
             }
             return ranges;
+        }
+
+        /**
+         * Splits at each separator that is not in a quoted string, in which a backslash escapes the next character.
+         *
+         * @param value The value
+         * @param separator The separator
+         * @return The parts
+         */
+        private static List<String> split(String value, char separator) {
+            List<String> parts = new ArrayList<>();
+            boolean quoted = false;
+            int start = 0;
+            int i = 0;
+            while (i < value.length()) {
+                char c = value.charAt(i);
+                if (quoted && c == '\\') {
+                    // the escaped character is skipped
+                    i++;
+                } else if (c == '"') {
+                    quoted = !quoted;
+                } else if (c == separator && !quoted) {
+                    parts.add(value.substring(start, i));
+                    start = i + 1;
+                }
+                i++;
+            }
+            parts.add(value.substring(start));
+            return parts;
         }
 
         /**
@@ -382,21 +442,21 @@ public class PrometheusEndpoint {
          * @return The range, or {@code null} if it is invalid
          */
         static @Nullable MediaRange parse(String value, int index) {
-            String[] parts = value.split(";");
-            String name = parts[0].trim().toLowerCase(Locale.ROOT);
+            List<String> parts = split(value, ';');
+            String name = parts.get(0).trim().toLowerCase(Locale.ROOT);
             int slash = name.indexOf('/');
             if (slash <= 0 || slash == name.length() - 1) {
                 return null;
             }
             Map<String, String> parameters = new HashMap<>();
             BigDecimal quality = BigDecimal.ONE;
-            for (int i = 1; i < parts.length; i++) {
-                int equals = parts[i].indexOf('=');
+            for (String part : parts.subList(1, parts.size())) {
+                int equals = part.indexOf('=');
                 if (equals <= 0) {
                     continue;
                 }
-                String parameterName = parts[i].substring(0, equals).trim().toLowerCase(Locale.ROOT);
-                String parameterValue = unquote(parts[i].substring(equals + 1).trim());
+                String parameterName = part.substring(0, equals).trim().toLowerCase(Locale.ROOT);
+                String parameterValue = unquote(part.substring(equals + 1).trim());
                 if (Q_PARAMETER.equals(parameterName)) {
                     quality = quality(parameterValue);
                     if (quality == null) {
@@ -419,9 +479,23 @@ public class PrometheusEndpoint {
         }
 
         private static String unquote(String value) {
-            return value.length() >= 2 && value.charAt(0) == '"' && value.charAt(value.length() - 1) == '"'
-                ? value.substring(1, value.length() - 1)
-                : value;
+            if (value.length() < 2 || value.charAt(0) != '"' || value.charAt(value.length() - 1) != '"') {
+                return value;
+            }
+            int end = value.length() - 1;
+            StringBuilder unquoted = new StringBuilder(end - 1);
+            int i = 1;
+            while (i < end) {
+                char c = value.charAt(i);
+                if (c == '\\' && i + 1 < end) {
+                    // a quoted pair: the escaped character
+                    i++;
+                    c = value.charAt(i);
+                }
+                unquoted.append(c);
+                i++;
+            }
+            return unquoted.toString();
         }
     }
 }
