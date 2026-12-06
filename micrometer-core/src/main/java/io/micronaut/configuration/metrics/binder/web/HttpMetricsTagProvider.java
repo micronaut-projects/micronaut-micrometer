@@ -31,6 +31,10 @@ public interface HttpMetricsTagProvider {
     /**
      * Resolve additional tags for an HTTP request metric.
      *
+     * <p>The method must not throw: if it does, the providers that follow it are not called, and the request is not
+     * recorded, the failure being logged as a warning. When a value cannot be resolved, for example because a lookup
+     * fails, return a fallback tag value, such as {@code unknown}, so that the request is still recorded.</p>
+     *
      * @param request The HTTP request
      * @param response The HTTP response, if available
      * @param throwable The request failure, if available
