@@ -159,6 +159,8 @@ public class PrometheusEndpoint {
      * @deprecated Use {@link #scrape(String, Set)}, which negotiates the format.
      */
     @Deprecated(since = "6.2")
+    // kept for the applications that call it, until the next major version
+    @SuppressWarnings("java:S1133")
     public InputStream scrapeStream() {
         return scrape(TEXT_FORMAT, (Set<String>) null).body();
     }
