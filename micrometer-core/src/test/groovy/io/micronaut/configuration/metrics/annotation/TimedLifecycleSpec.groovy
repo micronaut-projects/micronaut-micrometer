@@ -142,6 +142,23 @@ class TimedLifecycleSpec extends Specification {
         registry.find("timed.lifecycle.tag.expression.error").timer() == null
     }
 
+    void "a tag expression that throws leaves out the timer of its annotation only"() {
+        when:
+        int result = target.healthyAndFailingTimers(null)
+
+        then: 'the other timer of the method is recorded once'
+        result == 7
+        registry.get("timed.lifecycle.healthy").timer().count() == 1
+        registry.find("timed.lifecycle.failing.tags").timer() == null
+
+        when: 'the expression succeeds for the next invocation'
+        target.healthyAndFailingTimers("abc")
+
+        then:
+        registry.get("timed.lifecycle.healthy").timer().count() == 2
+        registry.get("timed.lifecycle.failing.tags").tags("length", "3").timer().count() == 1
+    }
+
     void "a long task timer publishes its histogram when histogram = true"() {
         given: 'the distribution configuration each meter is registered with'
         Map<String, DistributionStatisticConfig> configs = [:]

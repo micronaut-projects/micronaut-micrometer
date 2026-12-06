@@ -23,6 +23,7 @@ class ConditionExpressionSpec extends Specification {
 
         then: 'the tag expression is not evaluated and nothing is recorded'
         first == result
+        probe.tagCalls == 0
         registry.find(name).meters().empty
 
         when: 'an invocation is enabled'
@@ -31,6 +32,7 @@ class ConditionExpressionSpec extends Specification {
 
         then:
         enabled == result
+        probe.tagCalls == 1
         registry.find(name).tag('probe', 'ok').meters().size() == 1
 
         when: 'an invocation of the cached method is disabled'
@@ -39,6 +41,7 @@ class ConditionExpressionSpec extends Specification {
 
         then:
         disabled == result
+        probe.tagCalls == 1
         count(name) == 1
 
         where:

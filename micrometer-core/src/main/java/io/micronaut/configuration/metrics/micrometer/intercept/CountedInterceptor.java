@@ -152,11 +152,10 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
             throw e;
         }
         final CountedInvocation invocation = new CountedInvocation(context, countedMethod);
-        // the stage of the method counts the invocation even when the caller cancels the returned stage first, as
-        // the action of a dependent stage that is already complete is skipped
-        completionStage.whenComplete(invocation);
-        // counted by the returned stage too, so that the count is recorded before the caller sees the result
-        return interceptedMethod.handleResult(completionStage.whenComplete(invocation));
+        // the stage that counts the invocation is not returned: cancelling the returned stage does not cancel
+        // it, and the caller sees the result only once the count is recorded
+        final CompletionStage<?> counted = completionStage.whenComplete(invocation);
+        return interceptedMethod.handleResult(counted.thenApply(value -> value));
     }
 
     /**
