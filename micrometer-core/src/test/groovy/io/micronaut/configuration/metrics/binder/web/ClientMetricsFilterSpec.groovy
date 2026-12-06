@@ -76,6 +76,23 @@ class ClientMetricsFilterSpec extends Specification {
         timer.id.getTag('exception') == 'CancellationException'
     }
 
+    void 'a downstream whose cancellation fails still leaves the returned stage cancelled'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new ThrowingCancelFuture()
+        CompletableFuture<HttpResponse<?>> returned = filter.filter(HttpRequest.GET('http://localhost/client-metrics'), new FixedContinuation(downstream)).toCompletableFuture()
+
+        when:
+        boolean cancelled = returned.cancel(true)
+
+        then:
+        cancelled
+        returned.isCancelled()
+        downstream.isCancelled()
+        Timer timer = registry.get(HttpClientMeterConfig.REQUESTS_METRIC).timer()
+        timer.count() == 1
+        timer.id.getTag('exception') == 'CancellationException'
+    }
+
     void 'a failure whose response cannot be read still completes the returned stage with the failure'() {
         given:
         CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
@@ -136,6 +153,17 @@ class ClientMetricsFilterSpec extends Specification {
         @Override
         CompletionStage<HttpResponse<?>> proceed() {
             stage
+        }
+    }
+
+    /**
+     * A downstream whose cancellation hook fails.
+     */
+    static class ThrowingCancelFuture extends CompletableFuture<HttpResponse<?>> {
+        @Override
+        boolean cancel(boolean mayInterruptIfRunning) {
+            super.cancel(mayInterruptIfRunning)
+            throw new IllegalStateException('cancellation hook failed')
         }
     }
 

@@ -161,12 +161,19 @@ final class ClientMetricsFilter {
             }
             // recorded before the caller sees the cancellation, as an outcome of the downstream
             recordTimer(null, new CancellationException());
+            // cancelled before the downstream, whose cancellation hooks may fail: the stage is
+            // claimed, so nothing else would complete it
+            boolean cancelled = super.cancel(mayInterruptIfRunning);
             CompletableFuture<HttpResponse<?>> future = downstream;
             if (future != null) {
-                // its outcome is ignored: the stage is claimed
-                future.cancel(mayInterruptIfRunning);
+                try {
+                    // its outcome is ignored: the stage is claimed
+                    future.cancel(mayInterruptIfRunning);
+                } catch (RuntimeException e) {
+                    LOG.warn("Failed to cancel the client request: {}", e.getMessage(), e);
+                }
             }
-            return super.cancel(mayInterruptIfRunning);
+            return cancelled;
         }
 
         /**
