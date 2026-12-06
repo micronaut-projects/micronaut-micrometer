@@ -58,6 +58,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private final Observation observation;
     private final Context context;
     private @Nullable Subscription upstream;
+    @SuppressWarnings("java:S1068") // accessed through STOPPED_UPDATER
     private volatile int stopped;
 
     private ObservedSubscriber(CoreSubscriber<? super T> actual, Context actualContext, Observation observation) {
@@ -212,7 +213,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
         public void subscribe(CoreSubscriber<? super T> actual) {
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
-            try (Observation.Scope _ = subscriber.observation.openScope()) {
+            try (var _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
             }
         }
@@ -236,7 +237,7 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
         public void subscribe(CoreSubscriber<? super T> actual) {
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
-            try (Observation.Scope _ = subscriber.observation.openScope()) {
+            try (var _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
             }
         }
