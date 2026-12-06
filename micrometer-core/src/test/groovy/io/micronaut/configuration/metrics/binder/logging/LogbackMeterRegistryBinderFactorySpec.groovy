@@ -1,5 +1,7 @@
 package io.micronaut.configuration.metrics.binder.logging
 
+import ch.qos.logback.classic.LoggerContext
+import ch.qos.logback.classic.spi.LoggerContextListener
 import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.Meter
 import io.micrometer.core.instrument.MeterRegistry
@@ -149,19 +151,21 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
     }
 
     void "closing a binder keeps the reset listener of a binder created alongside it"() {
-        given: 'two binders created on the same Logback context'
-        def loggerContext = newLoggerContext()
+        given: 'two binders created on the same Logback context, which records the listeners added and removed'
+        def loggerContext = new RecordingLoggerContext()
         def logger = loggerContext.getLogger("logback-binder-overlap-test")
         def first = new MicronautLogbackMetrics([], loggerContext)
+        def firstChanges = loggerContext.takeChanges()
         def second = new MicronautLogbackMetrics([], loggerContext)
+        def secondChanges = loggerContext.takeChanges()
         def firstRegistry = new SimpleMeterRegistry()
         def secondRegistry = new SimpleMeterRegistry()
         first.bindTo(firstRegistry)
         second.bindTo(secondRegistry)
 
-        expect: 'the superclass of each binder registers its reset listener on a context of its own, so a binder never adds, nor has to remove, a listener of the shared context other than its own'
-        !superclassContext(first).is(loggerContext)
-        !superclassContext(second).is(loggerContext)
+        expect: 'each binder adds only its own reset listener to the shared context, and removes none'
+        firstChanges == [['add', first.@resetListener]]
+        secondChanges == [['add', second.@resetListener]]
         loggerContext.getCopyOfListenerList() == [first.@resetListener, second.@resetListener]
 
         when: 'the second binder is closed and the context is reset'
@@ -205,14 +209,33 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         loggerContext.stop()
     }
 
-    private static Object superclassContext(LogbackMetrics binder) {
-        def field = LogbackMetrics.getDeclaredField('loggerContext')
-        field.accessible = true
-        field.get(binder)
-    }
-
     private static newLoggerContext() {
         LoggerFactory.getILoggerFactory().class.getDeclaredConstructor().newInstance()
+    }
+
+    /**
+     * A Logback context that records the listeners added to and removed from it.
+     */
+    private static final class RecordingLoggerContext extends LoggerContext {
+        private final List<List<Object>> changes = []
+
+        @Override
+        void addListener(LoggerContextListener listener) {
+            changes << ['add', listener]
+            super.addListener(listener)
+        }
+
+        @Override
+        void removeListener(LoggerContextListener listener) {
+            changes << ['remove', listener]
+            super.removeListener(listener)
+        }
+
+        List<List<Object>> takeChanges() {
+            def taken = new ArrayList<>(changes)
+            changes.clear()
+            taken
+        }
     }
 
     private static final class AsyncLoggingCounterRegistry extends SimpleMeterRegistry {
