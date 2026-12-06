@@ -48,6 +48,7 @@ import reactor.core.CoreSubscriber;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -181,11 +182,10 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         invocation.start();
         try {
             final CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
-            // the stage of the method finishes the invocation even when the caller cancels the returned stage
-            // first, as the action of a dependent stage that is already complete is skipped
-            completionStage.whenComplete(invocation);
-            // finished by the returned stage too, so that the timer is recorded before the caller sees the result
-            return interceptedMethod.handleResult(completionStage.whenComplete(invocation));
+            // the stage that finishes the invocation is not returned: cancelling the returned stage does not
+            // cancel it, and the caller sees the result only once the timer is recorded
+            final CompletionStage<?> finished = completionStage.whenComplete(invocation);
+            return interceptedMethod.handleResult(finished.thenApply(value -> value));
         } catch (Exception e) {
             invocation.finish(MethodMetricsSupport.exceptionTag(e));
             return interceptedMethod.handleException(e);
@@ -228,24 +228,22 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         final List<AnnotationValue<Timed>> timedAnnotations = timedSet != null
             ? timedSet.getAnnotations(VALUE_MEMBER, Timed.class)
             : Collections.emptyList();
-        final TimerSettings[] timers = timedAnnotations.isEmpty() ? NO_TIMERS : new TimerSettings[timedAnnotations.size()];
+        final List<TimerSettings> timers = new ArrayList<>(timedAnnotations.size());
         boolean dynamic = false;
         boolean hasLongTask = false;
-        for (int i = 0; i < timers.length; i++) {
-            final AnnotationValue<Timed> timed = timedAnnotations.get(i);
-            final String[] extraTags = timed.stringValues("extraTags");
-            final boolean longTask = timed.isTrue("longTask");
-            timers[i] = new TimerSettings(
-                timed.stringValue().orElse(DEFAULT_METRIC_NAME),
-                timed.stringValue("description").orElse(null),
-                extraTags,
-                MethodMetricsSupport.parseTags(extraTags),
-                timed.doubleValues("percentiles"),
-                timed.isTrue("histogram"),
-                longTask
-            );
+        for (AnnotationValue<Timed> timed : timedAnnotations) {
+            // resolved again by the next invocation, even if its expressions fail now
             dynamic |= timed.hasEvaluatedExpressions();
-            hasLongTask |= longTask;
+            final TimerSettings timer;
+            try {
+                timer = timerSettings(timed);
+            } catch (RuntimeException e) {
+                // a failing annotation value, such as an expression, leaves out its timer only
+                LOGGER.error("Error resolving the @Timed settings {} of method {}", timed, context.getExecutableMethod(), e);
+                continue;
+            }
+            timers.add(timer);
+            hasLongTask |= timer.longTask;
         }
         return new TimedMethod(
             InterceptedMethod.of(context, conversionService).resultType(),
@@ -253,8 +251,21 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
             metadata.isPresent(MetricOptions.class, MetricOptions.MEMBER_CONDITION),
             dynamic,
             hasLongTask,
-            timers,
+            timers.isEmpty() ? NO_TIMERS : timers.toArray(NO_TIMERS),
             MethodMetricsSupport.resolveTaggers(methodTaggers, metadata)
+        );
+    }
+
+    private static TimerSettings timerSettings(AnnotationValue<Timed> timed) {
+        final String[] extraTags = timed.stringValues("extraTags");
+        return new TimerSettings(
+            timed.stringValue().orElse(DEFAULT_METRIC_NAME),
+            timed.stringValue("description").orElse(null),
+            extraTags,
+            MethodMetricsSupport.parseTags(extraTags),
+            timed.doubleValues("percentiles"),
+            timed.isTrue("histogram"),
+            timed.isTrue("longTask")
         );
     }
 

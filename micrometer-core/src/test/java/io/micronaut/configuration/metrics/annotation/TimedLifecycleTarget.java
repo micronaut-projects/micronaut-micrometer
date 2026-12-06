@@ -92,6 +92,12 @@ class TimedLifecycleTarget {
         return 42;
     }
 
+    @Timed("timed.lifecycle.healthy")
+    @Timed(value = "timed.lifecycle.failing.tags", extraTags = {"length", "#{ #name.length() }"})
+    int healthyAndFailingTimers(String name) {
+        return 7;
+    }
+
     @Timed("timed.lifecycle.mono.sync.error")
     Mono<Integer> monoSyncError() {
         throw new AssertionError("direct");
