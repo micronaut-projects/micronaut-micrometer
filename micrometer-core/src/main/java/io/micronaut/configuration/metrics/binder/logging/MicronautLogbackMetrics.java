@@ -30,7 +30,6 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.LongAdder;
 
@@ -40,8 +39,6 @@ import static java.util.Collections.emptyList;
  * Async-safe variant of {@link LogbackMetrics}.
  */
 final class MicronautLogbackMetrics extends LogbackMetrics {
-
-    private static final String SUPERCLASS_LISTENER_PREFIX = LogbackMetrics.class.getName() + "$";
 
     private final Iterable<Tag> tags;
     private final LoggerContext loggerContext;
@@ -57,14 +54,14 @@ final class MicronautLogbackMetrics extends LogbackMetrics {
     }
 
     MicronautLogbackMetrics(Iterable<Tag> tags, LoggerContext loggerContext) {
-        this(tags, loggerContext, loggerContext.getCopyOfListenerList());
-    }
-
-    private MicronautLogbackMetrics(Iterable<Tag> tags, LoggerContext loggerContext, List<LoggerContextListener> listenersBefore) {
-        super(tags, loggerContext);
+        // The LogbackMetrics constructor adds a reset listener to the context it is given, which LogbackMetrics#close()
+        // does not remove and which only re-adds the turbo filters of the superclass, unused as bindTo and close are
+        // overridden. Given the shared context, it would keep this binder, and the registries it was bound to, in that
+        // context, which outlives the application context. The superclass gets a context of its own instead, so the
+        // shared context only holds the listener of this class, which close() removes.
+        super(tags, new LoggerContext());
         this.tags = tags;
         this.loggerContext = loggerContext;
-        removeSuperclassListener(loggerContext, listenersBefore);
 
         this.resetListener = new LoggerContextListener() {
             @Override
@@ -97,24 +94,6 @@ final class MicronautLogbackMetrics extends LogbackMetrics {
             }
         };
         loggerContext.addListener(resetListener);
-    }
-
-    /**
-     * Removes the reset listener that the {@link LogbackMetrics} constructor adds to the Logback context. It re-adds
-     * the turbo filters of the superclass, which this class does not use, and {@link LogbackMetrics#close()} does not
-     * remove it: it would keep this binder, and the registries it was bound to, in the Logback context, which
-     * outlives the application context, one listener per binder.
-     *
-     * @param loggerContext   The Logback context
-     * @param listenersBefore The listeners of the context before the superclass constructor ran
-     */
-    private static void removeSuperclassListener(LoggerContext loggerContext, List<LoggerContextListener> listenersBefore) {
-        for (LoggerContextListener listener : loggerContext.getCopyOfListenerList()) {
-            // the anonymous listener class of LogbackMetrics, matched by name: native images need no metadata for it
-            if (listener.getClass().getName().startsWith(SUPERCLASS_LISTENER_PREFIX) && !listenersBefore.contains(listener)) {
-                loggerContext.removeListener(listener);
-            }
-        }
     }
 
     @Override
