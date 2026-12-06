@@ -55,12 +55,15 @@ class ObservationKafkaListenerProcessingObserverSpec extends Specification {
         observer.onAttemptEnd(firstAttempt)
         Observation currentBetweenAttempts = registry.currentObservation
         Object secondAttempt = observer.onAttemptStart(handle)
+        Observation currentInSecondAttempt = registry.currentObservation
         observer.onAttemptEnd(secondAttempt)
         observer.onSuccess(handle)
 
         then:
         currentInFirstAttempt.is(handle)
         currentBetweenAttempts == null
+        // the retry runs in the same observation
+        currentInSecondAttempt.is(handle)
         registry.currentObservation == null
         handler.started.size() == 1
         handler.stopped.size() == 1
