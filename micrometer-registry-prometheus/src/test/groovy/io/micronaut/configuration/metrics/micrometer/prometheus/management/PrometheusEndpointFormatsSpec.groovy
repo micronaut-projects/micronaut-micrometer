@@ -7,7 +7,10 @@ import io.micronaut.context.ApplicationContext
 import io.micronaut.http.HttpHeaders
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
+import io.micronaut.http.MutableHttpRequest
 import io.micronaut.http.client.HttpClient
+import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.runtime.server.EmbeddedServer
 import spock.lang.AutoCleanup
 import spock.lang.Shared
@@ -74,9 +77,14 @@ class PrometheusEndpointFormatsSpec extends Specification {
 
         then:
         response.header(HttpHeaders.CONTENT_TYPE) == expected
+        response.headers.getAll(HttpHeaders.VARY).contains(HttpHeaders.ACCEPT)
 
         where:
         accept                                                                                                      | expected
+        // a quoted parameter value can contain the separators of the ranges and of the parameters
+        'text/plain;foo="a,b";q=0.1, application/openmetrics-text;q=0.5'                                           | PrometheusEndpoint.OPENMETRICS_FORMAT
+        'text/plain;foo="a;q=1";q=0.1, application/openmetrics-text;q=0.5'                                         | PrometheusEndpoint.OPENMETRICS_FORMAT
+        'text/plain;foo="a\\",b";q=0.1, application/openmetrics-text;q=0.5'                                        | PrometheusEndpoint.OPENMETRICS_FORMAT
         // a format with q=0 is not acceptable
         'text/plain;q=1, application/openmetrics-text;q=0'                                                          | PrometheusEndpoint.TEXT_FORMAT
         'application/openmetrics-text;q=0, text/plain'                                                              | PrometheusEndpoint.TEXT_FORMAT
@@ -101,6 +109,47 @@ class PrometheusEndpointFormatsSpec extends Specification {
         'application/openmetrics-text;Q=0.1, Text/Plain;q=0.5'                                                     | PrometheusEndpoint.TEXT_FORMAT
         // the Accept header of Prometheus 3: the escaping parameter does not select a representation
         PROMETHEUS_3_ACCEPT                                                                                         | PrometheusEndpoint.OPENMETRICS_FORMAT
+    }
+
+    void "separate Accept fields negotiate as a single list: #fields"() {
+        given:
+        MutableHttpRequest<?> separate = HttpRequest.GET('/prometheus')
+        fields.each { separate.header(HttpHeaders.ACCEPT, it) }
+
+        when:
+        HttpResponse<byte[]> separateResponse = client.toBlocking().exchange(separate, byte[])
+        HttpResponse<byte[]> combinedResponse = client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, fields.join(', ')), byte[])
+
+        then:
+        separateResponse.header(HttpHeaders.CONTENT_TYPE) == expected
+        combinedResponse.header(HttpHeaders.CONTENT_TYPE) == expected
+
+        where:
+        fields                                                              | expected
+        ['text/plain;q=0.2', 'application/openmetrics-text;q=0.9']          | PrometheusEndpoint.OPENMETRICS_FORMAT
+        ['application/openmetrics-text;q=0.2', 'text/plain;q=0.9']          | PrometheusEndpoint.TEXT_FORMAT
+        ['text/plain;q=0.3', PROTOBUF_ACCEPT.replace(',text/plain;version=0.0.4;q=0.3', '')] | PrometheusEndpoint.PROTOBUF_FORMAT
+    }
+
+    void "a request that accepts none of the produced media types is not acceptable: #accept"() {
+        when: 'the router rejects the request before the endpoint runs'
+        client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, accept), String)
+
+        then:
+        HttpClientResponseException e = thrown()
+        e.status == HttpStatus.NOT_ACCEPTABLE
+
+        where:
+        accept << ['application/json', 'text/plain;q=0', 'text/plain;q=0, application/json', '*/*;q=0']
+    }
+
+    void "a format the endpoint produces with other parameters falls back to the text format"() {
+        when:
+        HttpResponse<String> response = client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, 'application/openmetrics-text;version=9.9.9'), String)
+
+        then:
+        response.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.TEXT_FORMAT
+        response.headers.getAll(HttpHeaders.VARY).contains(HttpHeaders.ACCEPT)
     }
 
     void "the protobuf format is returned when it is asked for"() {
@@ -146,6 +195,14 @@ class PrometheusEndpointFormatsSpec extends Specification {
         openMetrics.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.TEXT_FORMAT
         !openMetrics.body().contains('# EOF')
         protobuf.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.PROTOBUF_FORMAT
+
+        when: 'the text format is rejected explicitly and OpenMetrics is not available'
+        client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, 'application/openmetrics-text, text/plain;q=0'), String)
+
+        then: 'the endpoint answers'
+        HttpClientResponseException e = thrown()
+        e.status == HttpStatus.NOT_ACCEPTABLE
+        e.response.headers.getAll(HttpHeaders.VARY).contains(HttpHeaders.ACCEPT)
 
         cleanup:
         client.close()
