@@ -275,7 +275,7 @@ The connection pools of the Netty HTTP clients can be instrumented with `microna
 | http.client.pool.connections | Gauge | `state=pending` | Connection attempts in progress, until the TLS handshake and the protocol negotiation are done
 | http.client.pool.connections.created | Counter | `protocol` (`http/1.1`, `h2`, `h3`) | Connections established
 | http.client.pool.connections.create.time | Timer | `protocol` (`http/1.1`, `h2`, `h3`) | Time from the start of a connection attempt until the connection is established
-| http.client.pool.connections.failed | Counter | | Connection attempts that closed before the connection was established
+| http.client.pool.connections.failed | Counter | | Connection attempts that closed before the connection was established. An attempt that the client closes while it sets up the channel, before connecting, for example because of an invalid client configuration such as a log level that Netty does not support, is not counted
 | http.client.pool.requests | Gauge | `state=active` | Requests running on a pool connection
 |=======
 

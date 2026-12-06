@@ -46,6 +46,12 @@ import io.netty.handler.codec.http2.Http2FrameCodec;
  *     customizer for a WebSocket channel only then, and closes the channel while setting it up when
  *     it fails earlier, for example for a {@code wss} attempt with SSL disabled, so such an attempt
  *     is not a failed pool attempt.</li>
+ *     <li>The hooks cannot tell an attempt whose channel the initializer of the client closes while
+ *     setting it up, before the client specializes the customizer for its connection channel,
+ *     from such a WebSocket attempt, so it is not a failed pool attempt either. This is the case of
+ *     a plaintext HTTP/1 attempt whose setup fails, for example for a client log level that Netty
+ *     does not support: the client specializes the customizer for its channel only once the
+ *     channel is active. Its channel closes without connecting, and it is no longer pending.</li>
  *     <li>A request is active from when its request pipeline is built until the handler added to
  *     that pipeline is removed, which the client does when the request completes, or when the
  *     channel of the request closes.</li>
