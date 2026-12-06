@@ -46,28 +46,28 @@ public final class ExemplarsConfiguration {
      */
     public static final String INCLUDE = PREFIX + ".include";
 
-    private boolean enabled = true;
-    private Include include = Include.SAMPLED_TRACES;
+    private boolean recordExemplars = true;
+    private Include includedSpans = Include.SAMPLED_TRACES;
 
     /**
      * @return Whether the registries record exemplars. Default {@code true}.
      */
     public boolean isEnabled() {
-        return enabled;
+        return recordExemplars;
     }
 
     /**
      * @param enabled Whether the registries record exemplars
      */
     public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+        this.recordExemplars = enabled;
     }
 
     /**
      * @return Which spans exemplars are recorded for. Default {@link Include#SAMPLED_TRACES}.
      */
     public Include getInclude() {
-        return include;
+        return includedSpans;
     }
 
     /**
@@ -76,14 +76,14 @@ public final class ExemplarsConfiguration {
      * @throws ConfigurationException If the value is not one of them
      */
     public void setInclude(String include) {
-        this.include = Include.of(include);
+        this.includedSpans = Include.of(include);
     }
 
     /**
      * @return Whether exemplars are recorded for spans that are not sampled
      */
     public boolean allSpans() {
-        return include == Include.ALL;
+        return includedSpans == Include.ALL;
     }
 
     /**
