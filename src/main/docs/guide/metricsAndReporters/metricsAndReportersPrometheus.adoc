@@ -31,14 +31,16 @@ micronaut:
 
 === Prometheus Endpoint Formats
 
-The `/prometheus` endpoint selects the format of the scrape from the `Accept` header of the request:
+The `/prometheus` endpoint selects the format of the scrape from the `Accept` header of the request, all its fields included:
 
 |=======
 |*Accept* |*Format*
 |`application/openmetrics-text` |OpenMetrics text format (`application/openmetrics-text; version=1.0.0`)
 |`application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited` |Prometheus protobuf format, which Prometheus asks for to scrape native histograms
-|anything else |Prometheus text format (`text/plain; version=0.0.4`)
+|`text/plain`, `\*/*`, no `Accept` header |Prometheus text format (`text/plain; version=0.0.4`)
 |=======
+
+The quality (`q`) of each format is that of the most specific media range that matches it, and the acceptable format with the highest quality is used. The text format is also used when the accepted formats are not available, for example OpenMetrics with other parameters, unless the request rejects the text format with `q=0`: the response is then `406 Not Acceptable`. A request that accepts none of the media types the endpoint produces, for example only `application/json`, is rejected with `406 Not Acceptable` by the router before the endpoint runs. The responses have the `Vary: Accept` header, as their format depends on the `Accept` header.
 
 Prometheus asks for the OpenMetrics format by default. To always return the Prometheus text format instead of OpenMetrics, for example for a scraper that does not support OpenMetrics, set `micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled` to `false`.
 
