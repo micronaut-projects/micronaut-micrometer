@@ -60,10 +60,11 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         context.close()
     }
 
-    void "closing the context removes the turbo filter and the reset listener"() {
+    void "closing the context removes the turbo filter and the reset listeners"() {
         given:
         def loggerContext = LoggerFactory.getILoggerFactory()
         def filtersBefore = loggerContext.turboFilterList.toList()
+        def listenersBefore = loggerContext.copyOfListenerList
         ApplicationContext context = ApplicationContext.run()
         context.getBean(MeterRegistry)
         MicronautLogbackMetrics logbackMetrics = (MicronautLogbackMetrics) context.getBean(LogbackMetrics)
@@ -77,9 +78,26 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         when:
         context.close()
 
-        then:
+        then: 'the Logback context holds the same filters and listeners as before the start, the superclass listener included'
         !loggerContext.turboFilterList.contains(added[0])
-        !loggerContext.copyOfListenerList.contains(logbackMetrics.@resetListener)
+        loggerContext.turboFilterList.toList() == filtersBefore
+        loggerContext.copyOfListenerList == listenersBefore
+    }
+
+    void "restarting the context does not add listeners to the Logback context"() {
+        given:
+        def loggerContext = LoggerFactory.getILoggerFactory()
+        def listenersBefore = loggerContext.copyOfListenerList
+
+        when:
+        3.times {
+            ApplicationContext context = ApplicationContext.run()
+            context.getBean(MeterRegistry)
+            context.close()
+        }
+
+        then:
+        loggerContext.copyOfListenerList == listenersBefore
     }
 
     @Unroll
@@ -111,10 +129,10 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         when:
         binder.bindTo(registry)
 
-        then:
+        then: 'only the listener of this class is registered, not the one of the LogbackMetrics constructor'
         binder.@metricsTurboFilters.size() == 1
         loggerContext.getTurboFilterList().size() == 1
-        loggerContext.getCopyOfListenerList().contains(binder.@resetListener)
+        loggerContext.getCopyOfListenerList() == [binder.@resetListener]
 
         when:
         binder.close()
@@ -123,7 +141,7 @@ class LogbackMeterRegistryBinderFactorySpec extends Specification {
         then:
         binder.@metricsTurboFilters.isEmpty()
         loggerContext.getTurboFilterList().isEmpty()
-        !loggerContext.getCopyOfListenerList().contains(binder.@resetListener)
+        loggerContext.getCopyOfListenerList().isEmpty()
 
         cleanup:
         registry.close()
