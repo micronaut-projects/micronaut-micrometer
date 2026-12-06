@@ -12,6 +12,8 @@ import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.HttpVersionSelection
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientException
+import io.micronaut.http.client.DefaultHttpClientConfiguration
+import io.micronaut.logging.LogLevel
 import io.micronaut.http.client.netty.NettyClientCustomizer
 import io.micronaut.http.uri.UriBuilder
 import io.micronaut.runtime.server.EmbeddedServer
@@ -288,8 +290,11 @@ class HttpClientPoolMetricsSpec extends Specification {
         EmbeddedServer embeddedServer = startServer()
         ApplicationContext context = embeddedServer.applicationContext
         MeterRegistry registry = context.getBean(MeterRegistry)
-        int closedPort = new ServerSocket(0).withCloseable { it.localPort }
-        HttpClient client = context.createBean(HttpClient, new URL("http://localhost:$closedPort"))
+        // a bound socket that does not listen: the connections to its port are refused, and no
+        // other socket, such as the local end of a connection, can take the port meanwhile
+        Socket reserved = new Socket()
+        reserved.bind(new InetSocketAddress(InetAddress.loopbackAddress, 0))
+        HttpClient client = context.createBean(HttpClient, new URL("http://${InetAddress.loopbackAddress.hostAddress}:$reserved.localPort"))
 
         when:
         client.toBlocking().retrieve("/pool-metrics")
@@ -305,6 +310,7 @@ class HttpClientPoolMetricsSpec extends Specification {
 
         cleanup:
         client?.close()
+        reserved?.close()
         embeddedServer.close()
     }
 
@@ -361,6 +367,34 @@ class HttpClientPoolMetricsSpec extends Specification {
         embeddedServer.close()
     }
 
+    void "test a plaintext HTTP/1 connection whose setup fails before it is active leaves no pending connection"() {
+        given:
+        EmbeddedServer embeddedServer = startServer()
+        ApplicationContext context = embeddedServer.applicationContext
+        MeterRegistry registry = context.getBean(MeterRegistry)
+        DefaultHttpClientConfiguration configuration = new DefaultHttpClientConfiguration()
+        // Netty has no OFF level: the client fails to set up the channel, and closes it
+        configuration.logLevel = LogLevel.OFF
+        HttpClient client = context.createBean(HttpClient, new URL("http://localhost:$embeddedServer.port"), configuration)
+
+        when:
+        client.toBlocking().retrieve("/pool-metrics")
+
+        then:
+        thrown(HttpClientException)
+        conditions.eventually {
+            assert gauge(registry, CONNECTIONS, STATE_PENDING) == 0
+        }
+        // the hooks cannot tell this attempt from a WebSocket attempt that fails while it is set up
+        registry.get(CONNECTIONS_FAILED).counter().count() == 0
+        gauge(registry, CONNECTIONS, STATE_OPEN) == 0
+        registry.get(CONNECTIONS_CREATED).tag(PROTOCOL_TAG, HTTP_1_1).counter().count() == 0
+
+        cleanup:
+        client?.close()
+        embeddedServer.close()
+    }
+
     void "test websocket clients do not register pool connections"() {
         given:
         EmbeddedServer embeddedServer = startServer()
@@ -409,27 +443,47 @@ class HttpClientPoolMetricsSpec extends Specification {
     private static final class HoldingRelay implements Closeable {
         final CountDownLatch release = new CountDownLatch(1)
         private final ServerSocket serverSocket = new ServerSocket(0)
-        private final List<Socket> sockets = Collections.synchronizedList([])
+        // guarded by itself, with closed
+        private final List<Socket> sockets = []
+        private boolean closed
+
+        private final int targetPort
 
         HoldingRelay(int targetPort) {
-            Thread.startDaemon("holding-relay") {
-                while (!serverSocket.closed) {
-                    Socket inbound
-                    try {
-                        inbound = serverSocket.accept()
-                    } catch (IOException ignored) {
-                        return
-                    }
-                    sockets << inbound
-                    Thread.startDaemon("holding-relay-connection") {
-                        release.await(10, TimeUnit.SECONDS)
-                        Socket outbound = new Socket("localhost", targetPort)
-                        sockets << outbound
-                        Thread.startDaemon("holding-relay-out") { pipe(inbound, outbound) }
-                        pipe(outbound, inbound)
-                    }
+            this.targetPort = targetPort
+            Thread.startDaemon("holding-relay") { acceptConnections() }
+        }
+
+        private void acceptConnections() {
+            while (!serverSocket.closed) {
+                Socket inbound
+                try {
+                    inbound = serverSocket.accept()
+                } catch (IOException ignored) {
+                    return
                 }
+                if (!register(inbound)) {
+                    return
+                }
+                Thread.startDaemon("holding-relay-connection") { relay(inbound) }
             }
+        }
+
+        private void relay(Socket inbound) {
+            release.await(10, TimeUnit.SECONDS)
+            Socket outbound
+            try {
+                outbound = new Socket("localhost", targetPort)
+            } catch (IOException ignored) {
+                inbound.close()
+                return
+            }
+            if (!register(outbound)) {
+                inbound.close()
+                return
+            }
+            Thread.startDaemon("holding-relay-out") { pipe(inbound, outbound) }
+            pipe(outbound, inbound)
         }
 
         int getPort() {
@@ -446,11 +500,32 @@ class HttpClientPoolMetricsSpec extends Specification {
             }
         }
 
+        /**
+         * @return Whether the socket is registered: once the relay is closed, the socket is closed instead
+         */
+        private boolean register(Socket socket) {
+            synchronized (sockets) {
+                if (!closed) {
+                    sockets << socket
+                    return true
+                }
+            }
+            socket.close()
+            false
+        }
+
         @Override
         void close() {
+            List<Socket> open
+            synchronized (sockets) {
+                // the sockets registered from now on are closed by register
+                closed = true
+                open = new ArrayList<>(sockets)
+                sockets.clear()
+            }
             release.countDown()
             serverSocket.close()
-            sockets.each { it.close() }
+            open.each { it.close() }
         }
     }
 
