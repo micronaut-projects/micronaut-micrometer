@@ -7,6 +7,7 @@ import jakarta.inject.Singleton;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -67,7 +68,11 @@ public class ObservedLifecycleTarget {
     }
 
     @Observed(name = "observed.lifecycle.context")
-    Mono<Optional<Observation>> observationFromContext() {
-        return Mono.deferContextual(ctx -> Mono.just(Optional.ofNullable(ObservedReactorPropagation.currentObservation(ctx))));
+    Mono<List<Optional<Observation>>> observationFromContext() {
+        // the observation of the Micronaut context element, then the one under the Micrometer key
+        return Mono.deferContextual(ctx -> Mono.just(List.of(
+            Optional.ofNullable(ObservedReactorPropagation.currentObservation(ctx)),
+            Optional.ofNullable(ctx.<Observation>getOrDefault("micrometer.observation", null))
+        )));
     }
 }
