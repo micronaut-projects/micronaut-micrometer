@@ -187,13 +187,16 @@ class ObservedLifecycleSpec extends Specification {
         Observation parent = Observation.start("observed.lifecycle.parent", registry)
 
         when: 'the subscription happens on a thread with no observation in scope'
-        Optional<Observation> observation = target.observationFromContext()
+        List<Optional<Observation>> observations = target.observationFromContext()
             .subscribeOn(Schedulers.boundedElastic())
             .contextWrite(addParent.curry(parent))
             .block()
 
-        then:
-        observation.get().context.parentObservation.is(parent)
+        then: 'the upstream sees the child through both lookups'
+        Observation child = observations[0].get()
+        !child.is(parent)
+        child.context.parentObservation.is(parent)
+        observations[1].get().is(child)
 
         cleanup:
         parent?.stop()
@@ -280,11 +283,11 @@ class ObservedLifecycleSpec extends Specification {
 
     void "the observation is available from the Reactor context of the subscription"() {
         when:
-        Optional<Observation> observation = target.observationFromContext().block()
+        List<Optional<Observation>> observations = target.observationFromContext().block()
 
-        then:
-        observation.isPresent()
-        observation.get().context.name == "observed.lifecycle.context"
+        then: "through both lookups"
+        observations[0].get().context.name == "observed.lifecycle.context"
+        observations[1].get().is(observations[0].get())
         handler.events("observed.lifecycle.context") == ["start", "stop"]
     }
 

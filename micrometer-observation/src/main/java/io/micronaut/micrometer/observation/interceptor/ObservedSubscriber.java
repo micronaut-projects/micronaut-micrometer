@@ -63,9 +63,11 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private ObservedSubscriber(CoreSubscriber<? super T> actual, Context actualContext, Observation observation) {
         this.actual = actual;
         this.observation = observation;
+        // the upstream sees the observation through both lookups of the parent
         this.context = observation.isNoop()
             ? actualContext
-            : ReactorPropagation.addContextElement(actualContext, new ObservationPropagationContext(observation));
+            : ReactorPropagation.addContextElement(actualContext, new ObservationPropagationContext(observation))
+                .put(OBSERVATION_CONTEXT_KEY, observation);
     }
 
     /**
