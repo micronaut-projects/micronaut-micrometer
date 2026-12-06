@@ -50,11 +50,13 @@ final class MicrometerTracingExemplarContextProvider implements ExemplarContextP
     @Override
     public @Nullable OtlpExemplarContext getExemplarContext() {
         Span span = tracer.currentSpan();
-        if (span == null) {
+        // a no-op span, such as the span of Tracer.NOOP, has empty trace and span ids
+        if (span == null || span.isNoop()) {
             return null;
         }
         TraceContext context = span.context();
-        if (!allSpans && !Boolean.TRUE.equals(context.sampled())) {
+        if (context.traceId().isEmpty() || context.spanId().isEmpty()
+            || (!allSpans && !Boolean.TRUE.equals(context.sampled()))) {
             return null;
         }
         return new OtlpExemplarContext(otlpTraceId(context.traceId()), context.spanId());
