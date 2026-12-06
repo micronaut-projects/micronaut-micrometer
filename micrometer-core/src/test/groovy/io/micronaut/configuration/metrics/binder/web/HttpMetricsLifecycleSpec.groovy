@@ -235,7 +235,8 @@ class HttpMetricsLifecycleSpec extends Specification {
             assert serverTimers('/lifecycle/ok').size() == 1
         }
         serverTimers('/lifecycle/excluded').isEmpty()
-        clientTimers().size() == 1
+        // the raw-client requests have no URI template, so they would share a timer
+        clientTimers().sum { it.count() } == 1
     }
 
     void "HTTP/2 responses are recorded once they were written"() {
