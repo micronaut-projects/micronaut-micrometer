@@ -67,12 +67,13 @@ final class MicrometerTracingSpanContext implements SpanContext {
     }
 
     /**
-     * @return The context of the current span, or {@code null} when there is no span or it is a no-op span, such as
-     * the span of {@link Tracer#NOOP}, whose trace and span ids are empty
+     * @return The context of the current span, or {@code null} when there is no span or its trace or span id is empty,
+     * as for the span of {@link Tracer#NOOP}. {@link Span#isNoop()} is not checked: Brave reports an unsampled span,
+     * which has valid ids, as a no-op span
      */
     private @Nullable TraceContext currentContext() {
         Span span = tracer.currentSpan();
-        if (span == null || span.isNoop()) {
+        if (span == null) {
             return null;
         }
         TraceContext context = span.context();

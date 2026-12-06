@@ -75,6 +75,19 @@ class PrometheusExemplarsSpec extends Specification {
         !spanContext.currentSpanSampled
     }
 
+    void "the span context reports an unsampled span that reports itself as no-op when include is all"() {
+        given: 'an unsampled span with valid ids, which Brave reports as a no-op span'
+        TestTracer tracer = new TestTracer()
+        tracer.current = span(false, true)
+        SpanContext all = new MicrometerTracingSpanContext(tracer, true)
+
+        expect:
+        all.currentTraceId == TRACE_ID
+        all.currentSpanId == SPAN_ID
+        all.currentSpanSampled
+        !new MicrometerTracingSpanContext(tracer, false).currentSpanSampled
+    }
+
     void "exemplars are recorded for spans that are not sampled when include is all"() {
         given:
         ApplicationContext context = ApplicationContext.run([
@@ -175,14 +188,14 @@ class PrometheusExemplarsSpec extends Specification {
         context.close()
     }
 
-    static Span span(boolean sampled) {
+    static Span span(boolean sampled, boolean noop = false) {
         TraceContext traceContext = [
                 traceId : { TRACE_ID },
                 spanId  : { SPAN_ID },
                 parentId: { null },
                 sampled : { sampled }
         ] as TraceContext
-        return [context: { traceContext }, isNoop: { false }] as Span
+        return [context: { traceContext }, isNoop: { noop }] as Span
     }
 
     /**
