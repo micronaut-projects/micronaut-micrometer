@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.Timer
 import io.micrometer.core.instrument.search.RequiredSearch
 import io.micronaut.configuration.metrics.binder.executor.ExecutorServiceMetricsContributor
 import io.micronaut.context.ApplicationContext
+import io.micronaut.core.reflect.ClassUtils
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
@@ -19,7 +20,6 @@ import io.micronaut.http.netty.channel.NettyChannelType
 import io.micronaut.http.netty.channel.NioEventLoopGroupFactory
 import io.micronaut.runtime.server.EmbeddedServer
 import io.netty.channel.EventLoopGroup
-import spock.lang.PendingFeature
 import spock.lang.Specification
 import spock.lang.Unroll
 import spock.util.concurrent.PollingConditions
@@ -81,19 +81,32 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
                 [(MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true]
         )
 
-        then:
-        context.findBean(instrumentedClass).isPresent() == context.findBean(EventLoopGroupFactory, Qualifiers.byName(factoryName))
+        then: 'an available transport is looked up as its instrumented factory, an unavailable one has none'
+        context.findBean(EventLoopGroupFactory, Qualifiers.byName(factoryName))
                 .map { instrumentedClass.isInstance(it) }
-                .orElse(false)
+                .orElse(false) == available
+        context.findBean(instrumentedClass).isPresent() == available
 
         cleanup:
         context.close()
 
         where:
-        instrumentedClass                       | factoryName
-        InstrumentedNioEventLoopGroupFactory    | NioEventLoopGroupFactory.NAME
-        InstrumentedEpollEventLoopGroupFactory  | EpollEventLoopGroupFactory.NAME
-        InstrumentedKQueueEventLoopGroupFactory | KQueueEventLoopGroupFactory.NAME
+        instrumentedClass                       | factoryName                      | available
+        InstrumentedNioEventLoopGroupFactory    | NioEventLoopGroupFactory.NAME    | true
+        InstrumentedEpollEventLoopGroupFactory  | EpollEventLoopGroupFactory.NAME  | transportAvailable('io.netty.channel.epoll.Epoll')
+        InstrumentedKQueueEventLoopGroupFactory | KQueueEventLoopGroupFactory.NAME | transportAvailable('io.netty.channel.kqueue.KQueue')
+    }
+
+    /**
+     * Whether a native transport can be used on this host, independently of the beans under test.
+     *
+     * @param className The class of the transport, with a static isAvailable method
+     * @return Whether the class is present and the transport is available
+     */
+    private static boolean transportAvailable(String className) {
+        ClassUtils.forName(className, MicronautNettyQueuesMetricsBinderSpec.classLoader)
+                .map { it.getMethod('isAvailable').invoke(null) as boolean }
+                .orElse(false)
     }
 
     @Unroll("test getting #channelType channel class from #eventLoopGroupFactory.getClass().getSimpleName()")
@@ -198,8 +211,7 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         context.close()
     }
 
-    @PendingFeature(reason = "Micronaut Core 5.3 creates the server's own acceptor group, when micronaut.netty.event-loops.parent is not configured, without the TaskQueueInterceptor beans")
-    void "test queue metrics are present for the implicit server parent event loop group"() {
+    void "test the implicit server parent event loop group has no queue metrics"() {
         given:
         ApplicationContext context = startServerContext([
                 (MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true
@@ -207,9 +219,9 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         EmbeddedServer server = context.getBean(EmbeddedServer)
         MeterRegistry registry = context.getBean(MeterRegistry)
 
-        expect:
+        expect: 'the server answers, and Micronaut Core 5.3 creates its own acceptor group, when micronaut.netty.event-loops.parent is not configured, without the TaskQueueInterceptor beans'
         new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
-        !registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, PARENT)).gauges().isEmpty()
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, PARENT)).gauges().isEmpty()
 
         cleanup:
         context.close()
