@@ -115,9 +115,17 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         final Publisher<?> publisher = result == null
             ? Publishers.empty()
             : Publishers.convertPublisher(conversionService, result, Publisher.class);
+        // the propagated context of the assembly, which the upstream sees as Micronaut would
+        // propagate it, while the parent of the observation is that of the subscriber
+        final PropagatedContext assemblyContext = PropagatedContext.getOrEmpty();
         final Publisher<?> observed = observedMethod.singleResult
-            ? ObservedSubscriber.observe(Mono.from(publisher), observedMethod, observationRegistry)
-            : ObservedSubscriber.observe(Flux.from(publisher), observedMethod, observationRegistry);
+            ? ObservedSubscriber.observe(Mono.from(publisher), observedMethod, observationRegistry, assemblyContext)
+            : ObservedSubscriber.observe(Flux.from(publisher), observedMethod, observationRegistry, assemblyContext);
+        if (context.getReturnType().getType().isInstance(observed)) {
+            // returned as is: the conversion of a Mono or Flux result writes the propagated context
+            // of the assembly over the context of the subscriber, and with it its observation
+            return observed;
+        }
         return interceptedMethod.handleResult(observed);
     }
 
