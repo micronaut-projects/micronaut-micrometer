@@ -17,8 +17,6 @@ package io.micronaut.configuration.metrics.micrometer.prometheus.management;
 
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
-import io.micronaut.configuration.metrics.micrometer.prometheus.PrometheusMeterRegistryFactory;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -41,6 +39,7 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -75,7 +74,7 @@ public class PrometheusEndpoint {
      *
      * @since 6.2.0
      */
-    public static final String OPENMETRICS_ENABLED = PrometheusMeterRegistryFactory.PROMETHEUS_CONFIG + ".endpoint.openmetrics.enabled";
+    public static final String OPENMETRICS_ENABLED = PrometheusOpenMetricsConfiguration.PREFIX + ".enabled";
 
     static final String TEXT_FORMAT = "text/plain; version=0.0.4; charset=utf-8";
     static final String OPENMETRICS_FORMAT = "application/openmetrics-text; version=1.0.0; charset=utf-8";
@@ -118,15 +117,29 @@ public class PrometheusEndpoint {
     /**
      * @param prometheusMeterRegistry The meter registry
      * @param prometheusConfig The configuration of the meter registry, which selects the available formats
-     * @param openMetricsEnabled Whether the OpenMetrics format can be returned
+     * @param openMetricsConfiguration The OpenMetrics settings of the endpoint
      * @param scrapeExecutor The executor that writes the scrape while the response reads it
      * @since 6.2.0
      */
     @Inject
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
                               PrometheusConfig prometheusConfig,
-                              @Property(name = OPENMETRICS_ENABLED, defaultValue = "true") boolean openMetricsEnabled,
+                              PrometheusOpenMetricsConfiguration openMetricsConfiguration,
                               @Named(TaskExecutors.BLOCKING) ExecutorService scrapeExecutor) {
+        this(prometheusMeterRegistry, prometheusConfig, openMetricsConfiguration.enabled(), scrapeExecutor);
+    }
+
+    /**
+     * @param prometheusMeterRegistry The meter registry
+     * @param prometheusConfig The configuration of the meter registry, which selects the available formats
+     * @param openMetricsEnabled Whether the OpenMetrics format can be returned
+     * @param scrapeExecutor The executor that writes the scrape while the response reads it
+     * @since 6.2.0
+     */
+    public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
+                              PrometheusConfig prometheusConfig,
+                              boolean openMetricsEnabled,
+                              ExecutorService scrapeExecutor) {
         this.prometheusMeterRegistry = prometheusMeterRegistry;
         this.representations = representations(ExpositionFormats.init(prometheusProperties(prometheusConfig)), openMetricsEnabled);
         this.scrapeExecutor = scrapeExecutor;
@@ -209,7 +222,8 @@ public class PrometheusEndpoint {
             return HttpResponse.<InputStream>status(HttpStatus.NOT_ACCEPTABLE).header(HttpHeaders.VARY, HttpHeaders.ACCEPT);
         }
         String contentType = writer.getContentType();
-        Set<String> names = includedNames == null || includedNames.isEmpty() ? null : includedNames;
+        // a copy, as the caller can change its set while the scrape is queued or running
+        Set<String> names = includedNames == null || includedNames.isEmpty() ? null : new HashSet<>(includedNames);
         ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
         try {
             // closing the body cancels the task: a queued scrape does not start, a running one is interrupted
