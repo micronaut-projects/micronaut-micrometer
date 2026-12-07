@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ElementTree
 PROPERTY = "python-ci-graalvm-version"
 RELEASES = "https://repo.maven.apache.org/maven2/io/micronaut/micronaut-core-bom"
 SNAPSHOTS = "https://central.sonatype.com/repository/maven-snapshots/io/micronaut/micronaut-core-bom"
-VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)*")
+VERSION = re.compile(r"\d+\.\d+(?:\.\d+)*")
 
 
 class ResolutionError(Exception):
@@ -52,10 +52,22 @@ def gradle_property(path, key):
             line = line.strip()
             if not line or line[0] in "#!":
                 continue
-            match = re.match(r"([^=:\s]+)\s*[=:\s]\s*(.*)$", line)
-            if match and match.group(1) == key:
-                value = match.group(2).strip()
+            name, separated = split_property(line)
+            if name == key:
+                value = separated
     return value or None
+
+
+def split_property(line):
+    """The key and value of a stripped, non-empty properties line: the key ends at the first '=', ':' or
+    whitespace, and the value follows the whitespace and the one '=' or ':' after it."""
+    end = 0
+    while end < len(line) and line[end] not in "=:" and not line[end].isspace():
+        end += 1
+    rest = line[end:].lstrip()
+    if rest[:1] in ("=", ":"):
+        rest = rest[1:]
+    return line[:end], rest.strip()
 
 
 def catalog_version(versions, key):
