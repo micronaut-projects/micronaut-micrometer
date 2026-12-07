@@ -242,7 +242,9 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
 
         expect: 'the server answers, and Micronaut Core 5.3 creates its own worker group, when micronaut.netty.event-loops.unregistered is not configured, without the TaskQueueInterceptor beans'
         new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
+        // under neither the name of the server's worker group nor the name of the group
         registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, WORKER)).gauges().isEmpty()
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, 'unregistered')).gauges().isEmpty()
 
         cleanup:
         context.close()
