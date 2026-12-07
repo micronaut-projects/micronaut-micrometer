@@ -57,6 +57,14 @@ class CountedLifecycleSpec extends Specification {
         registry.find("counted.lifecycle.future").counters().size() == 1
     }
 
+    void "a cancelled Flux is not counted"() {
+        when:
+        target.fluxNever().subscribe().dispose()
+
+        then:
+        registry.find("counted.lifecycle.flux.never").counters().isEmpty()
+    }
+
     void "a CompletionStage is counted once"() {
         when:
         Integer value = target.future(CompletableFuture.completedFuture(1)).get()
