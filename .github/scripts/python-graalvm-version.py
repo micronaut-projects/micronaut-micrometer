@@ -23,7 +23,8 @@ import xml.etree.ElementTree as ElementTree
 PROPERTY = "python-ci-graalvm-version"
 RELEASES = "https://repo.maven.apache.org/maven2/io/micronaut/micronaut-core-bom"
 SNAPSHOTS = "https://central.sonatype.com/repository/maven-snapshots/io/micronaut/micronaut-core-bom"
-VERSION = re.compile(r"\d+\.\d+(?:\.\d+)*")
+# ASCII digits only: \d also matches other Unicode digits, which no GraalVM version has
+VERSION = re.compile(r"\d+\.\d+(?:\.\d+)*", re.ASCII)
 
 
 class ResolutionError(Exception):
