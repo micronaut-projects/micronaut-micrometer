@@ -7,6 +7,7 @@ import spock.lang.Specification
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -20,10 +21,15 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
     CountDownLatch putArrived = new CountDownLatch(1)
     volatile CountDownLatch releasePut
 
+    // a held request does not block the others
+    ExecutorService pushGatewayExecutor = Executors.newCachedThreadPool()
     HttpServer pushGateway = startPushGateway()
 
     def cleanup() {
+        releasePut?.countDown()
         pushGateway.stop(0)
+        pushGatewayExecutor.shutdownNow()
+        pushGatewayExecutor.awaitTermination(10, TimeUnit.SECONDS)
     }
 
     void "metrics are #description on shutdown when shutdown-operation is #operation"() {
@@ -73,6 +79,32 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
         then: 'the group is deleted after the push'
         !closing.alive
         requests*.method == ['PUT', 'DELETE']
+    }
+
+    void "with shutdown-operation none, the shutdown does not wait for a scheduled push in flight"() {
+        given: 'a scheduled push held in flight'
+        releasePut = new CountDownLatch(1)
+        ApplicationContext context = ApplicationContext.run(config([
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.shutdown-operation'): 'none',
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.initial-delay')     : '10ms',
+                (PROMETHEUS_PUSHGATEWAY_CONFIG + '.interval')          : '1h'
+        ]))
+        assert putArrived.await(10, TimeUnit.SECONDS)
+
+        when: 'the context closes while the push is in flight'
+        Thread closing = Thread.start { context.close() }
+        closing.join(5_000)
+
+        then: 'the context closed without waiting for the push'
+        !closing.alive
+
+        when:
+        releasePut.countDown()
+
+        then: 'only the scheduled push reached the Pushgateway'
+        new spock.util.concurrent.PollingConditions(timeout: 5).eventually {
+            assert requests*.method == ['PUT']
+        }
     }
 
     void "nothing is done on shutdown by default"() {
@@ -156,8 +188,7 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
             exchange.sendResponseHeaders(200, -1)
             exchange.close()
         }
-        // a held request does not block the others
-        server.executor = Executors.newCachedThreadPool()
+        server.executor = pushGatewayExecutor
         server.start()
         server
     }
