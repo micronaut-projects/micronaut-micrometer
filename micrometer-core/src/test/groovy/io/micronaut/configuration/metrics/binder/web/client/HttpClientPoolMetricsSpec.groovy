@@ -294,7 +294,9 @@ class HttpClientPoolMetricsSpec extends Specification {
         // other socket, such as the local end of a connection, can take the port meanwhile
         Socket reserved = new Socket()
         reserved.bind(new InetSocketAddress(InetAddress.loopbackAddress, 0))
-        HttpClient client = context.createBean(HttpClient, new URL("http://${InetAddress.loopbackAddress.hostAddress}:$reserved.localPort"))
+        // the URL is built from its parts, which brackets an IPv6 loopback address
+        HttpClient client = context.createBean(HttpClient,
+            new URI("http", null, reserved.localAddress.hostAddress, reserved.localPort, null, null, null).toURL())
 
         when:
         client.toBlocking().retrieve("/pool-metrics")
