@@ -31,7 +31,8 @@ import java.util.Locale;
 /**
  * Pushes or deletes the metrics in the Pushgateway when the application shuts down, as configured with
  * {@code micronaut.metrics.export.prometheus.pushgateway.shutdown-operation}. The scheduled pushes are stopped first,
- * and a push in flight completes before the operation, so that it cannot recreate deleted metrics.
+ * and a push in flight completes before the operation, so that it cannot recreate deleted metrics. With
+ * {@code none}, the shutdown does not wait for a push in flight.
  *
  * @since 6.2.0
  */
@@ -53,14 +54,16 @@ final class PrometheusPushGatewayShutdownListener implements ApplicationEventLis
 
     @Override
     public void onApplicationEvent(ShutdownEvent event) {
+        if (shutdownOperation == ShutdownOperation.NONE) {
+            // the metrics are left in the Pushgateway: the shutdown does not wait for a push in flight
+            return;
+        }
         try {
             scheduler.stop(pushGateway -> {
-                switch (shutdownOperation) {
-                    case PUSH -> pushGateway.push();
-                    case DELETE -> pushGateway.delete();
-                    default -> {
-                        // the metrics are left in the Pushgateway
-                    }
+                if (shutdownOperation == ShutdownOperation.PUSH) {
+                    pushGateway.push();
+                } else {
+                    pushGateway.delete();
                 }
             });
         } catch (IOException | RuntimeException e) {
