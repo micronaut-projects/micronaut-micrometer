@@ -4,7 +4,9 @@ import com.sun.net.httpserver.HttpServer
 import io.micronaut.context.ApplicationContext
 import io.prometheus.metrics.exporter.pushgateway.PushGateway
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
@@ -92,17 +94,18 @@ class PrometheusPushGatewayOptionsSpec extends Specification {
         assert putArrived.await(10, TimeUnit.SECONDS)
 
         when: 'the context closes while the push is in flight'
-        Thread closing = Thread.start { context.close() }
-        closing.join(5_000)
+        CompletableFuture<Void> closing = CompletableFuture.runAsync { context.close() }
+        // fails the spec if the close throws, or waits for the held push
+        closing.get(5, TimeUnit.SECONDS)
 
         then: 'the context closed without waiting for the push'
-        !closing.alive
+        closing.done
 
         when:
         releasePut.countDown()
 
         then: 'only the scheduled push reached the Pushgateway'
-        new spock.util.concurrent.PollingConditions(timeout: 5).eventually {
+        new PollingConditions(timeout: 5).eventually {
             assert requests*.method == ['PUT']
         }
     }
