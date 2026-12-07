@@ -282,6 +282,38 @@ class PrometheusEndpointSpec extends Specification {
         executor.shutdownNow()
     }
 
+    void "test a queued scrape uses the metric names given to it, not the later content of the caller's set"() {
+        given: 'a scrape executor busy with another task'
+        def registry = Mock(PrometheusMeterRegistry)
+        def executor = Executors.newSingleThreadExecutor()
+        def release = new CountDownLatch(1)
+        def busy = new CountDownLatch(1)
+        executor.execute {
+            busy.countDown()
+            release.await(10, TimeUnit.SECONDS)
+        }
+        assert busy.await(10, TimeUnit.SECONDS)
+        def endpoint = new PrometheusEndpoint(registry, executor)
+        Set<String> names = new HashSet<>(['test_counter'])
+        Set<String> scrapedNames = null
+
+        when: 'the caller reuses its set while the scrape waits in the queue'
+        def body = endpoint.scrape((String) null, names).body()
+        names.clear()
+        names.add('other_counter')
+        release.countDown()
+        body.withCloseable { it.getText(StandardCharsets.UTF_8.name()) }
+
+        then:
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, _) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
+            scrapedNames = new HashSet<>(includedNames)
+        }
+        scrapedNames == ['test_counter'] as Set
+
+        cleanup:
+        executor.shutdownNow()
+    }
+
     void "test prometheus scrape streams output"() {
         given:
         def registry = Mock(PrometheusMeterRegistry)
