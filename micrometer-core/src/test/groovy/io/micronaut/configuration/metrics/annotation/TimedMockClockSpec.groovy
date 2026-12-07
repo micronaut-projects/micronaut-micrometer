@@ -39,6 +39,27 @@ class TimedMockClockSpec extends Specification {
         timer.totalTime(MILLISECONDS) == 40
     }
 
+    void "each subscription of a Mono is timed from its own subscription"() {
+        given:
+        Sinks.One<Integer> sink = Sinks.one()
+        def mono = target.mono(sink)
+
+        when: 'a second subscription starts 10 ms after the first, while the first is pending'
+        def first = mono.toFuture()
+        clock.add(Duration.ofMillis(10))
+        def second = mono.toFuture()
+        clock.add(Duration.ofMillis(20))
+        sink.tryEmitValue(1)
+
+        then: 'the first is timed 30 ms and the second 20 ms'
+        first.get(5, SECONDS) == 1
+        second.get(5, SECONDS) == 1
+        def timer = registry.get("timed.mock.clock.mono").tags("exception", "none").timer()
+        timer.count() == 2
+        timer.totalTime(MILLISECONDS) == 50
+        timer.max(MILLISECONDS) == 30
+    }
+
     void "the work of a deferred supplier is included in the duration"() {
         given:
         Sinks.One<Integer> sink = Sinks.one()
