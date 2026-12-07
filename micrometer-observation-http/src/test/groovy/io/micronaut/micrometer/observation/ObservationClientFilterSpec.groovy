@@ -53,6 +53,25 @@ class ObservationClientFilterSpec extends Specification {
         handler.stopped.peek().getLowCardinalityKeyValue('status').value == '200'
     }
 
+    void 'a cancelled request stops its observation before the dependents of the returned stage run'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+        CompletableFuture<HttpResponse<?>> returned = filter.request(HttpRequest.GET('http://localhost/client-observation'), new FixedContinuation(downstream)).toCompletableFuture()
+        List<Integer> stoppedWhenCancelled = []
+        returned.whenComplete { response, error -> stoppedWhenCancelled << handler.stopped.size() }
+
+        when:
+        boolean cancelled = returned.cancel(true)
+
+        then:
+        cancelled
+        returned.cancelled
+        downstream.cancelled
+        stoppedWhenCancelled == [1]
+        handler.stopped.size() == 1
+        handler.stopped.peek().getLowCardinalityKeyValue('status').value == 'CLIENT_ERROR'
+    }
+
     void 'a failure whose response cannot be read still completes the returned stage with the failure'() {
         given:
         CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
