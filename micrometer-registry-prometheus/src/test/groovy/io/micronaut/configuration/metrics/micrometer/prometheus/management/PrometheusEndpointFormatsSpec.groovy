@@ -261,6 +261,18 @@ class PrometheusEndpointFormatsSpec extends Specification {
         server.close()
     }
 
+    void "Java code that passes no Accept header gets the Prometheus text format"() {
+        given:
+        PrometheusEndpoint endpoint = server.applicationContext.getBean(PrometheusEndpoint)
+
+        when:
+        HttpResponse<InputStream> response = DefaultFormatScrape.scrape(endpoint, null)
+
+        then:
+        response.contentType.get().toString().startsWith('text/plain')
+        response.body().bytes.length > 0
+    }
+
     void "successive scrapes of a format are each streamed"() {
         given:
         PrometheusEndpoint endpoint = server.applicationContext.getBean(PrometheusEndpoint)
