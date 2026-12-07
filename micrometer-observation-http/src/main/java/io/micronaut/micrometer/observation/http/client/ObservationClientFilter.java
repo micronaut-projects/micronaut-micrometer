@@ -184,8 +184,10 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
                 // completed, or completing with the outcome of the downstream
                 return false;
             }
-            boolean cancelled = super.cancel(mayInterruptIfRunning);
+            // stopped first: cancelling this stage runs its dependents, which must not see the
+            // observation still running
             stop(null, null);
+            boolean cancelled = super.cancel(mayInterruptIfRunning);
             CompletableFuture<HttpResponse<?>> future = downstream;
             if (future != null) {
                 future.cancel(mayInterruptIfRunning);
