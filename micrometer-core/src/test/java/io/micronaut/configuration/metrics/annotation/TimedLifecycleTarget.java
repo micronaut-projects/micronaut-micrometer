@@ -67,6 +67,11 @@ class TimedLifecycleTarget {
         return source;
     }
 
+    @Timed("timed.lifecycle.future")
+    CompletableFuture<Integer> future(CompletableFuture<Integer> source) {
+        return source;
+    }
+
     @Timed(value = "timed.lifecycle.long.task.future", longTask = true)
     CompletableFuture<Integer> longTaskFuture(CompletableFuture<Integer> source) {
         return source;

@@ -44,7 +44,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 
 import static io.micrometer.core.aop.TimedAspect.EXCEPTION_TAG;
@@ -265,8 +264,6 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
 
         private final MethodInvocationContext<Object, Object> context;
         private final CountedMethod countedMethod;
-        // a completion stage notifies both the stage of the method and the returned stage
-        private final AtomicBoolean counted = new AtomicBoolean();
 
         CountedInvocation(MethodInvocationContext<Object, Object> context, CountedMethod countedMethod) {
             this.context = context;
@@ -283,9 +280,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
 
         @Override
         public void accept(Object result, @Nullable Throwable throwable) {
-            if (counted.compareAndSet(false, true)) {
-                onResult(throwable);
-            }
+            // the only callback of the stage of the method
+            onResult(throwable);
         }
 
         @Override

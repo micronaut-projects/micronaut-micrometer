@@ -75,6 +75,11 @@ class CountedLifecycleTarget {
         return Mono.just(1);
     }
 
+    @Counted("counted.lifecycle.flux.never")
+    Flux<Integer> fluxNever() {
+        return Flux.never();
+    }
+
     @Counted("counted.lifecycle.flux.error")
     Flux<Integer> fluxError() {
         return Flux.concat(Flux.just(1, 2), Flux.error(new IllegalStateException("boom")));
