@@ -192,6 +192,7 @@ class PrometheusEndpointFormatsSpec extends Specification {
         HttpResponse<byte[]> protobuf = client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, PROTOBUF_ACCEPT), byte[])
 
         then:
+        !server.applicationContext.getBean(PrometheusOpenMetricsConfiguration).enabled()
         openMetrics.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.TEXT_FORMAT
         !openMetrics.body().contains('# EOF')
         protobuf.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.PROTOBUF_FORMAT
