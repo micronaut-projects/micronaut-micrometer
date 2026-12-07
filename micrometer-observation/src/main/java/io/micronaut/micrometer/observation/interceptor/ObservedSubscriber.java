@@ -18,6 +18,7 @@ package io.micronaut.micrometer.observation.interceptor;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 import io.micronaut.core.async.propagation.ReactorPropagation;
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.micrometer.observation.ObservationPropagationContext;
 import io.micronaut.micrometer.observation.utils.ObservedReactorPropagation;
 import org.jspecify.annotations.Nullable;
@@ -61,13 +62,22 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     @SuppressWarnings("java:S1068") // accessed through STOPPED_UPDATER
     private volatile int stopped;
 
-    private ObservedSubscriber(CoreSubscriber<? super T> actual, Context actualContext, Observation observation) {
+    private ObservedSubscriber(CoreSubscriber<? super T> actual,
+                               Context actualContext,
+                               PropagatedContext assemblyContext,
+                               Observation observation) {
         this.actual = actual;
         this.observation = observation;
-        // the upstream sees the observation through both lookups of the parent
-        this.context = observation.isNoop()
-            ? actualContext
-            : ReactorPropagation.addContextElement(actualContext, new ObservationPropagationContext(observation))
+        // the upstream sees the propagated context of the assembly, as Micronaut propagates it to
+        // a reactive result, and the observation through both lookups of the parent
+        PropagatedContext upstreamContext = assemblyContext.isEmpty()
+            ? ReactorPropagation.findPropagatedContext(actualContext).orElse(assemblyContext)
+            : assemblyContext;
+        if (observation.isNoop()) {
+            this.context = assemblyContext.isEmpty() ? actualContext : ReactorPropagation.addPropagatedContext(actualContext, upstreamContext);
+            return;
+        }
+        this.context = ReactorPropagation.addPropagatedContext(actualContext, upstreamContext.plus(new ObservationPropagationContext(observation)))
                 .put(OBSERVATION_CONTEXT_KEY, observation);
     }
 
@@ -80,8 +90,11 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
      * @param <T> The element type
      * @return The observed mono
      */
-    static <T> Mono<T> observe(Mono<T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
-        return ObservedMono.create(source, observedMethod, registry);
+    static <T> Mono<T> observe(Mono<T> source,
+                               ObservedInterceptor.ObservedMethod observedMethod,
+                               ObservationRegistry registry,
+                               PropagatedContext assemblyContext) {
+        return ObservedMono.create(source, observedMethod, registry, assemblyContext);
     }
 
     /**
@@ -93,8 +106,11 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
      * @param <T> The element type
      * @return The observed flux
      */
-    static <T> Flux<T> observe(Flux<T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
-        return ObservedFlux.create(source, observedMethod, registry);
+    static <T> Flux<T> observe(Flux<T> source,
+                               ObservedInterceptor.ObservedMethod observedMethod,
+                               ObservationRegistry registry,
+                               PropagatedContext assemblyContext) {
+        return ObservedFlux.create(source, observedMethod, registry, assemblyContext);
     }
 
     /**
@@ -103,14 +119,17 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
      * @param actual The downstream subscriber
      * @param observedMethod The observed method
      * @param registry The registry
+     * @param assemblyContext The propagated context of the assembly
      * @param <T> The element type
      * @return The subscriber
      */
     private static <T> ObservedSubscriber<T> start(CoreSubscriber<? super T> actual,
                                                    ObservedInterceptor.ObservedMethod observedMethod,
-                                                   ObservationRegistry registry) {
+                                                   ObservationRegistry registry,
+                                                   PropagatedContext assemblyContext) {
         Context actualContext = actual.currentContext();
-        return new ObservedSubscriber<>(actual, actualContext, observedMethod.start(registry, parent(actualContext)));
+        // the parent is the observation of the subscriber, not that of the assembly
+        return new ObservedSubscriber<>(actual, actualContext, assemblyContext, observedMethod.start(registry, parent(actualContext)));
     }
 
     /**
@@ -198,20 +217,28 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private static final class ObservedMono<T> extends MonoOperator<T, T> {
         private final ObservedInterceptor.ObservedMethod observedMethod;
         private final ObservationRegistry registry;
+        private final PropagatedContext assemblyContext;
 
-        private ObservedMono(Mono<? extends T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
+        private ObservedMono(Mono<? extends T> source,
+                             ObservedInterceptor.ObservedMethod observedMethod,
+                             ObservationRegistry registry,
+                             PropagatedContext assemblyContext) {
             super(source);
             this.observedMethod = observedMethod;
             this.registry = registry;
+            this.assemblyContext = assemblyContext;
         }
 
-        static <T> Mono<T> create(Mono<T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
-            return onAssembly(new ObservedMono<>(source, observedMethod, registry));
+        static <T> Mono<T> create(Mono<T> source,
+                                  ObservedInterceptor.ObservedMethod observedMethod,
+                                  ObservationRegistry registry,
+                                  PropagatedContext assemblyContext) {
+            return onAssembly(new ObservedMono<>(source, observedMethod, registry, assemblyContext));
         }
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
+            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry, assemblyContext);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (var _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);
@@ -222,20 +249,28 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private static final class ObservedFlux<T> extends FluxOperator<T, T> {
         private final ObservedInterceptor.ObservedMethod observedMethod;
         private final ObservationRegistry registry;
+        private final PropagatedContext assemblyContext;
 
-        private ObservedFlux(Flux<? extends T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
+        private ObservedFlux(Flux<? extends T> source,
+                             ObservedInterceptor.ObservedMethod observedMethod,
+                             ObservationRegistry registry,
+                             PropagatedContext assemblyContext) {
             super(source);
             this.observedMethod = observedMethod;
             this.registry = registry;
+            this.assemblyContext = assemblyContext;
         }
 
-        static <T> Flux<T> create(Flux<T> source, ObservedInterceptor.ObservedMethod observedMethod, ObservationRegistry registry) {
-            return onAssembly(new ObservedFlux<>(source, observedMethod, registry));
+        static <T> Flux<T> create(Flux<T> source,
+                                  ObservedInterceptor.ObservedMethod observedMethod,
+                                  ObservationRegistry registry,
+                                  PropagatedContext assemblyContext) {
+            return onAssembly(new ObservedFlux<>(source, observedMethod, registry, assemblyContext));
         }
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
-            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry);
+            ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry, assemblyContext);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (var _ = subscriber.observation.openScope()) {
                 source.subscribe(subscriber);

@@ -4,6 +4,7 @@ import io.micrometer.observation.Observation
 import io.micrometer.observation.ObservationHandler
 import io.micrometer.observation.ObservationRegistry
 import io.micronaut.core.async.propagation.ReactorPropagation
+import io.micronaut.core.propagation.PropagatedContext
 import io.micronaut.micrometer.observation.ObservationPropagationContext
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
@@ -200,6 +201,38 @@ class ObservedLifecycleSpec extends Specification {
 
         cleanup:
         parent?.stop()
+
+        where:
+        location                            | addParent
+        "as a Micronaut propagated context" | { Observation p, Context c -> ReactorPropagation.addContextElement(c, new ObservationPropagationContext(p)) }
+        "under the Micrometer key"          | { Observation p, Context c -> c.put("micrometer.observation", p) }
+    }
+
+    @Unroll
+    void "a publisher assembled under one observation and subscribed under another #location has the observation of the subscriber as its parent"() {
+        given:
+        ObservationRegistry registry = ctx.getBean(ObservationRegistry)
+        Observation assembly = Observation.start("observed.lifecycle.assembly", registry)
+        Observation parent = Observation.start("observed.lifecycle.parent", registry)
+
+        when: 'the method is called with the assembly observation propagated, and subscribed on another thread with the parent'
+        Mono<List<Optional<Observation>>> mono
+        try (PropagatedContext.Scope scope = PropagatedContext.getOrEmpty().plus(new ObservationPropagationContext(assembly)).propagate()) {
+            mono = target.observationFromContext()
+        }
+        List<Optional<Observation>> observations = mono
+            .subscribeOn(Schedulers.boundedElastic())
+            .contextWrite(addParent.curry(parent))
+            .block()
+
+        then: 'the child belongs to the subscriber, and the upstream sees it'
+        Observation child = observations[0].get()
+        child.context.parentObservation.is(parent)
+        observations[1].get().is(child)
+
+        cleanup:
+        parent?.stop()
+        assembly?.stop()
 
         where:
         location                            | addParent
