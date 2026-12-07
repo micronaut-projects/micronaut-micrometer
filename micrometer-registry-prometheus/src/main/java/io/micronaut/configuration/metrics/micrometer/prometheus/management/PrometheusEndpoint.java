@@ -166,8 +166,9 @@ public class PrometheusEndpoint {
     }
 
     /**
-     * Scrapes the data in the format that the {@code Accept} header fields ask for, see
-     * {@link #scrape(String, Set)}.
+     * The endpoint operation: scrapes the data in the format that the {@code Accept} header fields ask for, see
+     * {@link #scrape(String, Set)}, which Java code that has no request calls. It has its own name, so that
+     * {@code scrape(null, includedNames)} is not ambiguous.
      *
      * @param headers The headers of the request, whose {@code Accept} fields are read in order
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
@@ -176,7 +177,7 @@ public class PrometheusEndpoint {
      * @since 6.2.0
      */
     @Read(produces = {TEXT_FORMAT, OPENMETRICS_FORMAT, PROTOBUF_FORMAT})
-    public HttpResponse<InputStream> scrape(HttpHeaders headers, @QueryValue @Nullable Set<String> includedNames) {
+    public HttpResponse<InputStream> scrapeRequest(HttpHeaders headers, @QueryValue @Nullable Set<String> includedNames) {
         return scrape(headers.getAll(HttpHeaders.ACCEPT), includedNames);
     }
 
@@ -192,7 +193,7 @@ public class PrometheusEndpoint {
      * interrupted depends on the scrape executor, and a meter callback that is already running continues until it
      * responds to the interruption or returns.</p>
      *
-     * @param accept The {@code Accept} header
+     * @param accept The {@code Accept} header, or {@code null} for the Prometheus text format
      * @param includedNames The names of the Prometheus metrics to include, such as {@code jvm_memory_used_bytes}.
      * All the metrics are included when it is not set.
      * @return the data, with the content type of the format, or a {@code 406 Not Acceptable} response
