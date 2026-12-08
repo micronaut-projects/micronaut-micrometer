@@ -2,6 +2,7 @@ package io.micronaut.micrometer.observation.annotation
 
 import io.micrometer.observation.Observation
 import io.micrometer.observation.ObservationHandler
+import io.micrometer.observation.ObservationPredicate
 import io.micrometer.observation.ObservationRegistry
 import io.micronaut.core.async.propagation.ReactorPropagation
 import io.micronaut.core.propagation.PropagatedContext
@@ -240,6 +241,52 @@ class ObservedLifecycleSpec extends Specification {
         "under the Micrometer key"          | { Observation p, Context c -> c.put("micrometer.observation", p) }
     }
 
+    void "a publisher assembled outside a propagated context sees the propagated context of the subscribing thread"() {
+        when: 'the method is called with no propagated context, and subscribed within one'
+        Mono<Optional<ObservedLifecycleTarget.Marker>> mono = target.markerFromContext()
+        // a plain subscriber, whose Reactor context has no propagated context, unlike block()
+        CompletableFuture<Optional<ObservedLifecycleTarget.Marker>> marker = new CompletableFuture<>()
+        try (PropagatedContext.Scope scope = PropagatedContext.getOrEmpty().plus(new ObservedLifecycleTarget.Marker("subscriber")).propagate()) {
+            mono.subscribe({ marker.complete(it) }, { marker.completeExceptionally(it) })
+        }
+
+        then:
+        marker.get(5, TimeUnit.SECONDS).get().value() == "subscriber"
+        handler.events("observed.lifecycle.marker") == ["start", "stop"]
+    }
+
+    @Unroll
+    void "a method that a predicate does not observe keeps the observation of the subscriber #location"() {
+        given:
+        ObservationRegistry registry = ctx.getBean(ObservationRegistry)
+        Observation assembly = Observation.start("observed.lifecycle.assembly", registry)
+        Observation parent = Observation.start("observed.lifecycle.parent", registry)
+
+        when: 'the method is called with the assembly observation propagated, and subscribed on another thread with the parent'
+        Mono<List<Optional<Observation>>> mono
+        try (PropagatedContext.Scope scope = PropagatedContext.getOrEmpty().plus(new ObservationPropagationContext(assembly)).propagate()) {
+            mono = target.skippedObservationFromContext()
+        }
+        List<Optional<Observation>> observations = mono
+            .subscribeOn(Schedulers.boundedElastic())
+            .contextWrite(addParent.curry(parent))
+            .block()
+
+        then: 'the upstream sees the observation of the subscriber through both lookups'
+        handler.events("observed.lifecycle.skipped").isEmpty()
+        observations[0].get().is(parent)
+        observations[1].orElse(parent).is(parent)
+
+        cleanup:
+        parent?.stop()
+        assembly?.stop()
+
+        where:
+        location                            | addParent
+        "as a Micronaut propagated context" | { Observation p, Context c -> ReactorPropagation.addContextElement(c, new ObservationPropagationContext(p)) }
+        "under the Micrometer key"          | { Observation p, Context c -> c.put("micrometer.observation", p) }
+    }
+
     void "a synchronous exception is recorded once"() {
         when:
         target.syncThrow()
@@ -322,6 +369,16 @@ class ObservedLifecycleSpec extends Specification {
         observations[0].get().context.name == "observed.lifecycle.context"
         observations[1].get().is(observations[0].get())
         handler.events("observed.lifecycle.context") == ["start", "stop"]
+    }
+
+    @Singleton
+    @Requires(property = "spec.name", value = "ObservedLifecycleSpec")
+    static class SkippingPredicate implements ObservationPredicate {
+
+        @Override
+        boolean test(String name, Observation.Context context) {
+            return name != "observed.lifecycle.skipped"
+        }
     }
 
     @Singleton
