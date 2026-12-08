@@ -65,16 +65,26 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     private ObservedSubscriber(CoreSubscriber<? super T> actual,
                                Context actualContext,
                                PropagatedContext assemblyContext,
+                               @Nullable Observation parent,
                                Observation observation) {
         this.actual = actual;
         this.observation = observation;
         // the upstream sees the propagated context of the assembly, as Micronaut propagates it to
-        // a reactive result, and the observation through both lookups of the parent
+        // a reactive result, and the observation through both lookups of the parent. Without one, it sees
+        // the context of the subscriber, or else the context active on the subscribing thread, as
+        // ReactorPropagation.addContextElement does
         PropagatedContext upstreamContext = assemblyContext.isEmpty()
-            ? ReactorPropagation.findPropagatedContext(actualContext).orElse(assemblyContext)
+            ? ReactorPropagation.findPropagatedContext(actualContext).orElseGet(PropagatedContext::getOrEmpty)
             : assemblyContext;
         if (observation.isNoop()) {
-            this.context = assemblyContext.isEmpty() ? actualContext : ReactorPropagation.addPropagatedContext(actualContext, upstreamContext);
+            if (assemblyContext.isEmpty()) {
+                this.context = actualContext;
+            } else {
+                // an observation of the assembly must not replace that of the subscriber, which stays
+                // under the Micrometer key
+                this.context = ReactorPropagation.addPropagatedContext(actualContext,
+                    parent == null ? upstreamContext : upstreamContext.plus(new ObservationPropagationContext(parent)));
+            }
             return;
         }
         this.context = ReactorPropagation.addPropagatedContext(actualContext, upstreamContext.plus(new ObservationPropagationContext(observation)))
@@ -129,7 +139,8 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
                                                    PropagatedContext assemblyContext) {
         Context actualContext = actual.currentContext();
         // the parent is the observation of the subscriber, not that of the assembly
-        return new ObservedSubscriber<>(actual, actualContext, assemblyContext, observedMethod.start(registry, parent(actualContext)));
+        Observation parent = parent(actualContext);
+        return new ObservedSubscriber<>(actual, actualContext, assemblyContext, parent, observedMethod.start(registry, parent));
     }
 
     /**

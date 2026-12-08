@@ -2,6 +2,8 @@ package io.micronaut.micrometer.observation.annotation;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.annotation.Observed;
+import io.micronaut.core.async.propagation.ReactorPropagation;
+import io.micronaut.core.propagation.PropagatedContextElement;
 import io.micronaut.micrometer.observation.utils.ObservedReactorPropagation;
 import jakarta.inject.Singleton;
 import reactor.core.publisher.Flux;
@@ -74,5 +76,28 @@ public class ObservedLifecycleTarget {
             Optional.ofNullable(ObservedReactorPropagation.currentObservation(ctx)),
             Optional.ofNullable(ctx.<Observation>getOrDefault("micrometer.observation", null))
         )));
+    }
+
+    @Observed(name = "observed.lifecycle.skipped")
+    Mono<List<Optional<Observation>>> skippedObservationFromContext() {
+        // as observationFromContext, for a method that an ObservationPredicate does not observe
+        return Mono.deferContextual(ctx -> Mono.just(List.of(
+            Optional.ofNullable(ObservedReactorPropagation.currentObservation(ctx)),
+            Optional.ofNullable(ctx.<Observation>getOrDefault("micrometer.observation", null))
+        )));
+    }
+
+    @Observed(name = "observed.lifecycle.marker")
+    Mono<Optional<Marker>> markerFromContext() {
+        return Mono.deferContextual(ctx -> Mono.just(
+            ReactorPropagation.findPropagatedContext(ctx).flatMap(context -> context.find(Marker.class))));
+    }
+
+    /**
+     * An element of the propagated context that a test looks for upstream.
+     *
+     * @param value The value
+     */
+    public record Marker(String value) implements PropagatedContextElement {
     }
 }
