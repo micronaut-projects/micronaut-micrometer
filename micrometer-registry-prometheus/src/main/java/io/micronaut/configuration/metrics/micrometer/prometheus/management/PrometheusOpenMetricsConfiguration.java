@@ -22,8 +22,10 @@ import io.micronaut.core.bind.annotation.Bindable;
 /**
  * The OpenMetrics settings of the {@code prometheus} endpoint.
  *
- * @param enabled Whether the endpoint returns the OpenMetrics format when the {@code Accept} header asks for it.
- *                When disabled, the Prometheus text format is returned instead. Default {@code true}.
+ * @param enabled Whether OpenMetrics is one of the formats the endpoint can return. When disabled, OpenMetrics is
+ *                removed from the available formats: the format is negotiated between the Prometheus text format and
+ *                protobuf, and a request whose {@code Accept} header rejects the text format explicitly and does not
+ *                accept protobuf gets {@code 406 Not Acceptable}. Default {@code true}.
  * @since 6.2.0
  */
 @ConfigurationProperties(PrometheusOpenMetricsConfiguration.PREFIX)

@@ -69,8 +69,8 @@ public class PrometheusEndpoint {
     public static final String ID = "prometheus";
 
     /**
-     * Whether the endpoint returns the OpenMetrics format when the {@code Accept} header asks for it. When disabled,
-     * the Prometheus text format is returned instead. Default {@code true}.
+     * Whether OpenMetrics is one of the formats the endpoint can return, see
+     * {@link PrometheusOpenMetricsConfiguration#enabled()}. Default {@code true}.
      *
      * @since 6.2.0
      */
