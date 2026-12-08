@@ -37,7 +37,9 @@ import java.util.Locale;
  * @since 6.2.0
  */
 @Singleton
-@Requires(beans = PushGateway.class)
+// the listener reads the configuration of the exporter, not that of a PushGateway of the application. The package
+// requirements already disable the listener with the exporter, and this one states the dependency
+@Requires(beans = {PushGateway.class, PrometheusPushGatewayConfig.class})
 @Requires(property = PrometheusPushGatewayFactory.PROMETHEUS_PUSHGATEWAY_SHUTDOWN_OPERATION)
 @Internal
 final class PrometheusPushGatewayShutdownListener implements ApplicationEventListener<ShutdownEvent> {
