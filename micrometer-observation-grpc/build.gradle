@@ -22,6 +22,7 @@ dependencies {
 
 micronautBuild {
     binaryCompatibility {
-        enabledAfter '6.1.3'
+        // the module is new in 6.1.3, which isn't released yet, so 6.2.0 has no baseline to compare with
+        enabledAfter '6.2.0'
     }
 }
