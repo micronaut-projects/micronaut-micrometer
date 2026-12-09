@@ -275,16 +275,17 @@ class ObservedLifecycleSpec extends Specification {
         then: 'the upstream sees the observation of the subscriber through both lookups'
         handler.events("observed.lifecycle.skipped").isEmpty()
         observations[0].get().is(parent)
-        observations[1].orElse(parent).is(parent)
+        // the Micrometer key must reach the upstream; a Micronaut propagated context may leave it unset
+        micrometerKey ? observations[1].get().is(parent) : observations[1].orElse(parent).is(parent)
 
         cleanup:
         parent?.stop()
         assembly?.stop()
 
         where:
-        location                            | addParent
-        "as a Micronaut propagated context" | { Observation p, Context c -> ReactorPropagation.addContextElement(c, new ObservationPropagationContext(p)) }
-        "under the Micrometer key"          | { Observation p, Context c -> c.put("micrometer.observation", p) }
+        location                            | micrometerKey | addParent
+        "as a Micronaut propagated context" | false         | { Observation p, Context c -> ReactorPropagation.addContextElement(c, new ObservationPropagationContext(p)) }
+        "under the Micrometer key"          | true          | { Observation p, Context c -> c.put("micrometer.observation", p) }
     }
 
     void "a synchronous exception is recorded once"() {
