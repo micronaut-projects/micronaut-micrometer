@@ -84,4 +84,14 @@ class MetricExpressionSpec extends Specification {
         counter.id.getTag('literal') == 'value'
         counter.id.getTag('env') == 'from-env'
     }
+
+    void "@Counted evaluates expressions that reference method arguments in extraTags"() {
+        when:
+        target.countedArgument('first')
+        target.countedArgument('second')
+
+        then:
+        registry.get('counted.expr.args').tag('arg', 'first').counter().count() == 1
+        registry.get('counted.expr.args').tag('arg', 'second').counter().count() == 1
+    }
 }

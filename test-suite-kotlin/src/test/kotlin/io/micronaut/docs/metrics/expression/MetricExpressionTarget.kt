@@ -27,4 +27,7 @@ open class MetricExpressionTarget {
 
     @Counted(value = "kotlin.counted.expr.tags", extraTags = ["literal", "value", "env", "#{env['metric.expr.tag']}"])
     open fun countedExtraTags(): Int = 1
+
+    @Counted(value = "kotlin.counted.expr.args", extraTags = ["arg", "#{#name}"])
+    open fun countedArgument(name: String): String = name
 }
