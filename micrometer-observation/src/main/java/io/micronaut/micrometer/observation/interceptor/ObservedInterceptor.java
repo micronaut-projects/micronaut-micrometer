@@ -52,7 +52,10 @@ import java.util.function.BiConsumer;
  * completes, errors or is cancelled. The observation is added to the Reactor context of the subscription.</p>
  *
  * <p>When the {@link ObservationRegistry} is a no-op (it has no handler), every observation would be the no-op
- * one, so the methods proceed without one and the results are returned as they are.</p>
+ * one, so synchronous and {@link CompletionStage} methods proceed without one. Reactive results are still wrapped:
+ * a handler can be registered before the publisher is subscribed, and the propagated context of the assembly is
+ * carried to the upstream. A subscription made while the registry is a no-op, of a publisher assembled outside a
+ * propagated context, is passed to the publisher as it is.</p>
  */
 @Internal
 @Singleton
@@ -79,8 +82,9 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         if (observedMethod == null) {
             return context.proceed();
         }
-        if (observationRegistry.isNoop()) {
-            // nothing observes (e.g. no handler): every observation would be the no-op one
+        if (observedMethod.resultType != InterceptedMethod.ResultType.PUBLISHER && observationRegistry.isNoop()) {
+            // nothing observes (e.g. no handler): every observation would be the no-op one. A publisher is
+            // observed when it is subscribed, which checks the registry again
             return proceedUnobserved(context, observedMethod);
         }
         try (var _ = PropagatedContext.getOrEmpty().propagate()) {
@@ -93,8 +97,8 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
     }
 
     /**
-     * Proceeds without an observation, keeping how the observed paths report a failure: a reactive or
-     * {@link CompletionStage} method that throws returns a failed publisher or stage.
+     * Proceeds without an observation, keeping how the observed paths report a failure: a
+     * {@link CompletionStage} method that throws returns a failed stage.
      *
      * @param context        The invocation
      * @param observedMethod The settings of the method
@@ -102,18 +106,8 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
      */
     private @Nullable Object proceedUnobserved(MethodInvocationContext<Object, Object> context, ObservedMethod observedMethod) {
         return switch (observedMethod.resultType) {
-            case SYNCHRONOUS -> context.proceed();
-            case PUBLISHER -> {
-                try {
-                    final Object result = context.proceed();
-                    // a null result is an empty publisher, as on the observed path
-                    yield result == null
-                        ? InterceptedMethod.of(context, conversionService).handleResult(Publishers.empty())
-                        : result;
-                } catch (Exception e) {
-                    yield InterceptedMethod.of(context, conversionService).handleException(e);
-                }
-            }
+            // a publisher is always observed when it is subscribed
+            case SYNCHRONOUS, PUBLISHER -> context.proceed();
             case COMPLETION_STAGE -> {
                 final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
                 try {
