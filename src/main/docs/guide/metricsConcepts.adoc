@@ -83,7 +83,9 @@ micronaut:
 |`micronaut.metrics.distribution.buffer-length.<prefix>` |integer |yes |The number of histograms to keep in the ring buffer.
 |=======
 
-Values for timers are durations such as `100ms` or `PT1S`; a plain number is read as milliseconds. Values for distribution summaries are plain numbers. Because the unit depends on the meter type, `slo`, `minimum-expected-value` and `maximum-expected-value` do not support the `all` key.
+Values for timers are durations such as `100ms`, `1d` or `PT1S`; a plain number is read as milliseconds. Percentiles must be between `0` and `1`; any other value fails at startup. Values for distribution summaries are plain numbers. Because the unit depends on the meter type, `slo`, `minimum-expected-value` and `maximum-expected-value` do not support the `all` key.
+
+The prefixes keep the case they are written with, so `micronaut.metrics.enable.myApp` applies to the `myApp.requests` meter. Environment variables can set them too: the part after the property name is read as a lower case prefix with `_` as the separator, so `MICRONAUT_METRICS_ENABLE_JVM_GC=false` disables the `jvm.gc` meters and `MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_HTTP_SERVER_REQUESTS=0.5,0.99` sets the percentiles of `http.server.requests`.
 
 The filter only exists when at least one of these properties is set. Like any `MeterFilter`, it is consulted when a meter is first registered and not when values are recorded. It is applied after the other filters, so its distribution settings take precedence over the `micronaut.metrics.binders.web.server` and `micronaut.metrics.binders.web.client` settings, which remain available as shortcuts for the `http.server.requests` and `http.client.requests` meters.
 

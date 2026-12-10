@@ -51,13 +51,18 @@ record MeterValue(@Nullable Double number, @Nullable Duration duration) {
      */
     static MeterValue parse(String property, String value, ConversionService conversionService) {
         String trimmed = value.trim();
-        try {
-            return new MeterValue(Double.parseDouble(trimmed), null);
-        } catch (NumberFormatException _) {
-            Duration duration = conversionService.convert(trimmed, Duration.class).orElseThrow(() ->
-                new ConfigurationException("Invalid value '" + value + "' for '" + property + "'. Expected a number or a duration such as 100ms"));
-            return new MeterValue(null, duration);
+        // Double.parseDouble accepts a trailing d or f type suffix, so 1d would be read as the
+        // number 1 rather than as a duration of one day: anything ending with a letter is a duration
+        if (!trimmed.isEmpty() && !Character.isLetter(trimmed.charAt(trimmed.length() - 1))) {
+            try {
+                return new MeterValue(Double.parseDouble(trimmed), null);
+            } catch (NumberFormatException _) {
+                // not a number, try a duration
+            }
         }
+        Duration duration = conversionService.convert(trimmed, Duration.class).orElseThrow(() ->
+            new ConfigurationException("Invalid value '" + value + "' for '" + property + "'. Expected a number or a duration such as 100ms"));
+        return new MeterValue(null, duration);
     }
 
     /**
