@@ -255,7 +255,10 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
                 builder.tags(countedMethod.extraTags);
             }
             if (countedMethod.meterTags != null) {
-                builder.tags(countedMethod.meterTags.tags(context, result));
+                // a failed invocation, or a publisher that can emit several values, has no result
+                final boolean resultAvailable = exception == null
+                    && (countedMethod.resultType != InterceptedMethod.ResultType.PUBLISHER || countedMethod.singleResult);
+                builder.tags(countedMethod.meterTags.tags(context, result, resultAvailable));
             }
             builder.description(countedMethod.description)
                 .tag(EXCEPTION_TAG, exception != null ? exception : MethodMetricsSupport.NONE)

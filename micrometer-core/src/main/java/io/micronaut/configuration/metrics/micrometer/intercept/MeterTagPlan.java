@@ -26,7 +26,8 @@ import io.micronaut.context.BeanContext;
 import io.micronaut.core.annotation.AnnotationMetadata;
 import io.micronaut.core.annotation.AnnotationValue;
 import io.micronaut.core.expressions.EvaluatedExpression;
-import io.micronaut.core.reflect.InstantiationUtils;
+import io.micronaut.core.beans.BeanIntrospection;
+import io.micronaut.core.beans.BeanIntrospector;
 import io.micronaut.core.type.Argument;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.inject.annotation.EvaluatedAnnotationValue;
@@ -49,6 +50,14 @@ import java.util.Set;
  * expression ({@code #{...}}), compiled with the application and evaluated against the invocation (the arguments are
  * available by name, for example {@code #{ #order.id }}), or any other expression, which is resolved against the
  * argument or result by the {@link ValueExpressionResolver} bean.</p>
+ *
+ * <p>A resolver is the bean of its type or, when it is not a bean, an instance created from its generated
+ * {@link BeanIntrospection} (the class is annotated with {@code @Introspected}). Resolvers are never instantiated by
+ * reflection, so they resolve in the same way in a native image.</p>
+ *
+ * <p>The tags of the result have an empty value when the result is not available: when the invocation fails, and
+ * for publishers that can emit several values. A tag whose value cannot be computed, because its resolver or
+ * expression throws, has an empty value and does not affect the other tags.</p>
  */
 final class MeterTagPlan {
 
@@ -81,7 +90,8 @@ final class MeterTagPlan {
             addSources(parameterTags, parameterKeys, arguments[i].getAnnotationMetadata(), i, beanContext);
         }
         List<TagSource> resultTags = new ArrayList<>();
-        addSources(resultTags, new HashSet<>(), context.getExecutableMethod().getAnnotationMetadata(), RESULT, beanContext);
+        // the keys are shared, so that a parameter tag wins over a result tag with the same key
+        addSources(resultTags, parameterKeys, context.getExecutableMethod().getAnnotationMetadata(), RESULT, beanContext);
         if (parameterTags.isEmpty() && resultTags.isEmpty()) {
             return null;
         }
@@ -117,13 +127,22 @@ final class MeterTagPlan {
 
     /**
      * @param context The invocation context
-     * @param result The result of the invocation, or {@code null} if it failed
+     * @param result The result of the invocation, or {@code null}
+     * @param resultAvailable Whether the invocation produced a result: {@code false} when it failed, or for a
+     * publisher that can emit several values, in which case the result tags have an empty value
      * @return The tags computed from the arguments and the result
      */
-    List<Tag> tags(MethodInvocationContext<Object, Object> context, @Nullable Object result) {
+    List<Tag> tags(MethodInvocationContext<Object, Object> context, @Nullable Object result, boolean resultAvailable) {
         List<Tag> tags = new ArrayList<>(parameterTags.length + resultTags.length);
-        addTags(tags, parameterTags, context, result);
-        addTags(tags, resultTags, context, result);
+        addTags(tags, parameterTags, context, null);
+        if (resultAvailable) {
+            addTags(tags, resultTags, context, result);
+        } else {
+            // neither the resolver nor the expression is invoked, an expression could compute a value from the arguments
+            for (TagSource source : resultTags) {
+                tags.add(Tag.of(source.key, ""));
+            }
+        }
         return tags;
     }
 
@@ -137,7 +156,21 @@ final class MeterTagPlan {
         Object[] parameterValues = context.getParameterValues();
         for (TagSource source : sources) {
             Object value = source.argumentIndex == RESULT ? result : parameterValues[source.argumentIndex];
-            tags.add(Tag.of(source.key, source.resolve(value, context, parameterValues)));
+            tags.add(Tag.of(source.key, resolve(source, value, context, parameterValues)));
+        }
+    }
+
+    private static String resolve(TagSource source,
+                                  @Nullable Object value,
+                                  MethodInvocationContext<Object, Object> context,
+                                  Object[] parameterValues) {
+        try {
+            return source.resolve(value, context, parameterValues);
+        } catch (RuntimeException e) {
+            // the other tags and the measurement are kept
+            LOG.error("Error resolving the value of @MeterTag(\"{}\") of method {}, the tag value is empty",
+                source.key, context.getExecutableMethod(), e);
+            return "";
         }
     }
 
@@ -202,12 +235,17 @@ final class MeterTagPlan {
         private static @Nullable ValueResolver resolver(Class<?> resolverType, @Nullable BeanContext beanContext) {
             Object resolver = beanContext != null ? beanContext.findBean(resolverType).orElse(null) : null;
             if (resolver == null) {
-                resolver = InstantiationUtils.tryInstantiate(resolverType).orElse(null);
+                // never by reflection, which a native image does not support without metadata
+                resolver = BeanIntrospector.SHARED.findIntrospection(resolverType)
+                    .filter(introspection -> introspection.getConstructorArguments().length == 0)
+                    .map(BeanIntrospection::instantiate)
+                    .orElse(null);
             }
             if (resolver instanceof ValueResolver valueResolver) {
                 return valueResolver;
             }
-            LOG.error("The @MeterTag resolver {} is neither a bean nor instantiable, the tag value is empty", resolverType.getName());
+            LOG.error("The @MeterTag resolver {} is neither a bean nor an @Introspected class, the tag value is empty. Declare it as a bean or annotate it with @Introspected.",
+                resolverType.getName());
             return null;
         }
 

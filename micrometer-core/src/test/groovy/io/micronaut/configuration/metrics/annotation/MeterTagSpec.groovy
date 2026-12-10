@@ -122,6 +122,71 @@ class MeterTagSpec extends Specification {
         registry.get("metertag.timed.interface").tag("region", "eu").timer().count() == 1
     }
 
+    void "a parameter tag wins over a method tag with the same key"() {
+        when:
+        target.collision("arg")
+
+        then:
+        def timer = registry.get("metertag.timed.collision").timer()
+        timer.count() == 1
+        timer.id.getTag("value") == "arg"
+    }
+
+    void "the result tags of a failed invocation are empty, also when an expression could read the arguments"() {
+        when:
+        target.failing("abc")
+
+        then:
+        thrown(IllegalStateException)
+        registry.get("metertag.timed.unavailable")
+            .tags("size", "", "result", "", "exception", "IllegalStateException").timer().count() == 1
+        registry.get("metertag.counted.unavailable")
+            .tags("size", "", "result", "failure").counter().count() == 1
+    }
+
+    void "the result tags of a publisher that can emit several values are empty"() {
+        when:
+        target.flux("abc").collectList().block()
+
+        then:
+        registry.get("metertag.timed.flux").tags("size", "", "result", "", "exception", "none").timer().count() == 1
+        registry.get("metertag.counted.flux").tags("size", "").counter().count() == 1
+    }
+
+    void "a throwing resolver leaves its tag empty and keeps the other tags and the measurement"() {
+        when:
+        target.throwing("a", "b")
+
+        then:
+        registry.get("metertag.timed.throwing").tags("bad", "", "good", "b").timer().count() == 1
+        registry.get("metertag.counted.throwing").tags("bad", "", "good", "b").counter().count() == 1
+    }
+
+    void "a throwing resolver does not prevent a long task timer from starting"() {
+        given:
+        CountDownLatch started = new CountDownLatch(1)
+        CountDownLatch release = new CountDownLatch(1)
+
+        when:
+        def result = CompletableFuture.supplyAsync { target.longTaskThrowing("a", "b", started, release) }
+        started.await(5, TimeUnit.SECONDS)
+
+        then:
+        registry.get("metertag.long.task.throwing").tags("bad", "", "good", "b").longTaskTimer().activeTasks() == 1
+
+        cleanup:
+        release.countDown()
+        result.get(5, TimeUnit.SECONDS)
+    }
+
+    void "a resolver that is neither a bean nor introspected is not instantiated by reflection"() {
+        when:
+        target.plainResolver("abc")
+
+        then:
+        registry.get("metertag.timed.plain.resolver").tag("length", "").timer().count() == 1
+    }
+
     void "a plain expression without a ValueExpressionResolver bean resolves to an empty value"() {
         given:
         ApplicationContext other = ApplicationContext.run()
