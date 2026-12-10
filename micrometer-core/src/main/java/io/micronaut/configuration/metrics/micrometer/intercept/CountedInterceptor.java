@@ -227,6 +227,13 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         final String metricName = metadata.stringValue(Counted.class).orElse(DEFAULT_METRIC_NAME);
         final String[] extraTags = metadata.stringValues(Counted.class, "extraTags");
         final Tags parsedExtraTags = MethodMetricsSupport.parseTags(extraTags);
+        final boolean recordFailuresOnly = metadata.isTrue(Counted.class, "recordFailuresOnly");
+        final AbstractMethodTagger[] taggers = MethodMetricsSupport.resolveTaggers(methodTaggers, metadata);
+        final MeterTagPlan meterTags = cached != null ? cached.meterTags : MeterTagPlan.of(context, beanContext);
+        // only a successful invocation of a method without tagger or @MeterTag uses the tags resolved in advance
+        final Tags successTags = parsedExtraTags != null && !recordFailuresOnly && taggers.length == 0 && meterTags == null
+            ? parsedExtraTags.and(EXCEPTION_TAG, MethodMetricsSupport.NONE).and(RESULT_TAG, SUCCESS)
+            : null;
         return new CountedMethod(
             InterceptedMethod.of(context, conversionService).resultType(),
             context.getReturnType().isSingleResult(),
@@ -237,12 +244,10 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
             metadata.stringValue(Counted.class, "description").orElse(null),
             extraTags,
             parsedExtraTags,
-            parsedExtraTags != null
-                ? parsedExtraTags.and(EXCEPTION_TAG, MethodMetricsSupport.NONE).and(RESULT_TAG, SUCCESS)
-                : null,
-            metadata.isTrue(Counted.class, "recordFailuresOnly"),
-            MethodMetricsSupport.resolveTaggers(methodTaggers, metadata),
-            cached != null ? cached.meterTags : MeterTagPlan.of(context, beanContext)
+            successTags,
+            recordFailuresOnly,
+            taggers,
+            meterTags
         );
     }
 
@@ -253,8 +258,7 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
         try {
             final Counter.Builder builder = Counter.builder(countedMethod.name)
                 .description(countedMethod.description);
-            if (exception == null && countedMethod.successTags != null && countedMethod.meterTags == null
-                && countedMethod.taggers.length == 0) {
+            if (exception == null && countedMethod.successTags != null) {
                 // the common case: the tags are known in advance, no need to merge them for each invocation
                 builder.tags(countedMethod.successTags);
             } else {
@@ -294,7 +298,8 @@ public class CountedInterceptor implements MethodInterceptor<Object, Object> {
      * @param parsedExtraTags The parsed extra tags or {@code null} if they are invalid
      * @param successTags The parsed extra tags and the {@code exception=none} and {@code result=success} tags,
      *                    i.e. all the tags of a successful invocation of a method without tagger or
-     *                    {@code @MeterTag}, or {@code null} if the extra tags are invalid
+     *                    {@code @MeterTag}, or {@code null} if the extra tags are invalid or the method
+     *                    has a tagger or {@code @MeterTag} or counts only failures, which do not use them
      * @param recordFailuresOnly Whether only failures are counted
      * @param taggers The taggers that apply to the method
      * @param meterTags The {@link MeterTag} annotations, or {@code null} if the method has none
