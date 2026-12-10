@@ -53,6 +53,9 @@ dependencies {
     testImplementation(libs.micrometer.java21)
     testImplementation(mn.netty.pkitesting)
     testImplementation(mnLogging.log4j)
+    // routes the Log4j API to SLF4J in Log4j2MeterRegistryBinderFactorySpec, while Log4j Core stays on the classpath
+    testImplementation(platform(mnLogging.boms.log4j))
+    testImplementation("org.apache.logging.log4j:log4j-to-slf4j")
     testImplementation(mnTest.micronaut.test.junit5)
     testImplementation(mnLogging.logback.classic)
 
