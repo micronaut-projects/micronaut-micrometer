@@ -144,6 +144,17 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
     }
 
     /**
+     * @param registry The registry
+     * @param assemblyContext The propagated context of the assembly
+     * @return Whether a subscription is passed to the source as it is: the registry is checked when the publisher is
+     * subscribed, since a handler can be registered after the assembly. When it is a no-op the observation would be
+     * the no-op one, which only matters to carry the propagated context of the assembly to the upstream
+     */
+    private static boolean passThrough(ObservationRegistry registry, PropagatedContext assemblyContext) {
+        return assemblyContext.isEmpty() && registry.isNoop();
+    }
+
+    /**
      * @param context The Reactor context of the subscriber
      * @return The observation of the context, or {@code null} to use the current observation of the registry
      */
@@ -249,6 +260,10 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
+            if (passThrough(registry, assemblyContext)) {
+                source.subscribe(actual);
+                return;
+            }
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry, assemblyContext);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (var _ = subscriber.observation.openScope()) {
@@ -281,6 +296,10 @@ final class ObservedSubscriber<T> implements CoreSubscriber<T>, Subscription, Sc
 
         @Override
         public void subscribe(CoreSubscriber<? super T> actual) {
+            if (passThrough(registry, assemblyContext)) {
+                source.subscribe(actual);
+                return;
+            }
             ObservedSubscriber<T> subscriber = start(actual, observedMethod, registry, assemblyContext);
             // subscription time work, for example a deferred supplier, runs in the scope of the observation
             try (var _ = subscriber.observation.openScope()) {
