@@ -22,13 +22,14 @@ import io.micronaut.configuration.metrics.annotation.RequiresMetrics;
 import io.micronaut.configuration.metrics.binder.web.config.HttpClientMeterConfig;
 import io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfig;
 import io.micronaut.context.annotation.Factory;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -37,8 +38,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>The guard is opt-in: a filter only exists when
  * {@value #SERVER_MAX_URI_TAGS} or {@value #CLIENT_MAX_URI_TAGS} is set to a positive number.
- * The filters match meters by name, so they apply to the meters of both the HTTP metrics filters
- * of this module and the observation-based HTTP instrumentation. Once the limit is reached, meters
+ * The filters match the requests meter and its {@code .active} long task timer by exact name, so they
+ * apply to the meters of both the HTTP metrics filters of this module and the observation-based HTTP
+ * instrumentation, but not to other meters whose names merely start with the same prefix. Both meters
+ * share one set of {@code uri} values. Once the limit is reached, meters
  * with new {@code uri} values are denied and a warning is logged once. Meter filters are only
  * consulted when a meter is first registered, so the guard does not add work to requests whose
  * meters already exist.</p>
@@ -61,57 +64,73 @@ public class HttpUriTagsMeterFilterFactory {
     public static final String CLIENT_MAX_URI_TAGS = HttpClientMeterConfig.PATH + ".max-uri-tags";
 
     private static final String URI_TAG = "uri";
+    private static final String ACTIVE_SUFFIX = ".active";
     private static final String POSITIVE_NUMBER = "\\s*\\+?0*[1-9][0-9]*\\s*";
     private static final Logger LOG = LoggerFactory.getLogger(HttpUriTagsMeterFilterFactory.class);
 
     /**
      * Caps the {@code uri} tag values of the {@code http.server.requests} meters.
      *
-     * @param maxUriTags The maximum number of distinct values
+     * @param config The HTTP server meter configuration that holds the maximum number of distinct values
      * @return The meter filter
      */
     @Singleton
     @Named("httpServerUriTags")
     @Requires(property = SERVER_MAX_URI_TAGS, pattern = POSITIVE_NUMBER)
-    MeterFilter httpServerUriTagsMeterFilter(@Property(name = SERVER_MAX_URI_TAGS) int maxUriTags) {
-        return maximumUriTags(HttpServerMeterConfig.REQUESTS_METRIC, SERVER_MAX_URI_TAGS, maxUriTags);
+    MeterFilter httpServerUriTagsMeterFilter(HttpServerMeterConfig config) {
+        return new MaximumUriTagsMeterFilter(HttpServerMeterConfig.REQUESTS_METRIC, SERVER_MAX_URI_TAGS, config.getMaxUriTags());
     }
 
     /**
      * Caps the {@code uri} tag values of the {@code http.client.requests} meters.
      *
-     * @param maxUriTags The maximum number of distinct values
+     * @param config The HTTP client meter configuration that holds the maximum number of distinct values
      * @return The meter filter
      */
     @Singleton
     @Named("httpClientUriTags")
     @Requires(property = CLIENT_MAX_URI_TAGS, pattern = POSITIVE_NUMBER)
-    MeterFilter httpClientUriTagsMeterFilter(@Property(name = CLIENT_MAX_URI_TAGS) int maxUriTags) {
-        return maximumUriTags(HttpClientMeterConfig.REQUESTS_METRIC, CLIENT_MAX_URI_TAGS, maxUriTags);
-    }
-
-    private static MeterFilter maximumUriTags(String meterName, String property, int maxUriTags) {
-        return MeterFilter.maximumAllowableTags(meterName, URI_TAG, maxUriTags, new OnlyOnceLoggingDenyMeterFilter(meterName, property, maxUriTags));
+    MeterFilter httpClientUriTagsMeterFilter(HttpClientMeterConfig config) {
+        return new MaximumUriTagsMeterFilter(HttpClientMeterConfig.REQUESTS_METRIC, CLIENT_MAX_URI_TAGS, config.getMaxUriTags());
     }
 
     /**
-     * Denies meters and logs a warning the first time it does.
+     * Denies the requests meters, and their {@code .active} meters, with new {@code uri} values once the limit
+     * is reached, and logs a warning the first time it does. Unlike {@link MeterFilter#maximumAllowableTags},
+     * which matches a name prefix, it only matches these two names exactly.
      */
-    private static final class OnlyOnceLoggingDenyMeterFilter implements MeterFilter {
+    private static final class MaximumUriTagsMeterFilter implements MeterFilter {
 
+        private final Set<String> uris = new HashSet<>();
         private final AtomicBoolean logged = new AtomicBoolean();
         private final String meterName;
+        private final String activeMeterName;
         private final String property;
         private final int maxUriTags;
 
-        private OnlyOnceLoggingDenyMeterFilter(String meterName, String property, int maxUriTags) {
+        private MaximumUriTagsMeterFilter(String meterName, String property, int maxUriTags) {
             this.meterName = meterName;
+            this.activeMeterName = meterName + ACTIVE_SUFFIX;
             this.property = property;
             this.maxUriTags = maxUriTags;
         }
 
         @Override
         public MeterFilterReply accept(Meter.Id id) {
+            String name = id.getName();
+            if (!meterName.equals(name) && !activeMeterName.equals(name)) {
+                return MeterFilterReply.NEUTRAL;
+            }
+            String uri = id.getTag(URI_TAG);
+            if (uri == null) {
+                return MeterFilterReply.NEUTRAL;
+            }
+            // only called when a meter is first registered, so the lock is not taken for existing meters
+            synchronized (uris) {
+                if (uris.contains(uri) || (uris.size() < maxUriTags && uris.add(uri))) {
+                    return MeterFilterReply.NEUTRAL;
+                }
+            }
             if (LOG.isWarnEnabled() && logged.compareAndSet(false, true)) {
                 LOG.warn("Reached the maximum number of '{}' tags ({}) for '{}'. Meters with new '{}' values are not registered. "
                     + "Check that requests are matched to URI templates, or raise the limit with '{}'.",
