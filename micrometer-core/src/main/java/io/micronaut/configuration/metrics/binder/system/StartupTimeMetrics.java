@@ -155,22 +155,33 @@ public class StartupTimeMetrics implements MeterBinder, ApplicationEventListener
     }
 
     private static Tags tags() {
-        String mainClass = mainApplicationClass();
+        String mainClass = mainApplicationClass(System.getProperty("sun.java.command"), System.getProperty("java.class.path"));
         return mainClass == null ? Tags.empty() : Tags.of(Tag.of(MAIN_APPLICATION_CLASS_TAG, mainClass));
     }
 
     /**
      * Reads the main class from the {@code sun.java.command} system property, which the JVM sets to
-     * the main class followed by the program arguments. It is omitted when the application was
-     * started from a JAR file or the property is not set, for example in a native image.
+     * the main class, or to the JAR file for {@code java -jar}, followed by the program arguments.
+     *
+     * <p>A JAR file need not end with {@code .jar}, so {@code java -jar service} cannot be told
+     * apart from a class named {@code service} by its name. The launcher sets the class path to the
+     * JAR file for {@code java -jar}, so the command is only read as a class when it is not the
+     * class path.</p>
+     *
+     * @param command   The value of the {@code sun.java.command} system property
+     * @param classPath The value of the {@code java.class.path} system property
+     * @return The main class, or {@code null} if the application was started from a JAR file or the
+     * command is not known, for example in a native image
      */
     @Nullable
-    private static String mainApplicationClass() {
-        String command = System.getProperty("sun.java.command");
+    static String mainApplicationClass(@Nullable String command, @Nullable String classPath) {
         if (command == null || command.isBlank()) {
             return null;
         }
         String candidate = command.trim().split("\\s+", 2)[0];
+        if (candidate.equals(classPath == null ? null : classPath.trim())) {
+            return null;
+        }
         return isClassName(candidate) ? candidate : null;
     }
 
