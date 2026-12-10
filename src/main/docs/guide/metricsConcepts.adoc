@@ -385,7 +385,7 @@ When certificates are configured through certificate providers (`micronaut.certi
 |`certificate` |The serial number, in hexadecimal, of the certificate that expires first in the chain.
 |=======
 
-A provider is reported once the application has created it, for example because the HTTP server uses it (`micronaut.server.ssl.key-name`). Reloaded certificates are picked up when the provider publishes them, and the gauges of replaced certificates are removed. Only the expiry dates are kept, so reading the gauge does not read the key store.
+A provider is reported once the application has created it, for example because the HTTP server uses it (`micronaut.server.ssl.key-name`). Reloaded certificates are picked up when the provider publishes them, and the gauges of replaced certificates are removed. When a published key store cannot be read, a warning is logged and the gauges keep the last complete reading of that store. Only the expiry dates are kept, so reading the gauge does not read the key store.
 
 NOTE: Key stores configured directly with `micronaut.ssl.key-store.*` or `micronaut.server.ssl.key-store.*` are not reported; configure them as a certificate provider to get expiry metrics.
 

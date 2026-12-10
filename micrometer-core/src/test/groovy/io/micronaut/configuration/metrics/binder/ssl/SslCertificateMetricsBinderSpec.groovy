@@ -2,6 +2,9 @@ package io.micronaut.configuration.metrics.binder.ssl
 
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.MockClock
+import io.micrometer.core.instrument.simple.SimpleConfig
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import io.micronaut.http.ssl.CertificateProvider
@@ -17,8 +20,10 @@ import spock.lang.Specification
 import spock.lang.TempDir
 
 import java.security.KeyStore
+import java.security.cert.Certificate
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 class SslCertificateMetricsBinderSpec extends Specification {
 
@@ -130,6 +135,80 @@ class SslCertificateMetricsBinderSpec extends Specification {
 
         then:
         expiry(registry, 'key-store') < 0
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "the certificate that expires first in a chain is reported, even when it is the issuer"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run(['spec.name': 'SslCertificateMetricsBinderSpec'])
+        TestCertificateProvider provider = ctx.getBean(TestCertificateProvider)
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        X509Bundle issuer = bundle('CN=issuer', Duration.ofDays(3))
+        X509Bundle leaf = new CertificateBuilder()
+                .subject('CN=leaf')
+                .notBefore(Instant.now().minus(Duration.ofDays(1)))
+                .notAfter(Instant.now().plus(Duration.ofDays(30)))
+                .buildIssuedBy(issuer)
+        KeyStore keyStore = KeyStore.getInstance('PKCS12')
+        keyStore.load(null, null)
+        keyStore.setKeyEntry('chain', leaf.keyPair.private, 'secret'.toCharArray(), [leaf.certificate, issuer.certificate] as Certificate[])
+
+        when:
+        provider.keyStores.tryEmitNext(keyStore)
+        Gauge gauge = registry.get('ssl.chain.expiry').tag('provider', 'test').tag('store', 'key-store').gauge()
+
+        then:
+        gauge.id.getTag('chain') == 'chain'
+        gauge.id.getTag('certificate') == issuer.certificate.serialNumber.toString(16)
+        gauge.id.getTag('certificate') != leaf.certificate.serialNumber.toString(16)
+        Math.abs(gauge.value() - Duration.ofDays(3).toSeconds()) < 120
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "a key store that cannot be read keeps the last complete reading"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run(['spec.name': 'SslCertificateMetricsBinderSpec'])
+        TestCertificateProvider provider = ctx.getBean(TestCertificateProvider)
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        List<Gauge> previous = registry.find('ssl.chain.expiry').tag('provider', 'test').tag('store', 'key-store').gauges().toList()
+
+        when: 'a key store that was never loaded is published, so reading its aliases fails'
+        provider.keyStores.tryEmitNext(KeyStore.getInstance('PKCS12'))
+        List<Gauge> keyStoreGauges = registry.find('ssl.chain.expiry').tag('provider', 'test').tag('store', 'key-store').gauges().toList()
+
+        then:
+        !previous.empty
+        keyStoreGauges*.id as Set == previous*.id as Set
+        keyStoreGauges.every { it.value() > Duration.ofDays(4).toSeconds() }
+
+        when: 'a readable key store is published again'
+        X509Bundle renewed = bundle('CN=renewed', Duration.ofDays(60))
+        provider.keyStores.tryEmitNext(renewed.toKeyStore(null))
+
+        then: 'the subscription is still active'
+        registry.find('ssl.chain.expiry').tag('provider', 'test').tag('store', 'key-store').gauges()*.id*.getTag('certificate') as Set == [renewed.certificate.serialNumber.toString(16)] as Set
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "the remaining time keeps fractions of a second, so it is negative right after expiry"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run(['spec.name': 'SslCertificateMetricsBinderSpec'])
+        TestCertificateProvider provider = ctx.getBean(TestCertificateProvider)
+        X509Bundle certificate = bundle('CN=expiring', Duration.ofDays(1))
+        provider.keyStores.tryEmitNext(certificate.toKeyStore(null))
+        MockClock clock = new MockClock()
+        SimpleMeterRegistry registry = new SimpleMeterRegistry(SimpleConfig.DEFAULT, clock)
+        ctx.getBean(SslCertificateMetricsBinder).bindTo(registry)
+        clock.add(certificate.certificate.notAfter.time + 500 - clock.wallTime(), TimeUnit.MILLISECONDS)
+
+        expect:
+        registry.get('ssl.chain.expiry').tag('store', 'key-store').gauge().value() == -0.5d
 
         cleanup:
         ctx.close()
