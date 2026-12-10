@@ -11,14 +11,19 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
+import io.micronaut.context.event.BeanCreatedEvent
+import io.micronaut.context.event.BeanCreatedEventListener
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import spock.lang.AutoCleanup
 import spock.lang.Shared
 import spock.lang.Specification
 
-import java.lang.ref.WeakReference
-import java.util.concurrent.TimeUnit
+import javax.management.ListenerNotFoundException
+import javax.management.NotificationEmitter
+import javax.management.NotificationListener
+import java.lang.management.ManagementFactory
+import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicInteger
 
 import static io.micronaut.core.util.StringUtils.FALSE
@@ -68,38 +73,46 @@ class CompositeMeterRegistryConfigurationSpec extends Specification {
         composite.registries.every { MeterRegistry registry -> eventCount(registry) == 3 }
     }
 
-    void "a closed context with several registries lets its composite registry be collected"() {
+    void "closing a context with several registries removes the JVM GC listener, which is registered once"() {
         given: 'a context that binds the JVM GC metrics, whose listeners outlive it, to a composite of two registries'
-        WeakReference<CompositeMeterRegistry> retired = startAndCloseContext()
+        ApplicationContext gcContext = ApplicationContext.run([
+                'spec.name'                                : 'CompositeMeterRegistryConfigurationSpec',
+                'spec.record-gc-listeners'                 : true,
+                'micronaut.metrics.binders.logback.enabled': false
+        ])
+        CompositeMeterRegistry composite = gcContext.getBean(CompositeMeterRegistry)
+        RecordingJvmGcMetrics gcMetrics = (RecordingJvmGcMetrics) gcContext.getBean(JvmGcMetrics)
+        List<NotificationEmitter> emitters = ManagementFactory.garbageCollectorMXBeans
+                .findAll { it instanceof NotificationEmitter } as List<NotificationEmitter>
+
+        expect: 'the composite bound the GC metrics once, so one listener was registered on each GC bean'
+        composite.registries.size() == 2
+        !emitters.isEmpty()
+        gcMetrics.listeners.size() == 1
 
         when:
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (retired.get() != null && System.nanoTime() < deadline) {
-            System.gc()
-            Thread.sleep(50)
-        }
+        gcContext.close()
 
-        then: 'closing JvmGcMetrics removed all the listeners it registered, so none keeps the composite'
-        retired.get() == null
+        then: 'closing JvmGcMetrics removed every listener it registered, so none keeps the composite reachable'
+        gcMetrics.listeners.every { NotificationListener listener ->
+            emitters.every { NotificationEmitter emitter -> !isRegistered(emitter, listener) }
+        }
     }
 
     /**
-     * Starts a context with two registries and closes it, in its own frame, so that only the returned reference is
-     * left to the composite registry.
+     * Checks whether a listener is still registered on an emitter. A listener that is found is removed.
      *
-     * @return A weak reference to the composite registry of the closed context
+     * @param emitter The GC bean
+     * @param listener The listener
+     * @return Whether the listener was still registered
      */
-    private static WeakReference<CompositeMeterRegistry> startAndCloseContext() {
-        ApplicationContext context = ApplicationContext.run([
-                'spec.name'                                : 'CompositeMeterRegistryConfigurationSpec',
-                'micronaut.metrics.binders.logback.enabled': false
-        ])
-        CompositeMeterRegistry composite = context.getBean(CompositeMeterRegistry)
-        assert composite.registries.size() == 2
-        assert context.containsBean(JvmGcMetrics)
-        WeakReference<CompositeMeterRegistry> reference = new WeakReference<>(composite)
-        context.close()
-        reference
+    private static boolean isRegistered(NotificationEmitter emitter, NotificationListener listener) {
+        try {
+            emitter.removeNotificationListener(listener)
+            true
+        } catch (ListenerNotFoundException ignored) {
+            false
+        }
     }
 
     private static double eventCount(MeterRegistry registry) {
@@ -124,6 +137,33 @@ class CompositeMeterRegistryConfigurationSpec extends Specification {
 
         void fire() {
             listeners*.run()
+        }
+    }
+
+    /**
+     * JvmGcMetrics that records the GC notification listener registered by each call to bindTo.
+     */
+    static class RecordingJvmGcMetrics extends JvmGcMetrics {
+        final List<NotificationListener> listeners = []
+
+        @Override
+        void bindTo(MeterRegistry registry) {
+            super.bindTo(registry)
+            Field field = JvmGcMetrics.getDeclaredField('gcNotificationListener')
+            field.accessible = true
+            listeners << (NotificationListener) field.get(this)
+        }
+    }
+
+    /**
+     * Replaces the JvmGcMetrics bean by one that records its listeners, keeping the bean's preDestroy close.
+     */
+    @Singleton
+    @Requires(property = 'spec.record-gc-listeners', value = 'true', defaultValue = FALSE)
+    static class RecordGcListeners implements BeanCreatedEventListener<JvmGcMetrics> {
+        @Override
+        JvmGcMetrics onCreated(BeanCreatedEvent<JvmGcMetrics> event) {
+            new RecordingJvmGcMetrics()
         }
     }
 
