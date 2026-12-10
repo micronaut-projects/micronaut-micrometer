@@ -22,6 +22,8 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpResponse;
 
+import java.util.Locale;
+
 import static io.micronaut.http.HttpAttributes.SERVICE_ID;
 import static io.micronaut.http.HttpAttributes.URI_TEMPLATE;
 
@@ -62,7 +64,7 @@ public final class DefaultClientRequestObservationConvention implements ClientRe
         }
         for (HttpMethod method : HttpMethod.values()) {
             METHOD_KEY_VALUES[method.ordinal()] = KeyValue.of(ClientHttpObservationDocumentation.LowCardinalityKeyNames.METHOD, method.name());
-            CONTEXTUAL_NAMES[method.ordinal()] = "http " + method.name().toLowerCase();
+            CONTEXTUAL_NAMES[method.ordinal()] = "http " + method.name().toLowerCase(Locale.ROOT);
         }
     }
 

@@ -27,6 +27,8 @@ import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.UriRouteInfo;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Locale;
+
 /**
  * Default {@link ServerRequestObservationConvention}.
  */
@@ -59,7 +61,7 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
         }
         for (HttpMethod method : HttpMethod.values()) {
             METHOD_KEY_VALUES[method.ordinal()] = KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.METHOD, method.name());
-            LOWER_CASE_METHODS[method.ordinal()] = method.name().toLowerCase();
+            LOWER_CASE_METHODS[method.ordinal()] = method.name().toLowerCase(Locale.ROOT);
         }
     }
 
