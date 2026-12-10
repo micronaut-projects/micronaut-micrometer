@@ -27,8 +27,6 @@ import io.micronaut.context.annotation.Requires;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
-import static io.micronaut.core.util.StringUtils.FALSE;
-
 /**
  * Creates the Micrometer observation interceptors for gRPC servers and clients.
  *
@@ -70,7 +68,7 @@ public class ObservationGrpcInterceptorFactory {
      */
     @Singleton
     @Requires(classes = ServerInterceptor.class)
-    @Requires(property = SERVER_ENABLED, notEquals = FALSE)
+    @Requires(condition = ObservationGrpcServerCondition.class)
     public ObservationGrpcServerInterceptor observationGrpcServerInterceptor(ObservationRegistry observationRegistry,
                                                                              @Nullable GrpcServerObservationConvention convention) {
         var interceptor = new ObservationGrpcServerInterceptor(observationRegistry);
@@ -89,7 +87,7 @@ public class ObservationGrpcInterceptorFactory {
      */
     @Singleton
     @Requires(classes = ClientInterceptor.class)
-    @Requires(property = CLIENT_ENABLED, notEquals = FALSE)
+    @Requires(condition = ObservationGrpcClientCondition.class)
     public ObservationGrpcClientInterceptor observationGrpcClientInterceptor(ObservationRegistry observationRegistry,
                                                                              @Nullable GrpcClientObservationConvention convention) {
         var interceptor = new ObservationGrpcClientInterceptor(observationRegistry);
