@@ -26,12 +26,14 @@ import io.micronaut.context.event.BeanCreatedEvent;
 import io.micronaut.context.event.BeanCreatedEventListener;
 import io.micronaut.http.ssl.CertificateProvider;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
 
+import java.lang.ref.WeakReference;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.cert.Certificate;
@@ -42,10 +44,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.Set;
 
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_BINDERS;
 import static io.micronaut.core.util.StringUtils.FALSE;
@@ -63,7 +66,9 @@ import static io.micronaut.core.util.StringUtils.FALSE;
  * <p>A provider is reported once it has been created, for example because the HTTP server or an
  * HTTP client uses it, so the binder never creates providers itself. The binder subscribes to the
  * key store and trust store publishers of each provider, so reloaded certificates are picked up.
- * Only the expiry dates are kept: reading a gauge does not read a key store.</p>
+ * Only the expiry dates are kept: reading a gauge does not read a key store, and the binder does
+ * not keep an emitted key store reachable. When a key store cannot be read, the last complete
+ * reading of that store is kept until the next one that can be read.</p>
  *
  * @author Graeme Rocher
  * @since 6.2.0
@@ -92,6 +97,7 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
 
     private final Map<String, List<ChainExpiry>> expiries = new LinkedHashMap<>();
     private final Map<String, StoreExpiries> stores = new HashMap<>();
+    private final Set<String> sharedStores = new HashSet<>();
     private final List<RegistryGauge> gauges = new ArrayList<>(1);
     private final List<Disposable> subscriptions = new ArrayList<>();
 
@@ -128,7 +134,13 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
 
     private void subscribe(String provider, String store, Publisher<KeyStore> publisher) {
         Disposable subscription = Flux.from(publisher).subscribe(
-            keyStore -> update(provider, store, keyStore, readExpiries(provider, store, keyStore)),
+            keyStore -> {
+                List<ChainExpiry> chains = readExpiries(provider, store, keyStore);
+                // a store that cannot be read keeps its last complete reading
+                if (chains != null) {
+                    update(provider, store, keyStore, chains);
+                }
+            },
             error -> LOG.warn("Failed to read the {} of certificate provider '{}' for SSL certificate metrics", store, provider, error)
         );
         synchronized (this) {
@@ -137,15 +149,21 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
     }
 
     private synchronized void update(String provider, String store, KeyStore keyStore, List<ChainExpiry> chains) {
-        stores.put(key(provider, store), new StoreExpiries(keyStore, chains));
+        stores.put(key(provider, store), new StoreExpiries(new WeakReference<>(keyStore), chains));
+        // the emitted store is strongly reachable here, so a cleared reference never matches it
+        StoreExpiries other = stores.get(key(provider, KEY_STORE.equals(store) ? TRUST_STORE : KEY_STORE));
+        if (other != null && other.keyStore().get() == keyStore) {
+            sharedStores.add(provider);
+        } else {
+            sharedStores.remove(provider);
+        }
         StoreExpiries keyStoreExpiries = stores.get(key(provider, KEY_STORE));
         StoreExpiries trustStoreExpiries = stores.get(key(provider, TRUST_STORE));
         if (keyStoreExpiries != null) {
             expiries.put(key(provider, KEY_STORE), keyStoreExpiries.chains());
         }
         // a trust store that is the key store is reported once, as the key store
-        if (trustStoreExpiries == null
-            || keyStoreExpiries != null && trustStoreExpiries.keyStore() == keyStoreExpiries.keyStore()) {
+        if (trustStoreExpiries == null || sharedStores.contains(provider)) {
             expiries.remove(key(provider, TRUST_STORE));
         } else {
             expiries.put(key(provider, TRUST_STORE), trustStoreExpiries.chains());
@@ -159,7 +177,12 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
         return provider + '\u0000' + store;
     }
 
-    private static List<ChainExpiry> readExpiries(String provider, String store, KeyStore keyStore) {
+    /**
+     * Reads the expiry of each chain of a key store.
+     *
+     * @return The expiries, or {@code null} if the key store cannot be read completely
+     */
+    private static @Nullable List<ChainExpiry> readExpiries(String provider, String store, KeyStore keyStore) {
         List<ChainExpiry> result = new ArrayList<>();
         try {
             for (String alias : Collections.list(keyStore.aliases())) {
@@ -179,7 +202,8 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
                     )));
             }
         } catch (KeyStoreException e) {
-            LOG.warn("Failed to read the {} of certificate provider '{}' for SSL certificate metrics", store, provider, e);
+            LOG.warn("Failed to read the {} of certificate provider '{}' for SSL certificate metrics, keeping its last reading", store, provider, e);
+            return null;
         }
         return List.copyOf(result);
     }
@@ -196,10 +220,10 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
     /**
      * The expiries of the latest key store a publisher of a provider emitted.
      *
-     * @param keyStore The key store
+     * @param keyStore A weak reference to the key store, only used to recognize the same store
      * @param chains   The expiries of its chains
      */
-    private record StoreExpiries(KeyStore keyStore, List<ChainExpiry> chains) {
+    private record StoreExpiries(WeakReference<KeyStore> keyStore, List<ChainExpiry> chains) {
     }
 
     /**
@@ -215,8 +239,9 @@ public class SslCertificateMetricsBinder implements MeterBinder, BeanCreatedEven
             for (List<ChainExpiry> chains : expiries.values()) {
                 for (ChainExpiry chain : chains) {
                     long notAfter = chain.notAfter().toEpochMilli();
+                    // fractional seconds, so that the value is negative as soon as the certificate expires
                     rows.add(MultiGauge.Row.of(chain.tags(),
-                        () -> TimeUnit.MILLISECONDS.toSeconds(notAfter - registry.config().clock().wallTime())));
+                        () -> (notAfter - registry.config().clock().wallTime()) / 1000.0));
                 }
             }
             gauge.register(rows, true);
