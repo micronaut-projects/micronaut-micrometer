@@ -64,9 +64,9 @@ class ObservationGrpcInterceptorFactorySpec extends Specification {
         ctx.close()
     }
 
-    void "disabling server observations brings back the server metric collecting interceptor"() {
+    void "disabling server observations brings back the server metric collecting interceptor: #value"() {
         given:
-        ApplicationContext ctx = ApplicationContext.run(['micrometer.observation.grpc.server.enabled': false])
+        ApplicationContext ctx = ApplicationContext.run(['micrometer.observation.grpc.server.enabled': value])
 
         expect:
         !ctx.containsBean(ObservationGrpcServerInterceptor)
@@ -76,11 +76,14 @@ class ObservationGrpcInterceptorFactorySpec extends Specification {
 
         cleanup:
         ctx.close()
+
+        where: 'the value is read as a boolean by both conditions'
+        value << [false, 'false', 'FALSE']
     }
 
-    void "disabling client observations brings back the client metric collecting interceptor"() {
+    void "disabling client observations brings back the client metric collecting interceptor: #value"() {
         given:
-        ApplicationContext ctx = ApplicationContext.run(['micrometer.observation.grpc.client.enabled': false])
+        ApplicationContext ctx = ApplicationContext.run(['micrometer.observation.grpc.client.enabled': value])
 
         expect:
         ctx.containsBean(ObservationGrpcServerInterceptor)
@@ -90,6 +93,9 @@ class ObservationGrpcInterceptorFactorySpec extends Specification {
 
         cleanup:
         ctx.close()
+
+        where: 'the value is read as a boolean by both conditions'
+        value << [false, 'false', 'FALSE']
     }
 
     void "gRPC calls are observed and recorded once"() {
