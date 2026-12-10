@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -18,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PrometheusEndpointTest {
 
     private static final int METER_COUNT = 2000;
+
+    private static final Pattern PROCESS_CPU_TIME_SAMPLE = Pattern.compile("process_cpu_time_ns_total(\\{[^}]*})? \\d.*");
 
     @Inject
     MeterRegistry meterRegistry;
@@ -35,6 +38,8 @@ class PrometheusEndpointTest {
         assertNotNull(body);
         assertTrue(body.contains("native_prometheus_counter_total 1.0"), body);
         assertTrue(body.contains("jvm_memory_used_bytes"), body);
+        // ProcessorMetrics only registers process.cpu.time when it can call getProcessCpuTime reflectively
+        assertTrue(body.lines().anyMatch(line -> PROCESS_CPU_TIME_SAMPLE.matcher(line).matches()), body);
     }
 
     @Test
