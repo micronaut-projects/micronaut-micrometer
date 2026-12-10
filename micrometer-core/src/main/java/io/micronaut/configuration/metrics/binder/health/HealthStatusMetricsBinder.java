@@ -26,7 +26,6 @@ import jakarta.inject.Singleton;
 
 import java.util.Locale;
 
-import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_BINDERS;
 import static io.micronaut.core.util.StringUtils.TRUE;
 
 /**
@@ -36,7 +35,9 @@ import static io.micronaut.core.util.StringUtils.TRUE;
  *
  * <p>The gauge reads {@link CurrentHealthStatus}, which the health monitor of the management
  * module ({@code micronaut.health.monitor.enabled}) keeps up to date. Reading the gauge does not
- * run the health indicators. Disabled by default.</p>
+ * run the health indicators. {@link CurrentHealthStatus} starts at {@code UP}, so the gauge reads
+ * {@code 3} until the status is first updated. Disabled by default, see
+ * {@link HealthStatusMetricsConfiguration}.</p>
  *
  * @author Graeme Rocher
  * @since 6.2.0
@@ -51,7 +52,7 @@ public class HealthStatusMetricsBinder implements MeterBinder {
     /**
      * Whether the health status gauge is enabled.
      */
-    public static final String ENABLED = MICRONAUT_METRICS_BINDERS + ".health.enabled";
+    public static final String ENABLED = HealthStatusMetricsConfiguration.PREFIX + ".enabled";
 
     /**
      * The gauge name.
