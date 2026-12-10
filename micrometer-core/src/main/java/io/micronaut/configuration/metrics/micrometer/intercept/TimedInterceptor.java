@@ -265,6 +265,10 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         final List<AnnotationValue<Timed>> timedAnnotations = timedSet != null
             ? timedSet.getAnnotations(VALUE_MEMBER, Timed.class)
             : Collections.emptyList();
+        final AbstractMethodTagger[] taggers = MethodMetricsSupport.resolveTaggers(methodTaggers, metadata);
+        final MeterTagPlan meterTags = cached != null ? cached.meterTags : MeterTagPlan.of(context, beanContext);
+        // a tagger or @MeterTag adds tags to each invocation, so the tags cannot be resolved in advance
+        final boolean staticTags = taggers.length == 0 && meterTags == null;
         final List<TimerSettings> timers = new ArrayList<>(timedAnnotations.size());
         boolean dynamic = false;
         boolean hasLongTask = false;
@@ -273,7 +277,7 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
             dynamic |= timed.hasEvaluatedExpressions();
             final TimerSettings timer;
             try {
-                timer = timerSettings(timed);
+                timer = timerSettings(timed, staticTags);
             } catch (RuntimeException e) {
                 // a failing annotation value, such as an expression, leaves out its timer only
                 LOGGER.error("Error resolving the @Timed settings {} of method {}", timed, context.getExecutableMethod(), e);
@@ -289,23 +293,33 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
             dynamic,
             hasLongTask,
             timers.isEmpty() ? NO_TIMERS : timers.toArray(NO_TIMERS),
-            MethodMetricsSupport.resolveTaggers(methodTaggers, metadata),
-            cached != null ? cached.meterTags : MeterTagPlan.of(context, beanContext)
+            taggers,
+            meterTags
         );
     }
 
-    private static TimerSettings timerSettings(AnnotationValue<Timed> timed) {
+    /**
+     * @param timed      The annotation
+     * @param staticTags Whether the method has no tagger and no {@code @MeterTag}, so the tags of a
+     *                   successful invocation can be resolved in advance
+     * @return The settings
+     */
+    private static TimerSettings timerSettings(AnnotationValue<Timed> timed, boolean staticTags) {
         final String[] extraTags = timed.stringValues("extraTags");
         final Tags parsedExtraTags = MethodMetricsSupport.parseTags(extraTags);
+        final boolean longTask = timed.isTrue("longTask");
         return new TimerSettings(
             timed.stringValue().orElse(DEFAULT_METRIC_NAME),
             timed.stringValue("description").orElse(null),
             extraTags,
             parsedExtraTags,
-            parsedExtraTags != null ? parsedExtraTags.and(EXCEPTION_TAG, MethodMetricsSupport.NONE) : null,
+            // only a regular timer records the tags of a successful invocation
+            parsedExtraTags != null && staticTags && !longTask
+                ? parsedExtraTags.and(EXCEPTION_TAG, MethodMetricsSupport.NONE)
+                : null,
             timed.doubleValues("percentiles"),
             timed.isTrue("histogram"),
-            timed.isTrue("longTask")
+            longTask
         );
     }
 
@@ -378,8 +392,7 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         try {
             final Timer.Builder builder = Timer.builder(timer.name)
                 .description(timer.description);
-            if (timer.successTags != null && meterTags == null && timedMethod.taggers.length == 0
-                && MethodMetricsSupport.NONE.equals(exception)) {
+            if (timer.successTags != null && MethodMetricsSupport.NONE.equals(exception)) {
                 // the common case: the tags are known in advance, no need to merge them for each invocation
                 builder.tags(timer.successTags);
             } else {
@@ -424,7 +437,8 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
      * @param parsedExtraTags The parsed extra tags or {@code null} if they are invalid
      * @param successTags The parsed extra tags and the {@code exception=none} tag, i.e. all the tags of a
      *                    successful invocation of a method without tagger or {@code @MeterTag}, or {@code null}
-     *                    if the extra tags are invalid
+     *                    if the extra tags are invalid, the method has a tagger or {@code @MeterTag}, or the
+     *                    timer is a long task timer, which do not use them
      * @param percentiles The percentiles
      * @param histogram Whether to publish a histogram
      * @param longTask Whether to use a long task timer
