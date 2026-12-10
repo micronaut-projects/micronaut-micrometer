@@ -4,9 +4,12 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.TimeGauge
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.DefaultBeanDefinitionsProvider
 import io.micronaut.context.event.StartupEvent
+import io.micronaut.runtime.EmbeddedApplication
 import io.micronaut.runtime.server.EmbeddedServer
 import spock.lang.Specification
+import spock.lang.Unroll
 
 import java.util.concurrent.TimeUnit
 
@@ -41,6 +44,62 @@ class StartupTimeMetricsSpec extends Specification {
         expect: 'the netty server is on the classpath but not started'
         registry.find('application.started.time').timeGauge()
         !registry.find('application.ready.time').timeGauge()
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "ready time is the started time when the application has no embedded application"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.builder()
+                .beanDefinitionsProvider { ClassLoader classLoader ->
+                    new DefaultBeanDefinitionsProvider().provide(classLoader)
+                            .findAll { !EmbeddedApplication.isAssignableFrom(it.beanType) }
+                }
+                .start()
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+
+        when:
+        TimeGauge started = registry.find('application.started.time').timeGauge()
+        TimeGauge ready = registry.find('application.ready.time').timeGauge()
+
+        then:
+        !ctx.containsBean(EmbeddedApplication)
+        started
+        ready
+        started.value(TimeUnit.MILLISECONDS) > 0
+        ready.value(TimeUnit.MILLISECONDS) == started.value(TimeUnit.MILLISECONDS)
+
+        cleanup:
+        ctx.close()
+    }
+
+    @Unroll
+    void "the main class is read from the launch command: #command"() {
+        expect:
+        StartupTimeMetrics.mainApplicationClass(command, classPath) == expected
+
+        where:
+        command                              | classPath                         | expected
+        'com.example.Application --port 80'  | 'build/classes:lib/core.jar'      | 'com.example.Application'
+        'Application'                        | '.'                               | 'Application'
+        'service --port 80'                  | 'service'                         | null
+        'service'                            | 'service'                         | null
+        'build/libs/service.jar --port 80'   | 'build/libs/service.jar'          | null
+        'service.jar'                        | null                              | null
+        'app/com.example.Application'        | 'app'                             | null
+        ''                                   | 'build/classes'                   | null
+        null                                 | null                              | null
+    }
+
+    void "the main class tag is the class the application was launched with"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run()
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        String expected = System.getProperty('sun.java.command').trim().split(/\s+/)[0]
+
+        expect: 'the test JVM is launched with a main class'
+        registry.find('application.started.time').timeGauge().id.getTag('main.application.class') == expected
 
         cleanup:
         ctx.close()
