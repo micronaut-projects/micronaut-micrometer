@@ -25,6 +25,7 @@ snippet::io.micronaut.docs.metrics.configurer.SimpleMeterRegistryConfigurer[tags
 
 Micronaut can also add common tags to every meter via configuration. The legacy `micronaut.metrics.tags.*` prefix remains supported, and `micronaut.metrics.common-tags.*` is available as a clearer alias.
 When both prefixes configure the same tag key, `micronaut.metrics.common-tags.*` takes precedence.
+A tag whose value resolves to `null` is ignored: it is not added to meters, and a `null` value under `micronaut.metrics.common-tags.*` neither overrides nor removes a value configured for the same key under `micronaut.metrics.tags.*`. For example, with `micronaut.metrics.tags.region=us-east-1` and a `null` `micronaut.metrics.common-tags.region`, meters keep the `region=us-east-1` tag.
 
 [configuration]
 ----

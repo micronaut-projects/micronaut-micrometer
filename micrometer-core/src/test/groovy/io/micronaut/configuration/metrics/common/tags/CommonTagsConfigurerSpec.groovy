@@ -56,4 +56,27 @@ class CommonTagsConfigurerSpec extends Specification {
         cleanup:
         registry.close()
     }
+
+    void "a null common tag value preserves the legacy tag for the same key"() {
+        given:
+        Environment environment = Stub() {
+            containsProperties(MICRONAUT_METRICS_TAGS) >> true
+            getProperties(MICRONAUT_METRICS_TAGS, StringConvention.RAW) >> [application: "legacy", region: "us-east-1"]
+            containsProperties(MICRONAUT_METRICS_COMMON_TAGS) >> true
+            getProperties(MICRONAUT_METRICS_COMMON_TAGS, StringConvention.RAW) >> [application: null, cluster: "primary"]
+        }
+        SimpleMeterRegistry registry = new SimpleMeterRegistry()
+
+        when:
+        new CommonTagsConfigurer(environment).configure(registry)
+        def counter = registry.counter("test.counter")
+
+        then:
+        counter.id.getTag("application") == "legacy"
+        counter.id.getTag("region") == "us-east-1"
+        counter.id.getTag("cluster") == "primary"
+
+        cleanup:
+        registry.close()
+    }
 }
