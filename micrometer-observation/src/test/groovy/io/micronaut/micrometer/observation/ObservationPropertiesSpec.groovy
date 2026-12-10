@@ -27,13 +27,14 @@ class ObservationPropertiesSpec extends Specification {
         !observation.isNoop()
     }
 
-    void 'nothing is filtered and no filter or predicate is registered by default'() {
+    void 'nothing is filtered and no filter or predicate is added to the registry by default'() {
         when:
         ObservationRegistry registry = start([:])
 
-        then:
+        then: 'the common key values filter stays injectable, but is not added to the registry'
         context.getBeansOfType(ObservationPredicate).isEmpty()
-        context.getBeansOfType(ObservationFilter).isEmpty()
+        context.getBean(ObservationFilter) != null
+        registry.observationConfig().getObservationFilters().isEmpty()
         observed(registry, 'http.server.requests')
         observed(registry, 'anything')
     }
@@ -54,16 +55,24 @@ class ObservationPropertiesSpec extends Specification {
         'a prefix with a hyphen'        | ['micrometer.observations.enable.my-app': false]                                                             | ['my-app.work': false, 'myapp.work': true]
     }
 
-    void 'the predicate caches its decision by name'() {
+    void 'the predicate evaluates the prefixes without retaining the observation names'() {
         given:
-        def predicate = new PropertiesObservationPredicate(['jdbc': false, 'all': true])
+        def predicate = new PropertiesObservationPredicate(['jdbc': false, 'jdbc.query.slow': true, 'all': true])
         def context = new Observation.Context()
 
         expect:
         !predicate.test('jdbc.query', context)
         !predicate.test('jdbc.query', context)
+        predicate.test('jdbc.query.slow', context)
+        predicate.test('jdbc.query.slow.select', context)
+        !predicate.test('jdbc.query.slower', context)
+        predicate.test('jdbcx', context)
         predicate.test('http.server.requests', context)
         predicate.test(null, context)
+        (1..1000).every { !predicate.test("jdbc.query.$it", context) }
+
+        and: 'no state grows with the distinct names'
+        PropertiesObservationPredicate.declaredFields.findAll { !it.synthetic }*.type.every { !Map.isAssignableFrom(it) && !Collection.isAssignableFrom(it) }
     }
 
     void 'the common key values filter is registered when configured'() {
@@ -74,6 +83,7 @@ class ObservationPropertiesSpec extends Specification {
 
         then:
         context.getBeansOfType(ObservationFilter).size() == 1
+        registry.observationConfig().getObservationFilters().size() == 1
         observation.context.getLowCardinalityKeyValue('region').value == 'eu'
     }
 
