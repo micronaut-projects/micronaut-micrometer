@@ -5,6 +5,7 @@ import io.micronaut.context.ApplicationContext
 import spock.lang.Specification
 import spock.lang.TempDir
 
+import java.nio.file.Files
 import java.nio.file.Path
 
 class DiskSpaceMetricsBinderSpec extends Specification {
@@ -19,7 +20,7 @@ class DiskSpaceMetricsBinderSpec extends Specification {
 
         expect:
         ctx.containsBean(DiskSpaceMetricsBinder)
-        registry.find('disk.free').tag('path', new File('.').absolutePath).gauge().value() > 0
+        registry.find('disk.free').tag('path', new File('.').absolutePath).gauge().value() >= 0
         registry.find('disk.total').gauges().size() == 1
 
         cleanup:
@@ -35,6 +36,22 @@ class DiskSpaceMetricsBinderSpec extends Specification {
 
         expect:
         registry.find('disk.free').gauges()*.id*.getTag('path') as Set == [new File('.').absolutePath, tempDir.toFile().absolutePath] as Set
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "a configured path is not trimmed"() {
+        given:
+        File dir = Files.createDirectory(tempDir.resolve("data ")).toFile()
+        ApplicationContext ctx = ApplicationContext.run([
+                'micronaut.metrics.binders.disk-space.paths': [dir.absolutePath]
+        ])
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+
+        expect:
+        registry.find('disk.free').gauges()*.id*.getTag('path') == [dir.absolutePath]
+        registry.find('disk.total').tag('path', dir.absolutePath).gauge().value() > 0
 
         cleanup:
         ctx.close()

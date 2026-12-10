@@ -89,11 +89,13 @@ public class ExtendedJvmMeterRegistryBinderFactory {
     /**
      * JVM thread deadlock metrics bean ({@code jvm.threads.deadlocked} and
      * {@code jvm.threads.deadlocked.monitor}). Disabled by default, because each read of the gauges
-     * searches the JVM for deadlocked threads.
+     * searches the JVM for deadlocked threads. It is not created in a native image, where the
+     * search for monitor deadlocks always returns no threads.
      *
      * @return jvmThreadDeadlockMetrics
      */
     @Singleton
+    @Requires(condition = NotInNativeImage.class)
     @Requires(property = JVM_BINDERS + ".deadlock.enabled", value = TRUE)
     public JvmThreadDeadlockMetrics jvmThreadDeadlockMetrics() {
         return new JvmThreadDeadlockMetrics();

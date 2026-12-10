@@ -131,12 +131,12 @@ The following JVM binders can be toggled individually. They are also disabled wh
 |`micronaut.metrics.binders.jvm.info.enabled` |`true` |`jvm.info` |The JVM version, vendor and runtime as tags.
 |`micronaut.metrics.binders.jvm.compilation.enabled` |`true` |`jvm.compilation.time` |Nothing is registered when the JVM does not report JIT compilation time, for example in a native image.
 |`micronaut.metrics.binders.jvm.heap-pressure.enabled` |`true` |`jvm.gc.overhead`, `jvm.memory.usage.after.gc` |Listens to garbage collection notifications and is stopped when the application shuts down. Not available in a native image.
-|`micronaut.metrics.binders.jvm.deadlock.enabled` |`false` |`jvm.threads.deadlocked`, `jvm.threads.deadlocked.monitor` |Each read of the gauges searches the JVM for deadlocked threads, which can be expensive, so the binder is disabled by default.
+|`micronaut.metrics.binders.jvm.deadlock.enabled` |`false` |`jvm.threads.deadlocked`, `jvm.threads.deadlocked.monitor` |Each read of the gauges searches the JVM for deadlocked threads, which can be expensive, so the binder is disabled by default. Not available in a native image, where the search for monitor deadlocks always returns no threads.
 |=======
 
 ===== Virtual Thread Metrics
 
-When `io.micrometer:micrometer-java21` is on the classpath, metrics about virtual threads are registered. They are read from JDK Flight Recorder events through a recording stream that is closed when the application shuts down. They are not available in a native image.
+When `io.micrometer:micrometer-java21` is on the classpath, metrics about virtual threads are registered. They are read from JDK Flight Recorder events through a recording stream that is closed when the application shuts down. They are not available in a native image, nor on a runtime without the `jdk.jfr` module.
 
 dependency:micrometer-java21[groupId="io.micrometer"]
 

@@ -47,7 +47,7 @@ public class DiskSpaceMetricsBinder implements MeterBinder {
     public DiskSpaceMetricsBinder(DiskSpaceMetricsConfiguration configuration) {
         this.metrics = configuration.paths().stream()
             .filter(path -> path != null && !path.isBlank())
-            .map(path -> new File(path.trim()).getAbsoluteFile())
+            .map(path -> new File(path).getAbsoluteFile())
             .distinct()
             .map(DiskSpaceMetrics::new)
             .toList();
