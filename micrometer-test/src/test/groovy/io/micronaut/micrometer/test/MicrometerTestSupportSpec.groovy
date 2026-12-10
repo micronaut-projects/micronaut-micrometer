@@ -5,6 +5,7 @@ import io.micrometer.core.instrument.Tags
 import io.micrometer.core.instrument.composite.CompositeMeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micrometer.observation.Observation
+import io.micrometer.observation.ObservationHandler
 import io.micrometer.observation.ObservationRegistry
 import io.micrometer.observation.tck.TestObservationRegistry
 import io.micrometer.observation.tck.TestObservationRegistryAssert
@@ -89,6 +90,28 @@ class MicrometerTestSupportSpec extends Specification {
         ctx.close()
     }
 
+    void "the test observation registry groups the handlers like the default registry"() {
+        given:
+        ApplicationContext testCtx = ApplicationContext.builder().environments(Environment.TEST).start()
+        ApplicationContext defaultCtx = ApplicationContext.builder()
+                .environments(Environment.TEST)
+                .properties(['micrometer.observations.test-registry.enabled': false])
+                .start()
+
+        expect:
+        handlerTypes(testCtx.getBean(ObservationRegistry)) == handlerTypes(defaultCtx.getBean(ObservationRegistry))
+        handlerTypes(testCtx.getBean(ObservationRegistry)).contains(ObservationHandler.FirstMatchingCompositeObservationHandler)
+
+        cleanup:
+        testCtx.close()
+        defaultCtx.close()
+    }
+
+    // the handlers of the application context, without the storing and validating handlers of TestObservationRegistry
+    private static List<Class<?>> handlerTypes(ObservationRegistry registry) {
+        registry.observationConfig().observationHandlers*.getClass().findAll { !it.name.startsWith('io.micrometer.observation.tck.') }
+    }
+
     void "the test observation registry can be disabled"() {
         given:
         ApplicationContext ctx = ApplicationContext.builder()
@@ -131,7 +154,8 @@ class MicrometerTestSupportSpec extends Specification {
 
         then:
         e = thrown()
-        e.message.contains('to have count <3.0> but it has <2.0>')
+        e.message.contains('to have count <3.0> but found')
+        e.message.contains('= 2.0')
 
         when:
         MeterRegistryAssert.assertThat(registry).hasTimerWithNameAndTags('my.counter', Tags.empty(), 1)
@@ -139,5 +163,37 @@ class MicrometerTestSupportSpec extends Specification {
         then:
         e = thrown()
         e.message.contains('is not a timer')
+    }
+
+    void "meter registry assertions check every meter that matches the tags"() {
+        given:
+        MeterRegistry registry = new SimpleMeterRegistry()
+        registry.timer('http.server.requests', 'uri', '/books', 'status', '500')
+        registry.timer('http.server.requests', 'uri', '/books', 'status', '200').record { }
+        registry.counter('books.requests', 'uri', '/books', 'status', '500')
+        registry.counter('books.requests', 'uri', '/books', 'status', '200').increment()
+
+        expect:
+        MeterRegistryAssert.assertThat(registry)
+                .hasTimerWithNameAndTags('http.server.requests', Tags.of('uri', '/books'), 1)
+                .hasTimerWithNameAndTags('http.server.requests', Tags.of('uri', '/books'), 0)
+                .hasCounterWithNameAndTags('books.requests', Tags.of('uri', '/books'), 1)
+                .hasCounterWithNameAndTags('books.requests', Tags.of('uri', '/books'), 0)
+
+        when:
+        MeterRegistryAssert.assertThat(registry).hasTimerWithNameAndTags('http.server.requests', Tags.of('uri', '/books'), 2)
+
+        then:
+        AssertionError e = thrown()
+        e.message.contains('to have recorded <2> events')
+        e.message.contains('status=200')
+        e.message.contains('status=500')
+
+        when:
+        MeterRegistryAssert.assertThat(registry).hasCounterWithNameAndTags('books.requests', Tags.of('uri', '/books'), 2)
+
+        then:
+        e = thrown()
+        e.message.contains('to have count <2.0>')
     }
 }

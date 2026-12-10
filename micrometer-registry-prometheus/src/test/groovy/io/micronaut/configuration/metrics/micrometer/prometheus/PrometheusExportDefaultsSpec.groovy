@@ -32,9 +32,12 @@ class PrometheusExportDefaultsSpec extends Specification {
         ApplicationContext ctx = ApplicationContext.run(['micronaut.metrics.export.defaults.enabled': false])
         CompositeMeterRegistry registry = ctx.getBean(CompositeMeterRegistry)
 
-        expect:
+        when:
+        ctx.getBean(MeterRegistry).counter('test').increment()
+
+        then:
         registry.registries*.class == [SimpleMeterRegistry]
-        ctx.getBean(MeterRegistry).counter('test').increment() == null
+        registry.registries.first().get('test').counter().count() == 1d
 
         cleanup:
         ctx.close()
