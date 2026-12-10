@@ -53,7 +53,6 @@ public class HttpClientBenchmark {
     private BenchClient declarativeClient;
     private HttpClient lowLevelClient;
     private BlockingHttpClient blockingClient;
-    private HttpRequest<?> request;
 
     @Setup(Level.Trial)
     public void setup() {
@@ -64,9 +63,9 @@ public class HttpClientBenchmark {
         declarativeClient = clientContext.getBean(BenchClient.class);
         lowLevelClient = clientContext.createBean(HttpClient.class, server.getURL());
         blockingClient = lowLevelClient.toBlocking();
-        request = HttpRequest.GET("/bench/1").accept(MediaType.TEXT_PLAIN_TYPE);
-        check(declarative());
-        check(lowLevel());
+        // both clients record http.client.requests: check that each of them records, not only that the meter exists
+        Contexts.assertRecorded(clientContext, "http.client.requests", mode, () -> check(declarative()));
+        Contexts.assertRecorded(clientContext, "http.client.requests", mode, () -> check(lowLevel()));
         Contexts.assertMeter(clientContext, "http.client.requests", mode);
     }
 
@@ -92,11 +91,12 @@ public class HttpClientBenchmark {
     }
 
     /**
-     * @return the body, through the low-level blocking client (no URI template)
+     * @return the body, through the low-level blocking client (no URI template), with a new request for every
+     * call as the client mutates the request (absolute URI, attributes)
      */
     @Benchmark
     public String lowLevel() {
-        return blockingClient.retrieve(request);
+        return blockingClient.retrieve(HttpRequest.GET("/bench/1").accept(MediaType.TEXT_PLAIN_TYPE));
     }
 
     private static void check(String body) {

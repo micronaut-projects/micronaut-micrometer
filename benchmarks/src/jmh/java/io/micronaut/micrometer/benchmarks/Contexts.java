@@ -16,6 +16,7 @@
 package io.micronaut.micrometer.benchmarks;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.core.reflect.ClassUtils;
 import io.micronaut.http.HttpMethod;
@@ -102,6 +103,31 @@ public final class Contexts {
         if (present != expected) {
             throw new IllegalStateException("Meter " + name + " present=" + present + " for " + mode);
         }
+    }
+
+    /**
+     * Runs the call and fails unless it increased the count of the timers named {@code name} exactly when the mode
+     * records them. Unlike {@link #assertMeter}, this tells apart several callers recording the same meter.
+     *
+     * @param context the context
+     * @param name    the timer name
+     * @param mode    the mode
+     * @param call    the call to check
+     */
+    public static void assertRecorded(ApplicationContext context, String name, MetricsMode mode, Runnable call) {
+        long before = timerCount(context, name);
+        call.run();
+        long after = timerCount(context, name);
+        boolean expected = mode.httpMetricsFilters() || mode.observationMeters();
+        if ((after > before) != expected) {
+            throw new IllegalStateException("Timer " + name + " count went from " + before + " to " + after + " for " + mode);
+        }
+    }
+
+    private static long timerCount(ApplicationContext context, String name) {
+        return context.findBean(MeterRegistry.class)
+            .map(r -> r.find(name).timers().stream().mapToLong(Timer::count).sum())
+            .orElse(0L);
     }
 
     /**

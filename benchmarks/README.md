@@ -90,12 +90,21 @@ git checkout <base-branch>
 git checkout <candidate-branch>
 ./gradlew :benchmarks:jmh -Pjmh.includes=HttpServerBenchmark -Pjmh.profilers=gc -Pjmh.resultsFile=/tmp/candidate.json
 
-# side by side: benchmark, mode, ops/s and B/op of each run
+# side by side, joined on the benchmark name and all its parameters: ops/s and B/op of each run
+# (MISSING marks a benchmark or parameter combination that only one of the runs has)
 for f in /tmp/base.json /tmp/candidate.json; do
-  jq -r '.[] | [.benchmark, (.params.mode // .params.registry // "-"), (.primaryMetric.score|floor),
-               (.secondaryMetrics["gc.alloc.rate.norm"].score|floor)] | @tsv' "$f" > "$f.tsv"
+  jq -r '.[] | [.benchmark,
+               ((.params // {}) | to_entries | map("\(.key)=\(.value)") | join(",") | if . == "" then "-" else . end),
+               (.primaryMetric.score|floor),
+               (.secondaryMetrics["gc.alloc.rate.norm"].score // null | if . == null then "-" else floor end)] | @tsv' "$f" > "$f.tsv"
 done
-paste /tmp/base.json.tsv /tmp/candidate.json.tsv | awk -F'\t' '{printf "%-70s %-20s %12s %12s | %10s %10s\n", $1, $2, $3, $7, $4, $8}'
+awk -F'\t' '
+  function row(name, params, b, c, bb, cb) { printf "%-70s %-30s %12s %12s | %10s %10s\n", name, params, b, c, bb, cb }
+  FILENAME == ARGV[1] { key = $1 FS $2; ops[key] = $3; bop[key] = $4; next }
+  { key = $1 FS $2; seen[key] = 1
+    if (key in ops) row($1, $2, ops[key], $3, bop[key], $4); else row($1, $2, "MISSING", $3, "MISSING", $4) }
+  END { for (key in ops) if (!(key in seen)) { split(key, k, FS); row(k[1], k[2], ops[key], "MISSING", bop[key], "MISSING") } }
+' /tmp/base.json.tsv /tmp/candidate.json.tsv
 ```
 
 Or load both JSON files into [jmh.morethan.io](https://jmh.morethan.io) for a visual diff. Use a git
