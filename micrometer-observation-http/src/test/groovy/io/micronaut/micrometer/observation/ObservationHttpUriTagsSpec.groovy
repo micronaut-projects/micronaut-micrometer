@@ -54,6 +54,35 @@ class ObservationHttpUriTagsSpec extends Specification {
         server.close()
     }
 
+    void "the uri tags guard applies to renamed observation based http meters"() {
+        given:
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, [
+                'spec.name'                                         : 'ObservationHttpUriTagsSpec',
+                'micronaut.metrics.binders.web.server.max-uri-tags' : 2,
+                'micronaut.metrics.binders.web.client.max-uri-tags' : 1,
+                'micrometer.observations.http.server.requests.name' : 'app.http.server',
+                'micrometer.observations.http.client.requests.name' : 'app.http.client'
+        ])
+        HttpClient client = server.applicationContext.createBean(HttpClient, server.URL)
+        MeterRegistry registry = server.applicationContext.getBean(MeterRegistry)
+
+        when:
+        ['one', 'two', 'three'].each { client.toBlocking().retrieve(HttpRequest.GET("/observation-uri-tags/$it")) }
+
+        then:
+        new PollingConditions().eventually {
+            assert registry.find('app.http.server').timers()*.id*.getTag('uri') as Set ==
+                    ['/observation-uri-tags/one', '/observation-uri-tags/two'] as Set
+            assert registry.find('app.http.client').timers().size() == 1
+        }
+        registry.find('http.server.requests').timers().isEmpty()
+        registry.find('http.client.requests').timers().isEmpty()
+
+        cleanup:
+        client.close()
+        server.close()
+    }
+
     /**
      * Records the uri values of the request timers that are about to be registered. It runs before the guard,
      * so it also sees the meters that the guard denies.

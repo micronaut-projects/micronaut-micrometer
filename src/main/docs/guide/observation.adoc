@@ -18,7 +18,7 @@ It's worth noting that at present, the creation of a singleton instance for Trac
 
 The observations can be configured under `micrometer.observations`:
 
-- `micrometer.observations.common-key-value.<key>`: low-cardinality key-values added to all your observations. The `ObservationFilter` that adds them is only registered when key-values are configured.
+- `micrometer.observations.common-key-value.<key>`: low-cardinality key-values added to all your observations. The `ObservationFilter` bean that adds them is always available for injection, but it is only added to the observation registry when key-values are configured.
 - `micrometer.observations.enable.<prefix>`: `true` or `false` to enable or disable the observations whose name starts with the prefix, matched on the dot-separated segments of the name: `http.server` matches `http.server.requests` but not `http.serverless`. The longest matching prefix wins, `all` matches every observation, and an observation without a matching prefix is enabled. A disabled observation is a no-op: it records nothing, and the HTTP filters skip it. The `ObservationPredicate` that applies these settings is only registered when they are configured.
 - `micrometer.observations.long-task-timer.enabled`: whether the observations recorded as meters also start a `<name>.active` long task timer (the default is `true`). Disabling it removes the start and stop of one `LongTaskTimer` per observation, for example per HTTP request; in a single-threaded micro-benchmark with a `SimpleMeterRegistry`, it brought the cost of the meter handler for an observation from about 240 ns and 980 bytes allocated to about 135 ns and 750 bytes.
 
@@ -66,7 +66,7 @@ Each HTTP observation is stopped exactly once:
 
 The server filter runs in the `ServerFilterPhase.METRICS` phase, like the web metrics filter: before the tracing, session and security filters. A filter that should run with the server observation as its current observation must have an order after `ServerFilterPhase.METRICS.order()`.
 
-The meters created from HTTP observations have the same names as those of the HTTP metrics filters (`http.server.requests` and `http.client.requests`), so the `micronaut.metrics.binders.web.server.max-uri-tags` and `micronaut.metrics.binders.web.client.max-uri-tags` limits described in the Web Metrics section apply to them too, as long as the observations keep their default names. The limits are installed as meter filters by the `micronaut-micrometer-core` module, which the Micrometer Observation HTTP module does not depend on at runtime: an application that supplies its own `MeterRegistry` must also add `micronaut-micrometer-core` for these settings to take effect.
+The meters created from HTTP observations have the same names as those of the HTTP metrics filters (`http.server.requests` and `http.client.requests`), so the `micronaut.metrics.binders.web.server.max-uri-tags` and `micronaut.metrics.binders.web.client.max-uri-tags` limits described in the Web Metrics section apply to them too. When the observations are renamed with `micrometer.observations.http.server.requests.name` or `micrometer.observations.http.client.requests.name`, each limit also applies to the meters of the configured name. The limits are installed as meter filters by the `micronaut-micrometer-core` module, which the Micrometer Observation HTTP module does not depend on at runtime: an application that supplies its own `MeterRegistry` must also add `micronaut-micrometer-core` for these settings to take effect.
 
 === Micrometer Observation Kafka
 

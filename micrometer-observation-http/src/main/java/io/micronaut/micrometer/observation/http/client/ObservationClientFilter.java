@@ -17,7 +17,6 @@ package io.micronaut.micrometer.observation.http.client;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
-import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.propagation.PropagatedContext;
@@ -30,6 +29,7 @@ import io.micronaut.http.filter.FilterContinuation;
 import io.micronaut.micrometer.observation.ObservationPropagationContext;
 import io.micronaut.micrometer.observation.http.AbstractObservationFilter;
 import io.micronaut.micrometer.observation.http.ObservationHttpExclusionsConfiguration;
+import io.micronaut.micrometer.observation.http.ObservationHttpClientRequestsConfiguration;
 import io.micronaut.micrometer.observation.http.client.instrumentation.ClientHttpObservationDocumentation;
 import io.micronaut.micrometer.observation.http.client.instrumentation.ClientRequestObservationContext;
 import io.micronaut.micrometer.observation.http.client.instrumentation.ClientRequestObservationConvention;
@@ -67,8 +67,10 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
     /**
      * The name of the HTTP client observations, {@code http.client.requests} by default. It
      * applies to the default convention, not to a {@link ClientRequestObservationConvention} bean.
+     *
+     * @see ObservationHttpClientRequestsConfiguration
      */
-    public static final String NAME_PROPERTY = "micrometer.observations.http.client.requests.name";
+    public static final String NAME_PROPERTY = ObservationHttpClientRequestsConfiguration.PREFIX + ".name";
 
     private static final ClientRequestObservationConvention DEFAULT_OBSERVATION_CONVENTION = new DefaultClientRequestObservationConvention();
     private static final Logger LOG = LoggerFactory.getLogger(ObservationClientFilter.class);
@@ -83,18 +85,20 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
      * @param observationRegistry   The observation registry
      * @param observationConvention The convention bean, which replaces the default convention
      * @param exclusionsConfig      The paths to exclude
-     * @param name                  The name of the observations of the default convention, see {@link #NAME_PROPERTY}
+     * @param requestsConfig        The configuration of the observations of the default convention, such as their name
      */
     public ObservationClientFilter(
         ObservationRegistry observationRegistry,
         @Nullable ClientRequestObservationConvention observationConvention,
         @Nullable ObservationHttpExclusionsConfiguration exclusionsConfig,
-        @Property(name = NAME_PROPERTY) @Nullable String name
+        @Nullable ObservationHttpClientRequestsConfiguration requestsConfig
     ) {
         super(exclusionsConfig == null ? null : exclusionsConfig.exclusionTest());
         this.observationRegistry = observationRegistry;
         this.observationConvention = observationConvention;
-        this.defaultObservationConvention = name == null ? DEFAULT_OBSERVATION_CONVENTION : new DefaultClientRequestObservationConvention(name);
+        this.defaultObservationConvention = requestsConfig == null || ObservationHttpClientRequestsConfiguration.DEFAULT_NAME.equals(requestsConfig.name())
+            ? DEFAULT_OBSERVATION_CONVENTION
+            : new DefaultClientRequestObservationConvention(requestsConfig.name());
     }
 
     /**

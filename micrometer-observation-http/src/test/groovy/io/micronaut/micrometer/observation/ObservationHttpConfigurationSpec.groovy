@@ -9,6 +9,8 @@ import io.micronaut.context.ApplicationContext
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.HttpClient
+import io.micronaut.micrometer.observation.http.ObservationHttpClientRequestsConfiguration
+import io.micronaut.micrometer.observation.http.ObservationHttpServerRequestsConfiguration
 import io.micronaut.runtime.server.EmbeddedServer
 import jakarta.inject.Singleton
 import spock.lang.AutoCleanup
@@ -89,6 +91,10 @@ class ObservationHttpConfigurationSpec extends Specification {
             assert registry.find('http.server.requests').timer()?.count() == 1
         }
         meterNames().containsAll(['http.server.requests.active', 'http.client.requests.active'])
+
+        and: 'the names are typed configuration with their defaults'
+        embeddedServer.applicationContext.getBean(ObservationHttpServerRequestsConfiguration).name() == 'http.server.requests'
+        embeddedServer.applicationContext.getBean(ObservationHttpClientRequestsConfiguration).name() == 'http.client.requests'
     }
 
     void 'the HTTP client observations can be disabled by name prefix'() {

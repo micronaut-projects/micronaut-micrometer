@@ -769,9 +769,9 @@ class ObservationHttpSpec extends Specification {
 
         @Singleton
         @Primary
-        ObservationRegistry observationRegistry(List<ObservationFilter> observationFilters) {
+        ObservationRegistry observationRegistry(ObservationFilter observationFilter) {
             def registry = TestObservationRegistry.create()
-            observationFilters.each { registry.observationConfig().observationFilter(it) }
+            registry.observationConfig().observationFilter {observationFilter(it) }
             return registry
         }
 
