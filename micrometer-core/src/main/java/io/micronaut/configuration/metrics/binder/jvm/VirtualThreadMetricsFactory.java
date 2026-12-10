@@ -22,6 +22,7 @@ import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.condition.NotInNativeImage;
 import jakarta.inject.Singleton;
+import jdk.jfr.consumer.RecordingStream;
 
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_BINDERS;
 import static io.micronaut.core.util.StringUtils.FALSE;
@@ -31,14 +32,15 @@ import static io.micronaut.core.util.StringUtils.FALSE;
  * classpath.
  *
  * <p>{@link VirtualThreadMetrics} reads JDK Flight Recorder events through a recording stream,
- * which is closed when the context shuts down. It is not created in a native image.</p>
+ * which is closed when the context shuts down. It is not created in a native image, nor on a
+ * runtime without the {@code jdk.jfr} module.</p>
  *
  * @author Graeme Rocher
  * @since 6.2.0
  */
 @Factory
 @RequiresMetrics
-@Requires(classes = VirtualThreadMetrics.class)
+@Requires(classes = {VirtualThreadMetrics.class, RecordingStream.class})
 @Requires(condition = NotInNativeImage.class)
 @Requires(property = VirtualThreadMetricsFactory.ENABLED, notEquals = FALSE)
 public class VirtualThreadMetricsFactory {
