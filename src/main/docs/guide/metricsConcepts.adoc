@@ -226,9 +226,9 @@ micronaut:
 
 .Limiting URI tags
 
-The `uri` tag of the HTTP meters uses the route template (for example `/books/{id}`), so its number of values is normally bounded by the number of routes.
-If requests are not matched to templates, for example when a client calls absolute URLs without a template, every distinct URI creates a new time series.
-To protect the meter registry and the monitoring backend, you can cap the number of distinct `uri` values. Once the limit is reached, meters with new `uri` values are not registered and a warning is logged once.
+The `uri` tag of the HTTP meters uses the route template (for example `/books/{id}`), so its number of values is normally bounded by the number of routes. Client requests without a URI template share a fallback value (`UNKNOWN` for the HTTP metrics filters and `none` for observations), so calling distinct absolute URLs does not add values either.
+The number of values is unbounded when the `uri` tag is computed from concrete paths, for example by a custom `ObservationConvention` that tags each request with its concrete path. Then every distinct path creates a new time series.
+To protect the meter registry and the monitoring backend, you can cap the number of distinct `uri` values of the `http.server.requests` and `http.client.requests` meters (their `.active` long task timers share the same limit; other meters, such as a custom `http.server.requests.retries` counter, are not affected). Once the limit is reached, meters with new `uri` values are not registered and a warning is logged once. The limits are also exposed as the `maxUriTags` property of the `HttpServerMeterConfig` and `HttpClientMeterConfig` beans.
 
 [configuration]
 ----

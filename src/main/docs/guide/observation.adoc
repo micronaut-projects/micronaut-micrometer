@@ -43,7 +43,7 @@ Each HTTP observation is stopped exactly once:
 
 The server filter runs in the `ServerFilterPhase.METRICS` phase, like the web metrics filter: before the tracing, session and security filters. A filter that should run with the server observation as its current observation must have an order after `ServerFilterPhase.METRICS.order()`.
 
-The meters created from HTTP observations have the same names as those of the HTTP metrics filters (`http.server.requests` and `http.client.requests`), so the `micronaut.metrics.binders.web.server.max-uri-tags` and `micronaut.metrics.binders.web.client.max-uri-tags` limits described in the Web Metrics section apply to them too.
+The meters created from HTTP observations have the same names as those of the HTTP metrics filters (`http.server.requests` and `http.client.requests`), so the `micronaut.metrics.binders.web.server.max-uri-tags` and `micronaut.metrics.binders.web.client.max-uri-tags` limits described in the Web Metrics section apply to them too. The limits are installed as meter filters by the `micronaut-micrometer-core` module, which the Micrometer Observation HTTP module does not depend on at runtime: an application that supplies its own `MeterRegistry` must also add `micronaut-micrometer-core` for these settings to take effect.
 
 === Micrometer Observation Kafka
 
