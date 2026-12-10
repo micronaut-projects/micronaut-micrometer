@@ -427,6 +427,8 @@ micronaut:
 
 NOTE: The health monitor runs when an embedded server is present and `micronaut.application.name` is set.
 
+IMPORTANT: `CurrentHealthStatus` starts at `UP`, so the gauge reads `3` before the first health check has run, and keeps reading `3` if nothing updates the status, for example when the health monitor is not running. Do not treat an early `3` as proof that the health indicators passed.
+
 *Control Property*: `micronaut.metrics.binders.health.enabled` (default `false`)
 
 .Metrics provided

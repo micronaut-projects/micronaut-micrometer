@@ -67,6 +67,24 @@ class HealthStatusMetricsBinderSpec extends Specification {
         new HealthStatus('CUSTOM')                                | 0d
     }
 
+    void "the health gauge is exposed through configuration properties"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run()
+
+        expect:
+        !ctx.getBean(HealthStatusMetricsConfiguration).enabled()
+
+        when:
+        ctx.close()
+        ctx = ApplicationContext.run(['micronaut.metrics.binders.health.enabled': true])
+
+        then:
+        ctx.getBean(HealthStatusMetricsConfiguration).enabled()
+
+        cleanup:
+        ctx.close()
+    }
+
     void "the health gauge is not created when metrics are disabled"() {
         given:
         ApplicationContext ctx = ApplicationContext.run([
