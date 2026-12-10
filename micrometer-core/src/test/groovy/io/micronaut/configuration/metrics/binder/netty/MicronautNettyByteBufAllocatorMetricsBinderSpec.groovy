@@ -124,19 +124,20 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
         then:
         context.containsBean(ByteBufAllocatorMetricsBinder)
 
-        when: "Netty's default allocator is the adaptive allocator"
+        when: "the meters follow Netty's default allocator, which io.netty.allocator.type selects (adaptive by default)"
+        String defaultAlloc = defaultAllocatorTag()
         MeterRegistry registry = context.getBean(MeterRegistry)
         RequiredSearch search = registry.get(dot(NETTY, ALLOC, MEMORY, USED))
-        search.tags(Tags.of(ALLOC, ADAPTIVE).and(MEMORY, DIRECT))
+        search.tags(Tags.of(ALLOC, defaultAlloc).and(MEMORY, DIRECT))
         Gauge gauge = search.gauge()
 
         then:
-        ByteBufAllocator.DEFAULT instanceof AdaptiveByteBufAllocator
         gauge
         gauge.value() >= 0
         registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, UNPOOLED).gauges().size() == 2
-        registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, POOLED).gauges().isEmpty()
-        registry.find(dot(NETTY, ALLOC, ARENA, COUNT)).gauges().isEmpty()
+        registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, POOLED).gauges().size() == (defaultAlloc == POOLED ? 2 : 0)
+        registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, ADAPTIVE).gauges().size() == (defaultAlloc == ADAPTIVE ? 2 : 0)
+        registry.find(dot(NETTY, ALLOC, ARENA, COUNT)).gauges().size() == (defaultAlloc == POOLED ? 2 : 0)
 
         when:
         def server = context.getBean(EmbeddedServer)
@@ -150,8 +151,11 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
         client.root() == 'root'
         client.root() == 'root'
         client.root() == 'root'
-        new PollingConditions(timeout: 3, delay: 0.1).eventually {
-            gauge.value() > 0
+        // a pooling allocator keeps the memory of released buffers, the unpooled allocator frees it
+        if (defaultAlloc != UNPOOLED) {
+            new PollingConditions(timeout: 3, delay: 0.1).eventually {
+                gauge.value() > 0
+            }
         }
 
         cleanup:
@@ -230,6 +234,17 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
         name << [dot(NETTY, ALLOC, ARENA, ALLOCATION, COUNT),
                  dot(NETTY, ALLOC, ARENA, DEALLOCATION, COUNT),
                  dot(NETTY, ALLOC, ARENA, ALLOCATION, ACTIVE, COUNT)]
+    }
+
+    /**
+     * @return The alloc tag of Netty's default allocator, which the system property io.netty.allocator.type selects
+     */
+    private static String defaultAllocatorTag() {
+        ByteBufAllocator allocator = ByteBufAllocator.DEFAULT
+        if (allocator instanceof AdaptiveByteBufAllocator) {
+            return ADAPTIVE
+        }
+        allocator instanceof PooledByteBufAllocator ? POOLED : UNPOOLED
     }
 
     private static ByteBufAllocatorMetricsBinder binder(MeterRegistry registry) {
