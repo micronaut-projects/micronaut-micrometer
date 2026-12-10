@@ -19,10 +19,8 @@ import io.micrometer.common.KeyValues;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.observation.MeterObservationHandler;
-import io.micrometer.observation.GlobalObservationConvention;
 import io.micrometer.observation.ObservationFilter;
 import io.micrometer.observation.ObservationHandler;
-import io.micrometer.observation.ObservationPredicate;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.handler.TracingAwareMeterObservationHandler;
@@ -73,19 +71,8 @@ public final class DefaultObservedFactory {
     public static final int SENDER_TRACING_OBSERVATION_HANDLER_ORDER = 2000;
 
     @Singleton
-    ObservationRegistry observationRegistry(
-        List<ObservationPredicate> observationPredicates,
-        List<GlobalObservationConvention<?>> observationConventions,
-        List<ObservationHandler<?>> observationHandlers,
-        List<ObservationFilter> observationFilters,
-        ObservationHandlerGrouping observationHandlerGrouping
-    ) {
-        ObservationRegistry observationRegistry = ObservationRegistry.create();
-        observationHandlerGrouping.apply(observationHandlers, observationRegistry.observationConfig());
-        observationPredicates.forEach(observationRegistry.observationConfig()::observationPredicate);
-        observationFilters.forEach(observationRegistry.observationConfig()::observationFilter);
-        observationConventions.forEach(observationRegistry.observationConfig()::observationConvention);
-        return observationRegistry;
+    ObservationRegistry observationRegistry(ObservationRegistryConfigurer observationRegistryConfigurer) {
+        return observationRegistryConfigurer.configure(ObservationRegistry.create());
     }
 
     @Singleton

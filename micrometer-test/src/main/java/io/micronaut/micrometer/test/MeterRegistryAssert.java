@@ -116,7 +116,8 @@ public final class MeterRegistryAssert extends AbstractAssert<MeterRegistryAsser
 
     /**
      * Verifies that the registry has a timer with the given name and at least the given tags that
-     * recorded the given number of events.
+     * recorded the given number of events. When several timers match the tags, for example timers
+     * that differ only by another tag, one of them must have recorded that number of events.
      *
      * @param name  The timer name
      * @param tags  The tags
@@ -125,18 +126,20 @@ public final class MeterRegistryAssert extends AbstractAssert<MeterRegistryAsser
      */
     public MeterRegistryAssert hasTimerWithNameAndTags(String name, Tags tags, long count) {
         hasMeterWithNameAndTags(name, tags);
-        Timer timer = actual.find(name).tags(tags).timer();
-        if (timer == null) {
+        Collection<Timer> timers = actual.find(name).tags(tags).timers();
+        if (timers.isEmpty()) {
             failWithMessage("Expected a timer with name <%s> and tags <%s> but the meter is not a timer", name, tags);
-        } else if (timer.count() != count) {
-            failWithMessage("Expected timer <%s> to have recorded <%s> events but it recorded <%s>", timer.getId(), count, timer.count());
+        } else if (timers.stream().noneMatch(timer -> timer.count() == count)) {
+            failWithMessage("Expected a timer with name <%s> and tags <%s> to have recorded <%s> events but found <%s>",
+                name, tags, count, timers.stream().map(timer -> timer.getId() + " = " + timer.count()).collect(Collectors.joining(", ")));
         }
         return this;
     }
 
     /**
      * Verifies that the registry has a counter with the given name and at least the given tags
-     * with the given count.
+     * with the given count. When several counters match the tags, for example counters that differ
+     * only by another tag, one of them must have that count.
      *
      * @param name  The counter name
      * @param tags  The tags
@@ -145,11 +148,12 @@ public final class MeterRegistryAssert extends AbstractAssert<MeterRegistryAsser
      */
     public MeterRegistryAssert hasCounterWithNameAndTags(String name, Tags tags, double count) {
         hasMeterWithNameAndTags(name, tags);
-        Counter counter = actual.find(name).tags(tags).counter();
-        if (counter == null) {
+        Collection<Counter> counters = actual.find(name).tags(tags).counters();
+        if (counters.isEmpty()) {
             failWithMessage("Expected a counter with name <%s> and tags <%s> but the meter is not a counter", name, tags);
-        } else if (Double.compare(counter.count(), count) != 0) {
-            failWithMessage("Expected counter <%s> to have count <%s> but it has <%s>", counter.getId(), count, counter.count());
+        } else if (counters.stream().noneMatch(counter -> Double.compare(counter.count(), count) == 0)) {
+            failWithMessage("Expected a counter with name <%s> and tags <%s> to have count <%s> but found <%s>",
+                name, tags, count, counters.stream().map(counter -> counter.getId() + " = " + counter.count()).collect(Collectors.joining(", ")));
         }
         return this;
     }
