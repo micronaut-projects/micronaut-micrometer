@@ -8,6 +8,7 @@ import io.micrometer.core.instrument.Timer
 import io.micrometer.core.instrument.config.MeterFilter
 import io.micrometer.core.instrument.distribution.DistributionStatisticConfig
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.env.PropertySource
 import io.micronaut.context.exceptions.BeanInstantiationException
 import io.micronaut.context.exceptions.ConfigurationException
 import spock.lang.Specification
@@ -260,6 +261,94 @@ class PropertiesMeterFilterSpec extends Specification {
         then:
         BeanInstantiationException e = thrown()
         e.cause instanceof ConfigurationException || e.message.contains('not-a-duration')
+
+        cleanup:
+        ctx?.close()
+    }
+
+    void "meters can be configured with environment variables"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.builder()
+                .propertySources(PropertySource.of(
+                        'env',
+                        [
+                                MICRONAUT_METRICS_ENABLE_JVM                                    : 'false',
+                                MICRONAUT_METRICS_ENABLE_CUSTOM_ONE                             : 'false',
+                                MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_HISTOGRAM_MY_TIMER   : 'true',
+                                MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_MY_TIMER             : '0.5,0.95',
+                                MICRONAUT_METRICS_DISTRIBUTION_SLO_MY_TIMER                     : '100ms,1s',
+                                MICRONAUT_METRICS_DISTRIBUTION_MINIMUM_EXPECTED_VALUE_MY_TIMER  : '5ms',
+                                MICRONAUT_METRICS_DISTRIBUTION_MAXIMUM_EXPECTED_VALUE_MY_TIMER  : '10s',
+                                MICRONAUT_METRICS_DISTRIBUTION_EXPIRY_MY_TIMER                  : '30s',
+                                MICRONAUT_METRICS_DISTRIBUTION_BUFFER_LENGTH_MY_TIMER           : '7'
+                        ] as Map<String, Object>,
+                        PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE,
+                        PropertySource.Origin.of('env')))
+                .properties(['micronaut.metrics.enable.jvm.memory': true, 'micronaut.metrics.enable.myApp': false])
+                .start()
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        PropertiesMeterFilter filter = ctx.getBean(PropertiesMeterFilter)
+
+        when:
+        registry.counter('custom.one').increment()
+        registry.counter('custom.two').increment()
+        registry.counter('myApp.requests').increment()
+        DistributionStatisticConfig config = filter.configure(id('my.timer', Meter.Type.TIMER), DistributionStatisticConfig.NONE)
+
+        then: 'environment variables are bound like dotted properties'
+        !registry.find('jvm.threads.live').gauges()
+        !registry.find('custom.one').counter()
+        registry.find('custom.two').counter()
+        config.percentileHistogram
+        config.percentiles == [0.5d, 0.95d] as double[]
+        config.serviceLevelObjectiveBoundaries == [TimeUnit.MILLISECONDS.toNanos(100), TimeUnit.SECONDS.toNanos(1)] as double[]
+        config.minimumExpectedValueAsDouble == TimeUnit.MILLISECONDS.toNanos(5) as double
+        config.maximumExpectedValueAsDouble == TimeUnit.SECONDS.toNanos(10) as double
+        config.expiry == Duration.ofSeconds(30)
+        config.bufferLength == 7
+
+        and: 'explicit meter names from other sources are preserved'
+        registry.find('jvm.memory.used').gauges()
+        !registry.find('myApp.requests').counter()
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "a day suffix is a duration and not a number with a type suffix"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run([
+                'micronaut.metrics.distribution.slo.day.suffix'                   : '1d',
+                'micronaut.metrics.distribution.slo.day.iso'                      : 'PT24H',
+                'micronaut.metrics.distribution.maximum-expected-value.day.suffix': '1d'
+        ])
+        PropertiesMeterFilter filter = ctx.getBean(PropertiesMeterFilter)
+
+        when:
+        DistributionStatisticConfig suffix = filter.configure(id('day.suffix', Meter.Type.TIMER), DistributionStatisticConfig.NONE)
+        DistributionStatisticConfig iso = filter.configure(id('day.iso', Meter.Type.TIMER), DistributionStatisticConfig.NONE)
+
+        then:
+        suffix.serviceLevelObjectiveBoundaries == [TimeUnit.DAYS.toNanos(1) as double] as double[]
+        suffix.serviceLevelObjectiveBoundaries == iso.serviceLevelObjectiveBoundaries
+        suffix.maximumExpectedValueAsDouble == TimeUnit.DAYS.toNanos(1) as double
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "a percentile outside of 0 to 1 fails when the filter is created"() {
+        when:
+        ApplicationContext ctx = ApplicationContext.run([
+                'micronaut.metrics.distribution.percentiles.my.timer': '0.5,95'
+        ])
+        ctx.getBean(PropertiesMeterFilter)
+
+        then:
+        BeanInstantiationException e = thrown()
+        e.cause instanceof ConfigurationException
+        e.cause.message.contains('micronaut.metrics.distribution.percentiles.my.timer')
+        e.cause.message.contains('95')
 
         cleanup:
         ctx?.close()
