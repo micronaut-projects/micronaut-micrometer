@@ -42,4 +42,9 @@ class MetricExpressionTarget {
     Integer countedExtraTags(int a, int b) {
         return Math.max(a, b);
     }
+
+    @Counted(value = "counted.expr.args", extraTags = {"arg", "#{#name}"})
+    String countedArgument(String name) {
+        return name;
+    }
 }
