@@ -357,7 +357,10 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
                 }
             } else {
                 if (meterTags == null && timedMethod.meterTags != null) {
-                    meterTags = meterTags(context, timedMethod.meterTags, result);
+                    // a failed or cancelled invocation, or a publisher that can emit several values, has no result
+                    final boolean resultAvailable = MethodMetricsSupport.NONE.equals(exception)
+                        && (timedMethod.resultType != InterceptedMethod.ResultType.PUBLISHER || timedMethod.singleResult);
+                    meterTags = meterTags(context, timedMethod.meterTags, result, resultAvailable);
                 }
                 recordTimer(context, timedMethod, timer, duration, exception, meterTags);
             }
@@ -392,9 +395,12 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
         }
     }
 
-    private static List<Tag> meterTags(MethodInvocationContext<Object, Object> context, MeterTagPlan plan, @Nullable Object result) {
+    private static List<Tag> meterTags(MethodInvocationContext<Object, Object> context,
+                                       MeterTagPlan plan,
+                                       @Nullable Object result,
+                                       boolean resultAvailable) {
         try {
-            return plan.tags(context, result);
+            return plan.tags(context, result, resultAvailable);
         } catch (Exception e) {
             LOGGER.error("Error resolving the @MeterTag values", e);
             return Collections.emptyList();

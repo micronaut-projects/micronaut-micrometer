@@ -4,7 +4,9 @@ import io.micrometer.common.annotation.ValueResolver;
 import io.micrometer.core.annotation.Counted;
 import io.micrometer.core.annotation.Timed;
 import io.micrometer.core.aop.MeterTag;
+import io.micronaut.core.annotation.Introspected;
 import jakarta.inject.Singleton;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.concurrent.CompletableFuture;
@@ -78,6 +80,50 @@ class MeterTagTarget implements MeterTagApi {
         return 1;
     }
 
+    @Timed("metertag.timed.collision")
+    @MeterTag("value")
+    String collision(@MeterTag("value") String value) {
+        return "returned-" + value;
+    }
+
+    @Timed("metertag.timed.unavailable")
+    @Counted("metertag.counted.unavailable")
+    @MeterTag(key = "size", expression = "#{ #name.length() }")
+    @MeterTag("result")
+    Integer failing(String name) {
+        throw new IllegalStateException("failed");
+    }
+
+    @Timed("metertag.timed.flux")
+    @Counted("metertag.counted.flux")
+    @MeterTag(key = "size", expression = "#{ #name.length() }")
+    @MeterTag("result")
+    Flux<String> flux(String name) {
+        return Flux.just(name, name);
+    }
+
+    @Timed("metertag.timed.throwing")
+    @Counted("metertag.counted.throwing")
+    Integer throwing(@MeterTag(key = "bad", resolver = ThrowingResolver.class) String bad,
+                     @MeterTag("good") String good) {
+        return 1;
+    }
+
+    @Timed(value = "metertag.long.task.throwing", longTask = true)
+    Integer longTaskThrowing(@MeterTag(key = "bad", resolver = ThrowingResolver.class) String bad,
+                             @MeterTag("good") String good,
+                             CountDownLatch started,
+                             CountDownLatch release) throws InterruptedException {
+        started.countDown();
+        release.await(10, TimeUnit.SECONDS);
+        return 1;
+    }
+
+    @Timed("metertag.timed.plain.resolver")
+    Integer plainResolver(@MeterTag(key = "length", resolver = PlainResolver.class) String value) {
+        return 1;
+    }
+
     @Singleton
     static class UpperCaseResolver implements ValueResolver {
         @Override
@@ -86,7 +132,26 @@ class MeterTagTarget implements MeterTagApi {
         }
     }
 
+    @Introspected
     public static class LengthResolver implements ValueResolver {
+        @Override
+        public String resolve(Object parameter) {
+            return String.valueOf(String.valueOf(parameter).length());
+        }
+    }
+
+    @Singleton
+    static class ThrowingResolver implements ValueResolver {
+        @Override
+        public String resolve(Object parameter) {
+            throw new IllegalStateException("cannot resolve " + parameter);
+        }
+    }
+
+    /**
+     * Neither a bean nor introspected: it is not instantiated by reflection.
+     */
+    public static class PlainResolver implements ValueResolver {
         @Override
         public String resolve(Object parameter) {
             return String.valueOf(String.valueOf(parameter).length());
