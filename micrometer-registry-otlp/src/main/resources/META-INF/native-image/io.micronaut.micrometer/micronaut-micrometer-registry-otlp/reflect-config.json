@@ -1,0 +1,15 @@
+[
+  {
+    "name": "com.google.protobuf.ExtensionRegistry",
+    "methods": [{ "name": "getEmptyRegistry", "parameterTypes": [] }],
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  },
+  {
+    "name": "com.google.protobuf.ExtensionRegistryLite",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true,
+    "allDeclaredConstructors": true,
+    "allPublicConstructors": true
+  }
+]
