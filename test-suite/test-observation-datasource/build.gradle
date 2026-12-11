@@ -5,10 +5,6 @@ plugins {
 version = "0.1"
 group = "example"
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     testImplementation(projects.micronautMicrometerObservationDatasource)
     testImplementation(mnSerde.micronaut.serde.jackson)
