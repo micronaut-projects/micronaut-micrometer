@@ -1,5 +1,9 @@
 pluginManagement {
     repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -67,4 +71,20 @@ micronautBuild {
     importMicronautCatalog("micronaut-data")
     importMicronautCatalog("micronaut-validation")
     importMicronautCatalog("micronaut-reactor")
+}
+
+dependencyResolutionManagement {
+    // The Micronaut build plugins add Maven Central to every project, and a project's own repositories would win
+    // over these, so the mirror would never be asked
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+    repositories {
+        // The shared settings plugin has already added Maven Central, which also resolves the imported version
+        // catalogs, so the mirror goes in front of it rather than after
+        def mirror = maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        remove(mirror)
+        addFirst(mirror)
+    }
 }
