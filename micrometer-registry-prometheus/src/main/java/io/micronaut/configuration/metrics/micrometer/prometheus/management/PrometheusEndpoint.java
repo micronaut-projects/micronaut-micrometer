@@ -81,11 +81,12 @@ public class PrometheusEndpoint {
      * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
      * bytes that the returned stream reads from, so a response holds at most that much of the scrape in memory.
      * The stream can be read by successive threads, including threads that terminate between reads. A failure of
-     * the scrape is reported by the stream once the buffered data has been read, with the failure as the cause. Closing
-     * the stream early stops the scrape: a queued scrape does not start, a scrape blocked on the full buffer fails,
-     * and the task of a running scrape is cancelled with interruption. Whether the thread of a running scrape is
-     * interrupted depends on the scrape executor, and a meter callback that is already running continues until it
-     * responds to the interruption or returns.</p>
+     * the scrape is reported by the stream once the buffered data has been read: an {@link IOException} of the
+     * scrape is thrown as is, and any other failure is thrown as an {@link IOException} with the failure as its
+     * cause. Closing the stream early stops the scrape: a queued scrape does not start, a scrape blocked on the full
+     * buffer fails, and the task of a running scrape is cancelled with interruption. Whether the thread of a running
+     * scrape is interrupted depends on the scrape executor, and a meter callback that is already running continues
+     * until it responds to the interruption or returns.</p>
      *
      * @return the data
      */
