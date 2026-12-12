@@ -118,6 +118,25 @@ class ObservedNoopRegistrySpec extends Specification {
         e.cause instanceof IllegalStateException
     }
 
+    void "cancelling the returned stage does not cancel the stage of the method"() {
+        given:
+        CompletableFuture<Integer> source = new CompletableFuture<>()
+
+        when:
+        CompletableFuture<Integer> returned = target.future(source)
+        returned.cancel(true)
+
+        then:
+        returned.isCancelled()
+        !source.isDone()
+
+        when:
+        source.complete(1)
+
+        then:
+        source.get() == 1
+    }
+
     void "a CompletionStage method that fails asynchronously returns its failed stage"() {
         when:
         target.futureAsyncError().get()

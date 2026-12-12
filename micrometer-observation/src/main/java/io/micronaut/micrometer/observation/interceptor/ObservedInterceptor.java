@@ -65,6 +65,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
 
     private static final String DEFAULT_NAME = "method.observed";
     private static final int MAX_CACHED_METHODS = 10_000;
+    private static final BiConsumer<Object, Throwable> NO_OP = (_, _) -> { };
     /**
      * Cached for the methods whose annotation contains expressions, which are evaluated for each invocation.
      */
@@ -102,8 +103,9 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
     }
 
     /**
-     * Proceeds without an observation, keeping how the observed paths report a failure: a
-     * {@link CompletionStage} method that throws returns a failed stage.
+     * Proceeds without an observation, keeping how the observed paths behave: a {@link CompletionStage} method that
+     * throws returns a failed stage, and the returned stage depends on the stage of the method, so that a caller that
+     * cancels it does not cancel the stage of the method, which other callers may share.
      *
      * @param context        The invocation
      * @param observedMethod The settings of the method
@@ -116,7 +118,7 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
             case COMPLETION_STAGE -> {
                 final InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
                 try {
-                    yield interceptedMethod.handleResult(interceptedMethod.interceptResultAsCompletionStage());
+                    yield interceptedMethod.handleResult(interceptedMethod.interceptResultAsCompletionStage().whenComplete(NO_OP));
                 } catch (Exception e) {
                     yield interceptedMethod.handleException(e);
                 }
