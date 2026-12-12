@@ -86,6 +86,10 @@ class StartupTimeMetricsSpec extends Specification {
         'service --port 80'                  | 'service'                         | null
         'service'                            | 'service'                         | null
         'build/libs/service.jar --port 80'   | 'build/libs/service.jar'          | null
+        'my app.jar --port 80'               | 'my app.jar'                      | null
+        'my app.jar'                         | 'my app.jar'                      | null
+        'my service --port 80'               | 'my service'                      | null
+        'services --port 80'                 | 'service'                         | 'services'
         'service.jar'                        | null                              | null
         'app/com.example.Application'        | 'app'                             | null
         ''                                   | 'build/classes'                   | null

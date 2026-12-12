@@ -165,8 +165,9 @@ public class StartupTimeMetrics implements MeterBinder, ApplicationEventListener
      *
      * <p>A JAR file need not end with {@code .jar}, so {@code java -jar service} cannot be told
      * apart from a class named {@code service} by its name. The launcher sets the class path to the
-     * JAR file for {@code java -jar}, so the command is only read as a class when it is not the
-     * class path.</p>
+     * JAR file for {@code java -jar}, so the command is only read as a class when it does not start
+     * with the whole class path at an argument boundary. The class path is matched before the
+     * command is split into arguments because the JAR path can contain spaces.</p>
      *
      * @param command   The value of the {@code sun.java.command} system property
      * @param classPath The value of the {@code java.class.path} system property
@@ -178,11 +179,26 @@ public class StartupTimeMetrics implements MeterBinder, ApplicationEventListener
         if (command == null || command.isBlank()) {
             return null;
         }
-        String candidate = command.trim().split("\\s+", 2)[0];
-        if (candidate.equals(classPath == null ? null : classPath.trim())) {
+        String trimmed = command.trim();
+        if (startsWithArchive(trimmed, classPath)) {
             return null;
         }
+        String candidate = trimmed.split("\\s+", 2)[0];
         return isClassName(candidate) ? candidate : null;
+    }
+
+    /**
+     * Whether the command starts with the whole class path followed by the end of the command or
+     * by whitespace, which is how the launcher reports {@code java -jar}, also when the JAR path
+     * contains spaces.
+     */
+    private static boolean startsWithArchive(String command, @Nullable String classPath) {
+        if (classPath == null || classPath.isBlank()) {
+            return false;
+        }
+        String archive = classPath.trim();
+        return command.startsWith(archive)
+            && (command.length() == archive.length() || Character.isWhitespace(command.charAt(archive.length())));
     }
 
     private static boolean isClassName(String candidate) {
