@@ -42,9 +42,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * apply to the meters of both the HTTP metrics filters of this module and the observation-based HTTP
  * instrumentation, but not to other meters whose names merely start with the same prefix. Both meters
  * share one set of {@code uri} values. Once the limit is reached, meters
- * with new {@code uri} values are denied and a warning is logged once. Meter filters are only
- * consulted when a meter is first registered, so the guard does not add work to requests whose
- * meters already exist.</p>
+ * with new {@code uri} values are denied and a warning is logged once. Meter filters are not
+ * consulted for meters that already exist, so the guard does not add work to their requests. A denied
+ * meter is not stored in the registry, so later requests with the same new {@code uri} value run the
+ * guard again.</p>
  *
  * @author Graeme Rocher
  * @since 6.2.0

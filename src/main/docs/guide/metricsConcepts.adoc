@@ -249,7 +249,7 @@ micronaut:
 |`micronaut.metrics.binders.web.client.max-uri-tags` |integer |not set (disabled) |The maximum number of distinct `uri` tag values of the `http.client.requests` meters. Zero or a negative value disables the limit.
 |=======
 
-The limits match meters by name, so they also apply to the meters of the <<observation, Micrometer Observation HTTP>> module, including the `http.server.requests.active` long task timers. They are implemented as meter filters, so they are only consulted when a meter is first registered.
+The limits match meters by name, so they also apply to the meters of the <<observation, Micrometer Observation HTTP>> module, including the `http.server.requests.active` long task timers. They are implemented as meter filters, so they are consulted when a meter is registered, but not when an existing meter is looked up again. A denied meter, however, has no registry entry: once the limit is reached, each later request whose `uri` value was denied, including repeated requests for the same URI, registers its meters again and runs the guard again, which takes a short lock on the set of known values.
 
 ===== System Metrics
 
