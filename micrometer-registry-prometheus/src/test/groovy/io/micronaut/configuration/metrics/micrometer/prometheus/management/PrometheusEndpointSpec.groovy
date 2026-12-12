@@ -19,19 +19,19 @@ import java.io.IOException
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.util.Locale
-import java.util.concurrent.Callable
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.RejectedExecutionException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Callable
 
 class PrometheusEndpointSpec extends Specification {
 
@@ -149,7 +149,7 @@ class PrometheusEndpointSpec extends Specification {
         def registry = Mock(PrometheusMeterRegistry)
         def written = new AtomicLong()
         def scrapeSize = 1024 * 1024
-        registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             byte[] bytes = new byte[1024]
             Arrays.fill(bytes, (byte) 'a')
             (scrapeSize / bytes.length).times {
@@ -198,7 +198,7 @@ class PrometheusEndpointSpec extends Specification {
         given:
         def registry = Mock(PrometheusMeterRegistry)
         def scrapeFailure = new CompletableFuture<Throwable>()
-        registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             try {
                 while (true) {
                     outputStream.write(new byte[1024])
@@ -230,7 +230,7 @@ class PrometheusEndpointSpec extends Specification {
         def registry = Mock(PrometheusMeterRegistry)
         def started = new CountDownLatch(1)
         def interrupted = new CountDownLatch(1)
-        registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             started.countDown()
             try {
                 Thread.sleep(30_000)
@@ -267,7 +267,7 @@ class PrometheusEndpointSpec extends Specification {
         assert busy.await(10, TimeUnit.SECONDS)
         def endpoint = new PrometheusEndpoint(registry, executor)
         def scraped = new AtomicBoolean()
-        registry.scrape(_ as OutputStream) >> { OutputStream outputStream -> scraped.set(true) }
+        registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames -> scraped.set(true) }
 
         when: 'the client goes away while the scrape waits in the queue'
         endpoint.scrapeStream().close()
@@ -277,6 +277,38 @@ class PrometheusEndpointSpec extends Specification {
 
         then:
         !scraped.get()
+
+        cleanup:
+        executor.shutdownNow()
+    }
+
+    void "test a queued scrape uses the metric names given to it, not the later content of the caller's set"() {
+        given: 'a scrape executor busy with another task'
+        def registry = Mock(PrometheusMeterRegistry)
+        def executor = Executors.newSingleThreadExecutor()
+        def release = new CountDownLatch(1)
+        def busy = new CountDownLatch(1)
+        executor.execute {
+            busy.countDown()
+            release.await(10, TimeUnit.SECONDS)
+        }
+        assert busy.await(10, TimeUnit.SECONDS)
+        def endpoint = new PrometheusEndpoint(registry, executor)
+        Set<String> names = new HashSet<>(['test_counter'])
+        Set<String> scrapedNames = null
+
+        when: 'the caller reuses its set while the scrape waits in the queue'
+        def body = endpoint.scrape((String) null, names).body()
+        names.clear()
+        names.add('other_counter')
+        release.countDown()
+        body.withCloseable { it.getText(StandardCharsets.UTF_8.name()) }
+
+        then:
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, _) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
+            scrapedNames = new HashSet<>(includedNames)
+        }
+        scrapedNames == ['test_counter'] as Set
 
         cleanup:
         executor.shutdownNow()
@@ -295,7 +327,7 @@ class PrometheusEndpointSpec extends Specification {
 
         then:
         result == 'jvm_memory_used 1.0\n'
-        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             outputStream.write('jvm_memory_used 1.0\n'.getBytes(StandardCharsets.UTF_8))
         }
         0 * registry.scrape()
@@ -327,7 +359,7 @@ class PrometheusEndpointSpec extends Specification {
         then:
         def exception = thrown(IOException)
         exception.is(failure)
-        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             throw failure
         }
         0 * registry.scrape()
@@ -358,7 +390,7 @@ class PrometheusEndpointSpec extends Specification {
         def exception = thrown(IOException)
         exception.cause.is(error)
         taskFailure.get(10, TimeUnit.SECONDS).is(error)
-        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             throw error
         }
 
@@ -382,7 +414,7 @@ class PrometheusEndpointSpec extends Specification {
 
         then:
         new String((byte[]) bytes, StandardCharsets.UTF_8) == 'abc'
-        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             outputStream.write('abc'.getBytes(StandardCharsets.UTF_8))
         }
         0 * registry.scrape()
@@ -401,7 +433,7 @@ class PrometheusEndpointSpec extends Specification {
         then:
         result == 'abc'
         scrapeThread == 'test-scrape-executor'
-        1 * registry.scrape(_ as OutputStream) >> { OutputStream outputStream ->
+        1 * registry.scrape(_ as OutputStream, PrometheusEndpoint.TEXT_FORMAT, null) >> { OutputStream outputStream, String contentType, Set<String> includedNames ->
             scrapeThread = Thread.currentThread().name
             outputStream.write('abc'.getBytes(StandardCharsets.UTF_8))
         }
