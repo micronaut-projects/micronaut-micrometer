@@ -16,30 +16,60 @@ prints them otherwise. Run from the root of the repository.
 import os
 import re
 import sys
+import time
 import tomllib
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ElementTree
 
 PROPERTY = "python-ci-graalvm-version"
 RELEASES = "https://repo.maven.apache.org/maven2/io/micronaut/micronaut-core-bom"
 SNAPSHOTS = "https://central.sonatype.com/repository/maven-snapshots/io/micronaut/micronaut-core-bom"
-VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)*")
+# ASCII digits only: \d also matches other Unicode digits, which no GraalVM version has
+VERSION = re.compile(r"\d+\.\d+(?:\.\d+)*", re.ASCII)
 
 
 class ResolutionError(Exception):
     pass
 
 
-def fetch(url):
+ATTEMPTS = 5
+# The longest wait for one retry: a longer Retry-After is cut to this, so a job does not stall on it
+MAX_DELAY = 60
+
+
+def retry_delay(error, attempt):
+    """Seconds to wait before retrying after the given failed attempt (counted from 0), or None to give up.
+
+    Many repositories run CI at once and Maven Central answers some of them 429 Too Many Requests, so a 429 or a
+    server error is retried after the Retry-After the server asks for, or else after a doubling delay. Any other
+    HTTP status will not change on a retry."""
+    if attempt + 1 >= ATTEMPTS:
+        return None
+    backoff = 2 ** (attempt + 1)
+    if isinstance(error, urllib.error.HTTPError):
+        if error.code != 429 and error.code < 500:
+            return None
+        # Retry-After may also be an HTTP date, which falls back to the doubling delay
+        retry_after = (error.headers or {}).get("Retry-After", "").strip()
+        if retry_after.isascii() and retry_after.isdigit():
+            return min(max(int(retry_after), 1), MAX_DELAY)
+    return min(backoff, MAX_DELAY)
+
+
+def fetch(url, sleep=time.sleep):
     request = urllib.request.Request(url, headers={"User-Agent": "micronaut-python-ci"})
-    last = None
-    for _ in range(3):
+    attempt = 0
+    while True:
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
                 return response.read().decode("utf-8")
         except OSError as e:
-            last = e
-    raise ResolutionError(f"Cannot download {url}: {last}. Set {PROPERTY} in gradle.properties.")
+            delay = retry_delay(e, attempt)
+            if delay is None:
+                raise ResolutionError(f"Cannot download {url}: {e}. Set {PROPERTY} in gradle.properties.") from e
+            sleep(delay)
+            attempt += 1
 
 
 def gradle_property(path, key):
@@ -52,10 +82,22 @@ def gradle_property(path, key):
             line = line.strip()
             if not line or line[0] in "#!":
                 continue
-            match = re.match(r"([^=:\s]+)\s*[=:\s]\s*(.*)$", line)
-            if match and match.group(1) == key:
-                value = match.group(2).strip()
+            name, separated = split_property(line)
+            if name == key:
+                value = separated
     return value or None
+
+
+def split_property(line):
+    """The key and value of a stripped, non-empty properties line: the key ends at the first '=', ':' or
+    whitespace, and the value follows the whitespace and the one '=' or ':' after it."""
+    end = 0
+    while end < len(line) and line[end] not in "=:" and not line[end].isspace():
+        end += 1
+    rest = line[end:].lstrip()
+    if rest[:1] in ("=", ":"):
+        rest = rest[1:]
+    return line[:end], rest.strip()
 
 
 def catalog_version(versions, key):
