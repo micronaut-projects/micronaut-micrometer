@@ -124,6 +124,18 @@ class MeterTagTarget implements MeterTagApi {
         return 1;
     }
 
+    @Timed("metertag.timed.failing.resolver")
+    @Counted("metertag.counted.failing.resolver")
+    Integer failingResolver(@MeterTag(key = "bad", resolver = FailingConstructorResolver.class) String bad,
+                            @MeterTag("good") String good) {
+        return 1;
+    }
+
+    @Timed("metertag.timed.bare")
+    Integer bare(@MeterTag String tenant, @MeterTag String region) {
+        return 1;
+    }
+
     @Singleton
     static class UpperCaseResolver implements ValueResolver {
         @Override
@@ -145,6 +157,18 @@ class MeterTagTarget implements MeterTagApi {
         @Override
         public String resolve(Object parameter) {
             throw new IllegalStateException("cannot resolve " + parameter);
+        }
+    }
+
+    @Introspected
+    public static class FailingConstructorResolver implements ValueResolver {
+        public FailingConstructorResolver() {
+            throw new IllegalStateException("cannot create the resolver");
+        }
+
+        @Override
+        public String resolve(Object parameter) {
+            return String.valueOf(parameter);
         }
     }
 

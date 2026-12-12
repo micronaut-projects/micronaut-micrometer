@@ -23,7 +23,7 @@ Micrometer's `@MeterTag` annotation (`io.micrometer.core.aop.MeterTag`, repeatab
 
 The value is computed in this order of precedence:
 
-. `resolver`: a `io.micrometer.common.annotation.ValueResolver`. The bean of that type is used. A class that is not a bean must be annotated with `@Introspected` and have a public no-argument constructor: it is instantiated from its generated introspection. Resolvers are never instantiated by reflection, so they work the same in a native image. Any other resolver gives an empty value, and an error is logged.
+. `resolver`: a `io.micrometer.common.annotation.ValueResolver`. The bean of that type is used. A class that is not a bean must be annotated with `@Introspected` and have a public no-argument constructor: it is instantiated from its generated introspection. Resolvers are never instantiated by reflection, so they work the same in a native image. Any other resolver, or a resolver whose creation fails, gives an empty value, and an error is logged.
 . `expression`: a Micronaut evaluated expression (`#{...}`). It is compiled with your application and evaluated for each invocation, without reflection. On the method, the arguments are available by name. On a parameter, Micronaut only gives the expression `this`, the environment and the beans, not the arguments. Use a method-level tag to compute a value from an argument.
 . `expression` without `#{...}`: it is passed, with the argument or result, to the `io.micrometer.common.annotation.ValueExpressionResolver` bean. Micronaut does not provide one. Without such a bean the value is empty, and an error is logged.
 . Otherwise `toString()` of the argument or result. `null` becomes an empty string.
@@ -42,6 +42,8 @@ snippet::io.micronaut.docs.metrics.annotation.RegionResolver[tags="imports,class
 If a resolver or an expression throws, the value of its tag is empty and an error is logged. The other tags are kept and the invocation is still measured.
 
 Each distinct combination of tag values creates a separate meter, which the registry and your monitoring system keep in memory. Use tag values from a small, bounded set, such as a region or the status of an order, and never unbounded values such as an order or user ID. Use a resolver or an expression to map an argument or a result to such a set.
+
+The key of the tag is the `value` or `key` of the annotation. A `@MeterTag` on a parameter without a key uses the name of the parameter as key.
 
 When several `@MeterTag` annotations use the same key, the first one wins, and a tag on a parameter wins over a tag on the method. The `exception` tag, and the `result` tag of `@Counted`, take precedence over a `@MeterTag` with the same key. Methods without `@MeterTag` do no extra work per invocation.
 

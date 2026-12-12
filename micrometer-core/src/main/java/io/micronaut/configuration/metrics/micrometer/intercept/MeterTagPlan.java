@@ -56,8 +56,11 @@ import java.util.Set;
  * reflection, so they resolve in the same way in a native image.</p>
  *
  * <p>The tags of the result have an empty value when the result is not available: when the invocation fails, and
- * for publishers that can emit several values. A tag whose value cannot be computed, because its resolver or
- * expression throws, has an empty value and does not affect the other tags.</p>
+ * for publishers that can emit several values. A tag whose value cannot be computed, because its resolver cannot be
+ * created or its resolver or expression throws, has an empty value and does not affect the other tags.</p>
+ *
+ * <p>The key of a tag is {@link MeterTag#value()} or {@link MeterTag#key()}. Without a key, a tag on a parameter uses
+ * the name of the parameter.</p>
  */
 final class MeterTagPlan {
 
@@ -87,11 +90,11 @@ final class MeterTagPlan {
         Set<String> parameterKeys = new HashSet<>();
         Argument<?>[] arguments = context.getArguments();
         for (int i = 0; i < arguments.length; i++) {
-            addSources(parameterTags, parameterKeys, arguments[i].getAnnotationMetadata(), i, beanContext);
+            addSources(parameterTags, parameterKeys, arguments[i].getAnnotationMetadata(), i, arguments[i].getName(), beanContext);
         }
         List<TagSource> resultTags = new ArrayList<>();
         // the keys are shared, so that a parameter tag wins over a result tag with the same key
-        addSources(resultTags, parameterKeys, context.getExecutableMethod().getAnnotationMetadata(), RESULT, beanContext);
+        addSources(resultTags, parameterKeys, context.getExecutableMethod().getAnnotationMetadata(), RESULT, "", beanContext);
         if (parameterTags.isEmpty() && resultTags.isEmpty()) {
             return null;
         }
@@ -102,12 +105,13 @@ final class MeterTagPlan {
                                    Set<String> keys,
                                    AnnotationMetadata metadata,
                                    int argumentIndex,
+                                   String defaultKey,
                                    @Nullable BeanContext beanContext) {
         if (!metadata.hasAnnotation(MeterTag.class) && !metadata.hasAnnotation(MeterTags.class)) {
             return;
         }
         for (AnnotationValue<MeterTag> meterTag : metadata.getAnnotationValuesByType(MeterTag.class)) {
-            TagSource source = TagSource.of(meterTag, argumentIndex, beanContext);
+            TagSource source = TagSource.of(meterTag, argumentIndex, defaultKey, beanContext);
             // the first tag with a key wins, as in Micrometer's MeterTagAnnotationHandler
             if (keys.add(source.key)) {
                 sources.add(source);
@@ -202,10 +206,14 @@ final class MeterTagPlan {
             this.unresolvable = unresolvable;
         }
 
-        static TagSource of(AnnotationValue<MeterTag> meterTag, int argumentIndex, @Nullable BeanContext beanContext) {
+        static TagSource of(AnnotationValue<MeterTag> meterTag,
+                            int argumentIndex,
+                            String defaultKey,
+                            @Nullable BeanContext beanContext) {
+            // without a key, a parameter tag uses the name of the parameter
             String key = meterTag.stringValue().filter(StringUtils::isNotEmpty)
-                .or(() -> meterTag.stringValue(MEMBER_KEY))
-                .orElse("");
+                .or(() -> meterTag.stringValue(MEMBER_KEY).filter(StringUtils::isNotEmpty))
+                .orElse(defaultKey);
             Class<?> resolverType = meterTag.classValue(MEMBER_RESOLVER).orElse(NoOpValueResolver.class);
             if (resolverType != NoOpValueResolver.class) {
                 ValueResolver resolver = resolver(resolverType, beanContext);
@@ -233,13 +241,20 @@ final class MeterTagPlan {
         }
 
         private static @Nullable ValueResolver resolver(Class<?> resolverType, @Nullable BeanContext beanContext) {
-            Object resolver = beanContext != null ? beanContext.findBean(resolverType).orElse(null) : null;
-            if (resolver == null) {
-                // never by reflection, which a native image does not support without metadata
-                resolver = BeanIntrospector.SHARED.findIntrospection(resolverType)
-                    .filter(introspection -> introspection.getConstructorArguments().length == 0)
-                    .map(BeanIntrospection::instantiate)
-                    .orElse(null);
+            Object resolver;
+            try {
+                resolver = beanContext != null ? beanContext.findBean(resolverType).orElse(null) : null;
+                if (resolver == null) {
+                    // never by reflection, which a native image does not support without metadata
+                    resolver = BeanIntrospector.SHARED.findIntrospection(resolverType)
+                        .filter(introspection -> introspection.getConstructorArguments().length == 0)
+                        .map(BeanIntrospection::instantiate)
+                        .orElse(null);
+                }
+            } catch (RuntimeException e) {
+                // the other tags and the measurement are kept, and the plan is cached so that it is not retried
+                LOG.error("Error creating the @MeterTag resolver {}, the tag value is empty", resolverType.getName(), e);
+                return null;
             }
             if (resolver instanceof ValueResolver valueResolver) {
                 return valueResolver;

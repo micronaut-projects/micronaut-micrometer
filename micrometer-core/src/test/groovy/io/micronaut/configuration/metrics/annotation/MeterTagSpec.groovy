@@ -179,6 +179,24 @@ class MeterTagSpec extends Specification {
         result.get(5, TimeUnit.SECONDS)
     }
 
+    void "a resolver whose constructor throws leaves its tag empty and keeps the other tags and the measurement"() {
+        when:
+        target.failingResolver("a", "b")
+        target.failingResolver("a", "b")
+
+        then:
+        registry.get("metertag.timed.failing.resolver").tags("bad", "", "good", "b").timer().count() == 2
+        registry.get("metertag.counted.failing.resolver").tags("bad", "", "good", "b").counter().count() == 2
+    }
+
+    void "a parameter tag without a key uses the name of the parameter"() {
+        when:
+        target.bare("acme", "eu")
+
+        then:
+        registry.get("metertag.timed.bare").tags("tenant", "acme", "region", "eu").timer().count() == 1
+    }
+
     void "a resolver that is neither a bean nor introspected is not instantiated by reflection"() {
         when:
         target.plainResolver("abc")
