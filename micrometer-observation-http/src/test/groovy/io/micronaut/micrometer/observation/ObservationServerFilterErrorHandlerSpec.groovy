@@ -17,6 +17,8 @@ import spock.lang.AutoCleanup
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
+import java.util.concurrent.atomic.AtomicInteger
+
 class ObservationServerFilterErrorHandlerSpec extends Specification {
 
     static final String SPEC_NAME = 'ObservationServerFilterErrorHandlerSpec'
@@ -33,6 +35,7 @@ class ObservationServerFilterErrorHandlerSpec extends Specification {
     void 'a failing error handler does not keep the observation of a failed request running'() {
         given:
         MeterRegistry meterRegistry = embeddedServer.applicationContext.getBean(MeterRegistry)
+        FailingErrorHandler errorHandler = embeddedServer.applicationContext.getBean(FailingErrorHandler)
 
         when:
         httpClient.toBlocking().exchange(HttpRequest.GET('/error-handler/fail'))
@@ -40,6 +43,11 @@ class ObservationServerFilterErrorHandlerSpec extends Specification {
         then:
         HttpClientResponseException e = thrown()
         e.status == HttpStatus.INTERNAL_SERVER_ERROR
+
+        and: 'the failing handler ran for the error of the server observation'
+        new PollingConditions(timeout: 5).eventually {
+            assert errorHandler.serverErrors.get() == 1
+        }
 
         and: 'the observation is stopped, so its request is not active any more'
         new PollingConditions(timeout: 5).eventually {
@@ -67,8 +75,13 @@ class ObservationServerFilterErrorHandlerSpec extends Specification {
     @Singleton
     @Requires(property = 'spec.name', value = SPEC_NAME)
     static class FailingErrorHandler implements ObservationHandler<Observation.Context> {
+        final AtomicInteger serverErrors = new AtomicInteger()
+
         @Override
         void onError(Observation.Context context) {
+            if (context.name == 'http.server.requests') {
+                serverErrors.incrementAndGet()
+            }
             throw new IllegalStateException('error handler failure')
         }
 
