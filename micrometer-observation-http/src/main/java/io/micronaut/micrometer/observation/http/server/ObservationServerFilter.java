@@ -32,6 +32,7 @@ import io.micronaut.http.filter.ServerFilterPhase;
 import io.micronaut.micrometer.observation.ObservationPropagationContext;
 import io.micronaut.micrometer.observation.http.AbstractObservationFilter;
 import io.micronaut.micrometer.observation.http.ObservationHttpExclusionsConfiguration;
+import io.micronaut.micrometer.observation.http.ObservationHttpServerRequestsConfiguration;
 import io.micronaut.micrometer.observation.http.server.instrumentation.DefaultServerRequestObservationConvention;
 import io.micronaut.micrometer.observation.http.server.instrumentation.ServerHttpObservationDocumentation;
 import io.micronaut.micrometer.observation.http.server.instrumentation.ServerRequestObservationContext;
@@ -69,6 +70,14 @@ import static io.micronaut.micrometer.observation.http.AbstractObservationFilter
 @ServerFilter(SERVER_PATH)
 @Requires(property = "micrometer.observation.http.server.enabled", notEquals = FALSE, defaultValue = TRUE)
 public final class ObservationServerFilter extends AbstractObservationFilter implements Ordered {
+    /**
+     * The name of the HTTP server observations, {@code http.server.requests} by default. It
+     * applies to the default convention, not to a {@link ServerRequestObservationConvention} bean.
+     *
+     * @see ObservationHttpServerRequestsConfiguration
+     */
+    public static final String NAME_PROPERTY = ObservationHttpServerRequestsConfiguration.PREFIX + ".name";
+
     private static final ServerRequestObservationConvention DEFAULT_OBSERVATION_CONVENTION = new DefaultServerRequestObservationConvention();
     private static final Logger LOG = LoggerFactory.getLogger(ObservationServerFilter.class);
     private static final String SERVER_OBSERVATION_ATTRIBUTE = ObservationServerFilter.class.getName() + ".SERVER_OBSERVATION";
@@ -77,14 +86,26 @@ public final class ObservationServerFilter extends AbstractObservationFilter imp
 
     private final ServerRequestObservationConvention observationConvention;
 
+    private final ServerRequestObservationConvention defaultObservationConvention;
+
+    /**
+     * @param observationRegistry   The observation registry
+     * @param observationConvention The convention bean, which replaces the default convention
+     * @param exclusionsConfig      The paths to exclude
+     * @param requestsConfig        The configuration of the observations of the default convention, such as their name
+     */
     public ObservationServerFilter(
         ObservationRegistry observationRegistry,
         @Nullable ServerRequestObservationConvention observationConvention,
-        @Nullable ObservationHttpExclusionsConfiguration exclusionsConfig
+        @Nullable ObservationHttpExclusionsConfiguration exclusionsConfig,
+        @Nullable ObservationHttpServerRequestsConfiguration requestsConfig
     ) {
         super(exclusionsConfig == null ? null : exclusionsConfig.exclusionTest());
         this.observationRegistry = observationRegistry;
         this.observationConvention = observationConvention;
+        this.defaultObservationConvention = requestsConfig == null || ObservationHttpServerRequestsConfiguration.DEFAULT_NAME.equals(requestsConfig.name())
+            ? DEFAULT_OBSERVATION_CONVENTION
+            : new DefaultServerRequestObservationConvention(requestsConfig.name());
     }
 
     @Override
@@ -102,7 +123,7 @@ public final class ObservationServerFilter extends AbstractObservationFilter imp
         }
         ServerRequestObservationContext context = new ServerRequestObservationContext(request);
         Observation observation = ServerHttpObservationDocumentation.HTTP_SERVER_REQUESTS.observation(this.observationConvention,
-            DEFAULT_OBSERVATION_CONVENTION, () -> context, this.observationRegistry).start();
+            defaultObservationConvention, () -> context, this.observationRegistry).start();
         if (observation.isNoop()) {
             // e.g. disabled by an ObservationPredicate: there is nothing to stop
             return;

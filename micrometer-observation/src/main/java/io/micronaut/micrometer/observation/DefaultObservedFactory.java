@@ -21,6 +21,7 @@ import io.micrometer.core.instrument.observation.DefaultMeterObservationHandler;
 import io.micrometer.core.instrument.observation.MeterObservationHandler;
 import io.micrometer.observation.ObservationFilter;
 import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationPredicate;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.handler.TracingAwareMeterObservationHandler;
@@ -46,7 +47,11 @@ import java.util.stream.Collectors;
  * <ul>
  *     <li>{@link ObservationRegistry} - Instrumented ObservationRegistry</li>
  *     <li>{@link ObservationHandler} - Observation Handlers for exporting metrics, traces</li>
- *     <li>{@link ObservationFilter} - ObservationFilter that adds common low cardinality key values to all observations</li>
+ *     <li>{@link ObservationFilter} - ObservationFilter that adds common low cardinality key values to all observations.
+ *     It is always a bean, but it is only added to the registry when {@code micrometer.observations.common-key-value}
+ *     is configured</li>
+ *     <li>{@link ObservationPredicate} - ObservationPredicate that enables or disables observations by name prefix,
+ *     when {@code micrometer.observations.enable} is configured</li>
  * </ul>
  */
 @Factory
@@ -69,6 +74,12 @@ public final class DefaultObservedFactory {
      * {@link #propagatingSenderTracingObservationHandler(Tracer, Propagator)}.
      */
     public static final int SENDER_TRACING_OBSERVATION_HANDLER_ORDER = 2000;
+
+    /**
+     * Whether the observations recorded as meters also start a {@code <name>.active} long task
+     * timer, {@code true} by default.
+     */
+    public static final String LONG_TASK_TIMER_ENABLED = ObservationLongTaskTimerProperties.PREFIX + ".enabled";
 
     @Singleton
     ObservationRegistry observationRegistry(ObservationRegistryConfigurer observationRegistryConfigurer) {
@@ -107,23 +118,43 @@ public final class DefaultObservedFactory {
     @Requires(classes = MeterRegistry.class)
     @Requires(beans = MeterRegistry.class)
     @Requires(missingBeans = Tracer.class)
-    public ObservationHandler<?> defaultMeterObservationHandler(MeterRegistry meterRegistry) {
-        return new DefaultMeterObservationHandler(meterRegistry);
+    ObservationHandler<?> defaultMeterObservationHandler(MeterRegistry meterRegistry,
+                                                         ObservationLongTaskTimerProperties longTaskTimer) {
+        return meterObservationHandler(meterRegistry, longTaskTimer.enabled());
     }
 
     @Singleton
     @SuppressWarnings("java:S1452")
     @Requires(classes = {MeterRegistry.class, Tracer.class})
     @Requires(beans = {MeterRegistry.class, Tracer.class})
-    public ObservationHandler<?> tracingAwareMeterObservationHandler(MeterRegistry meterRegistry, Tracer tracer) {
-        DefaultMeterObservationHandler delegate = new DefaultMeterObservationHandler(meterRegistry);
-        return new TracingAwareMeterObservationHandler<>(delegate, tracer);
+    ObservationHandler<?> tracingAwareMeterObservationHandler(MeterRegistry meterRegistry,
+                                                              Tracer tracer,
+                                                              ObservationLongTaskTimerProperties longTaskTimer) {
+        return new TracingAwareMeterObservationHandler<>(meterObservationHandler(meterRegistry, longTaskTimer.enabled()), tracer);
     }
 
+    /**
+     * @param meterRegistry The meter registry
+     * @param longTaskTimer Whether the observations start a {@code <name>.active} long task timer
+     * @return The handler that records the observations as meters
+     */
+    private static DefaultMeterObservationHandler meterObservationHandler(MeterRegistry meterRegistry, boolean longTaskTimer) {
+        return longTaskTimer
+            ? new DefaultMeterObservationHandler(meterRegistry)
+            : new DefaultMeterObservationHandler(meterRegistry, DefaultMeterObservationHandler.IgnoredMeters.LONG_TASK_TIMER);
+    }
+
+    /**
+     * The filter adding {@code micrometer.observations.common-key-value} to all observations. Without
+     * key values, it does nothing and is not added to the {@link ObservationRegistry}.
+     *
+     * @param properties The observation properties
+     * @return The filter adding the common key values
+     */
     @Singleton
     public static ObservationFilter commonKeyValuesFilter(ObservationProperties properties) {
         if (properties.commonKeyValue() == null || properties.commonKeyValue().isEmpty()) {
-            return context -> context;
+            return ObservationRegistryConfigurer.NO_COMMON_KEY_VALUES;
         }
         KeyValues keyValues = KeyValues.of(properties.commonKeyValue().entrySet(), Map.Entry::getKey, Map.Entry::getValue);
         return context -> context.addLowCardinalityKeyValues(keyValues);
@@ -146,4 +177,17 @@ public final class DefaultObservedFactory {
         return new ObservationHandlerGroupingClass(TracingObservationHandler.class);
     }
 
+    /**
+     * The predicate of {@code micrometer.observations.enable}, which only exists when it is
+     * configured.
+     *
+     * @param properties The observation properties
+     * @return The predicate enabling and disabling observations by name prefix
+     */
+    @Singleton
+    @Requires(property = ObservationProperties.PREFIX + ".enable")
+    ObservationPredicate propertiesObservationPredicate(ObservationProperties properties) {
+        Map<String, Boolean> enable = properties.enable();
+        return new PropertiesObservationPredicate(enable == null ? Map.of() : enable);
+    }
 }

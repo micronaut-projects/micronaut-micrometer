@@ -18,13 +18,17 @@ package io.micronaut.configuration.metrics.binder.web;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.core.instrument.config.MeterFilterReply;
+import io.micrometer.core.instrument.distribution.DistributionStatisticConfig;
 import io.micronaut.configuration.metrics.annotation.RequiresMetrics;
 import io.micronaut.configuration.metrics.binder.web.config.HttpClientMeterConfig;
 import io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfig;
 import io.micronaut.context.annotation.Factory;
+import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.core.util.StringUtils;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,7 +45,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The filters match the requests meter and its {@code .active} long task timer by exact name, so they
  * apply to the meters of both the HTTP metrics filters of this module and the observation-based HTTP
  * instrumentation, but not to other meters whose names merely start with the same prefix. Both meters
- * share one set of {@code uri} values. Once the limit is reached, meters
+ * share one set of {@code uri} values. When the HTTP observations are renamed with
+ * {@code micrometer.observations.http.server.requests.name} or
+ * {@code micrometer.observations.http.client.requests.name}, the limit also applies to the meters of the
+ * configured name, and their {@code .active} meters, with its own count of {@code uri} values.
+ * Once the limit is reached, meters
  * with new {@code uri} values are denied and a warning is logged once. Meter filters are only
  * consulted when a meter is first registered, so the guard does not add work to requests whose
  * meters already exist.</p>
@@ -63,6 +71,16 @@ public class HttpUriTagsMeterFilterFactory {
      */
     public static final String CLIENT_MAX_URI_TAGS = HttpClientMeterConfig.PATH + ".max-uri-tags";
 
+    /**
+     * The name of the HTTP server observations of the observation-based HTTP instrumentation.
+     */
+    static final String SERVER_OBSERVATION_NAME = "micrometer.observations.http.server.requests.name";
+
+    /**
+     * The name of the HTTP client observations of the observation-based HTTP instrumentation.
+     */
+    static final String CLIENT_OBSERVATION_NAME = "micrometer.observations.http.client.requests.name";
+
     private static final String URI_TAG = "uri";
     private static final String ACTIVE_SUFFIX = ".active";
     private static final String POSITIVE_NUMBER = "\\s*\\+?0*[1-9][0-9]*\\s*";
@@ -71,27 +89,65 @@ public class HttpUriTagsMeterFilterFactory {
     /**
      * Caps the {@code uri} tag values of the {@code http.server.requests} meters.
      *
-     * @param config The HTTP server meter configuration that holds the maximum number of distinct values
+     * @param config          The HTTP server meter configuration that holds the maximum number of distinct values
+     * @param observationName The configured name of the HTTP server observations, if any
      * @return The meter filter
      */
     @Singleton
     @Named("httpServerUriTags")
     @Requires(property = SERVER_MAX_URI_TAGS, pattern = POSITIVE_NUMBER)
-    MeterFilter httpServerUriTagsMeterFilter(HttpServerMeterConfig config) {
-        return new MaximumUriTagsMeterFilter(HttpServerMeterConfig.REQUESTS_METRIC, SERVER_MAX_URI_TAGS, config.getMaxUriTags());
+    MeterFilter httpServerUriTagsMeterFilter(HttpServerMeterConfig config,
+                                             @Property(name = SERVER_OBSERVATION_NAME) @Nullable String observationName) {
+        return maximumUriTags(HttpServerMeterConfig.REQUESTS_METRIC, observationName, SERVER_MAX_URI_TAGS, config.getMaxUriTags());
     }
 
     /**
      * Caps the {@code uri} tag values of the {@code http.client.requests} meters.
      *
-     * @param config The HTTP client meter configuration that holds the maximum number of distinct values
+     * @param config          The HTTP client meter configuration that holds the maximum number of distinct values
+     * @param observationName The configured name of the HTTP client observations, if any
      * @return The meter filter
      */
     @Singleton
     @Named("httpClientUriTags")
     @Requires(property = CLIENT_MAX_URI_TAGS, pattern = POSITIVE_NUMBER)
-    MeterFilter httpClientUriTagsMeterFilter(HttpClientMeterConfig config) {
-        return new MaximumUriTagsMeterFilter(HttpClientMeterConfig.REQUESTS_METRIC, CLIENT_MAX_URI_TAGS, config.getMaxUriTags());
+    MeterFilter httpClientUriTagsMeterFilter(HttpClientMeterConfig config,
+                                             @Property(name = CLIENT_OBSERVATION_NAME) @Nullable String observationName) {
+        return maximumUriTags(HttpClientMeterConfig.REQUESTS_METRIC, observationName, CLIENT_MAX_URI_TAGS, config.getMaxUriTags());
+    }
+
+    private static MeterFilter maximumUriTags(String meterName, @Nullable String observationName, String property, int maxUriTags) {
+        MeterFilter filter = new MaximumUriTagsMeterFilter(meterName, property, maxUriTags);
+        if (StringUtils.isEmpty(observationName) || observationName.equals(meterName)) {
+            return filter;
+        }
+        return new CompositeMeterFilter(filter, new MaximumUriTagsMeterFilter(observationName, property, maxUriTags));
+    }
+
+    /**
+     * Applies the filters in order: the first reply other than {@link MeterFilterReply#NEUTRAL} wins.
+     *
+     * @param first  The first filter
+     * @param second The second filter
+     */
+    private record CompositeMeterFilter(MeterFilter first, MeterFilter second) implements MeterFilter {
+
+        @Override
+        public MeterFilterReply accept(Meter.Id id) {
+            MeterFilterReply reply = first.accept(id);
+            return reply == MeterFilterReply.NEUTRAL ? second.accept(id) : reply;
+        }
+
+        @Override
+        public Meter.Id map(Meter.Id id) {
+            return second.map(first.map(id));
+        }
+
+        @Override
+        public @Nullable DistributionStatisticConfig configure(Meter.Id id, DistributionStatisticConfig config) {
+            DistributionStatisticConfig configured = first.configure(id, config);
+            return configured == null ? null : second.configure(id, configured);
+        }
     }
 
     /**
