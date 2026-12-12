@@ -97,6 +97,14 @@ class CompositeMeterRegistryConfigurationSpec extends Specification {
         gcMetrics.listeners.every { NotificationListener listener ->
             emitters.every { NotificationEmitter emitter -> !isRegistered(emitter, listener) }
         }
+
+        cleanup: 'a failed assertion leaves neither the context nor its JVM-wide GC listeners behind for later tests'
+        if (gcContext?.running) {
+            gcContext.close()
+        }
+        gcMetrics?.listeners?.each { NotificationListener listener ->
+            emitters?.each { NotificationEmitter emitter -> isRegistered(emitter, listener) }
+        }
     }
 
     /**
