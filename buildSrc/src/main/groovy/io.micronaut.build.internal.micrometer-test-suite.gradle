@@ -12,6 +12,7 @@ group "io.micronaut.micrometer.example"
 
 dependencies {
     testImplementation projects.micronautMicrometerCore
+    testImplementation projects.micronautMicrometerRegistryNewRelicTelemetry
     testImplementation mn.micronaut.inject
     testImplementation mn.micronaut.context
     testImplementation mn.micronaut.http.client
