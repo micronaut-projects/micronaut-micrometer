@@ -161,11 +161,13 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="logbackMetrics()">
 <h3>logbackMetrics</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Bean
+<div class="member-signature"><span class="annotations">@Bean(preDestroy="close")
 @Singleton
 @Primary
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">io.micrometer.core.instrument.binder.logging.LogbackMetrics</span>&nbsp;<span class="element-name">logbackMetrics</span>()</div>
-<div class="block">Logback metrics bean.</div>
+<div class="block">Logback metrics bean. It is closed with the context, which removes the turbo filters it adds to the Logback
+context: they would otherwise keep the meter registry it was bound to, and record into it, after the context
+is closed.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>logbackMetrics bean</dd>

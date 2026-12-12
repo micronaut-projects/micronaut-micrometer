@@ -47,4 +47,5 @@ io.micronaut.micrometer.observation.http.client
 io.micronaut.micrometer.observation.http.client.instrumentation
 io.micronaut.micrometer.observation.http.server
 io.micronaut.micrometer.observation.http.server.instrumentation
+io.micronaut.micrometer.observation.kafka
 io.micronaut.micrometer.observation.utils

@@ -64,8 +64,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#request(io.micronaut.http.MutableHttpRequest,io.micronaut.core.propagation.MutablePropagatedContext)" tabindex="0">request(MutableHttpRequest, MutablePropagatedContext)</a></li>
-<li><a href="#response(io.micronaut.http.MutableHttpRequest,io.micronaut.http.HttpResponse)" tabindex="0">response(MutableHttpRequest, HttpResponse)</a></li>
+<li><a href="#request(io.micronaut.http.MutableHttpRequest,io.micronaut.http.filter.FilterContinuation)" tabindex="0">request(MutableHttpRequest, FilterContinuation)</a></li>
 </ol>
 </li>
 </ol>
@@ -90,7 +89,13 @@ loadScripts(document, 'script');</script>
           defaultValue="true")
 </span><span class="modifiers">public final class </span><span class="element-name type-name-label">ObservationClientFilter</span>
 <span class="extends-implements">extends <a href="../AbstractObservationFilter.html" title="class in io.micronaut.micrometer.observation.http">AbstractObservationFilter</a></span></div>
-<div class="block">An HTTP client instrumentation filter that uses Micrometer Observation API.</div>
+<div class="block">An HTTP client instrumentation filter that uses Micrometer Observation API.
+
+<p>An around filter: it starts the observation (which propagates it in the request headers),
+makes it the current observation of the downstream filters and the request, and stops it exactly
+once, when the response or the failure is received or when the request is cancelled. A failure
+is the error of the observation, with the response of an <code>HttpResponseProvider</code> failure
+(e.g. an error status), or without a response (e.g. the connection failed).</p></div>
 </div>
 </section>
 <section class="summary">
@@ -130,20 +135,18 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#request(io.micronaut.http.MutableHttpRequest,io.micronaut.core.propagation.MutablePropagatedContext)" class="member-name-link">request</a><wbr>(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
- io.micronaut.core.propagation.MutablePropagatedContext&nbsp;mutablePropagatedContext)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#response(io.micronaut.http.MutableHttpRequest,io.micronaut.http.HttpResponse)" class="member-name-link">response</a><wbr>(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
- io.micronaut.http.HttpResponse&lt;?&gt;&nbsp;response)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletionStage.html" title="class or interface in java.util.concurrent" class="external-link">CompletionStage</a><wbr>&lt;io.micronaut.http.HttpResponse&lt;?&gt;&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#request(io.micronaut.http.MutableHttpRequest,io.micronaut.http.filter.FilterContinuation)" class="member-name-link">request</a><wbr>(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
+ io.micronaut.http.filter.FilterContinuation&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletionStage.html" title="class or interface in java.util.concurrent" class="external-link">CompletionStage</a>&lt;io.micronaut.http.HttpResponse&lt;?&gt;&gt;&gt;&nbsp;continuation)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Observes the request.</div>
+</div>
 </div>
 </div>
 </div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-io.micronaut.micrometer.observation.http.AbstractObservationFilter">Methods inherited from class&nbsp;<a href="../AbstractObservationFilter.html#method-summary" title="class in io.micronaut.micrometer.observation.http">AbstractObservationFilter</a></h3>
-<code><a href="../AbstractObservationFilter.html#shouldExclude(java.lang.String)" title="shouldExclude(String)">shouldExclude</a></code></div>
+<code><a href="../AbstractObservationFilter.html#lifecycle(io.micronaut.http.HttpRequest)" title="lifecycle(HttpRequest)">lifecycle</a>, <a href="../AbstractObservationFilter.html#shouldExclude(java.lang.String)" title="shouldExclude(String)">shouldExclude</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -177,22 +180,20 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="request(io.micronaut.http.MutableHttpRequest,io.micronaut.core.propagation.MutablePropagatedContext)">
+<section class="detail" id="request(io.micronaut.http.MutableHttpRequest,io.micronaut.http.filter.FilterContinuation)">
 <h3>request</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@RequestFilter
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">request</span><wbr><span class="parameters">(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
- io.micronaut.core.propagation.MutablePropagatedContext&nbsp;mutablePropagatedContext)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="response(io.micronaut.http.MutableHttpRequest,io.micronaut.http.HttpResponse)">
-<h3>response</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ResponseFilter
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">response</span><wbr><span class="parameters">(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
- io.micronaut.http.HttpResponse&lt;?&gt;&nbsp;response)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletionStage.html" title="class or interface in java.util.concurrent" class="external-link">CompletionStage</a>&lt;io.micronaut.http.HttpResponse&lt;?&gt;&gt;</span>&nbsp;<span class="element-name">request</span><wbr><span class="parameters">(io.micronaut.http.MutableHttpRequest&lt;?&gt;&nbsp;request,
+ io.micronaut.http.filter.FilterContinuation&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletionStage.html" title="class or interface in java.util.concurrent" class="external-link">CompletionStage</a>&lt;io.micronaut.http.HttpResponse&lt;?&gt;&gt;&gt;&nbsp;continuation)</span></div>
+<div class="block">Observes the request.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>request</code> - The request</dd>
+<dd><code>continuation</code> - The continuation</dd>
+<dt>Returns:</dt>
+<dd>The response stage, completed after the observation was stopped</dd>
+</dl>
 </div>
 </section>
 </li>

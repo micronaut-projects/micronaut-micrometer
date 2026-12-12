@@ -180,11 +180,13 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="jvmGcMetrics()">
 <h3>jvmGcMetrics</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Bean
+<div class="member-signature"><span class="annotations">@Bean(preDestroy="close")
 @Primary
 @Singleton
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">io.micrometer.core.instrument.binder.jvm.JvmGcMetrics</span>&nbsp;<span class="element-name">jvmGcMetrics</span>()</div>
-<div class="block">JVM GC metrics bean.</div>
+<div class="block">JVM GC metrics bean. It is closed with the context, which removes the notification listeners it registers on
+the JVM's garbage collector beans: they would otherwise keep the meter registry it was bound to, and record
+into it, after the context is closed.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>jvmGcMetrics</dd>
