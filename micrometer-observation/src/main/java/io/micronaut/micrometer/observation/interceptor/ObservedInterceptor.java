@@ -59,16 +59,15 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
 
     private static final String DEFAULT_NAME = "method.observed";
     private static final int MAX_CACHED_METHODS = 10_000;
-
-    private final ObservationRegistry observationRegistry;
-    private final ConversionService conversionService;
-    @SuppressWarnings("java:S3077") // copy-on-write: a published map is never mutated
     /**
      * Cached for the methods whose annotation contains expressions, which are evaluated for each invocation.
      */
     private static final ObservedMethod DYNAMIC = new ObservedMethod(InterceptedMethod.ResultType.SYNCHRONOUS, false, true,
         DEFAULT_NAME, DEFAULT_NAME, KeyValues.empty());
 
+    private final ObservationRegistry observationRegistry;
+    private final ConversionService conversionService;
+    @SuppressWarnings("java:S3077") // copy-on-write: a published map is never mutated
     private volatile Map<ExecutableMethod<?, ?>, ObservedMethod> observedMethods = new IdentityHashMap<>();
 
     public ObservedInterceptor(ObservationRegistry observationRegistry, ConversionService conversionService) {
