@@ -25,6 +25,7 @@ import io.micrometer.core.instrument.binder.grpc.ObservationGrpcServerIntercepto
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import jakarta.inject.Singleton
+import groovy.json.JsonSlurper
 import spock.lang.Specification
 
 import java.nio.charset.StandardCharsets
@@ -96,6 +97,39 @@ class ObservationGrpcInterceptorFactorySpec extends Specification {
 
         where: 'the value is read as a boolean by both conditions'
         value << [false, 'false', 'FALSE']
+    }
+
+    void "the enabled flags are configuration properties that default to true"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run(properties)
+
+        expect:
+        ctx.getBean(ObservationGrpcConfiguration.ServerConfiguration).enabled == serverEnabled
+        ctx.getBean(ObservationGrpcConfiguration.ClientConfiguration).enabled == clientEnabled
+
+        cleanup:
+        ctx.close()
+
+        where:
+        properties                                             | serverEnabled | clientEnabled
+        [:]                                                    | true          | true
+        ['micrometer.observation.grpc.server.enabled': 'FALSE'] | false         | true
+        ['micrometer.observation.grpc.client.enabled': false]   | true          | false
+    }
+
+    void "the enabled flags are in the generated configuration metadata"() {
+        given:
+        Map<String, Map> properties = [:]
+        getClass().classLoader.getResources('META-INF/spring-configuration-metadata.json').each { URL url ->
+            Map metadata = new JsonSlurper().parse(url) as Map
+            (metadata.get('properties') ?: []).each { Map property -> properties.put(property.name as String, property) }
+        }
+
+        expect:
+        properties[ObservationGrpcInterceptorFactory.SERVER_ENABLED].type == 'boolean'
+        properties[ObservationGrpcInterceptorFactory.SERVER_ENABLED].defaultValue == 'true'
+        properties[ObservationGrpcInterceptorFactory.CLIENT_ENABLED].type == 'boolean'
+        properties[ObservationGrpcInterceptorFactory.CLIENT_ENABLED].defaultValue == 'true'
     }
 
     void "gRPC calls are observed and recorded once"() {

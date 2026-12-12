@@ -12,6 +12,7 @@ dependencies {
 
     testAnnotationProcessor mn.micronaut.inject.java
     testImplementation projects.micronautMicrometerCore
+    testImplementation libs.groovy.json
     testImplementation libs.grpc.api
     testImplementation mnGrpc.grpc.inprocess
     testImplementation mnGrpc.grpc.stub
