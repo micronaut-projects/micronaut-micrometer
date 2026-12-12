@@ -187,7 +187,10 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
             // stopped first: cancelling this stage runs its dependents, which must not see the
             // observation still running
             stop(null, null);
-            boolean cancelled = super.cancel(mayInterruptIfRunning);
+            // the dependents run with the context of the caller, whichever thread cancels
+            boolean cancelled = completionContext.isBound()
+                ? super.cancel(mayInterruptIfRunning)
+                : completionContext.propagate(() -> super.cancel(mayInterruptIfRunning));
             CompletableFuture<HttpResponse<?>> future = downstream;
             if (future != null) {
                 future.cancel(mayInterruptIfRunning);
@@ -235,13 +238,17 @@ public final class ObservationClientFilter extends AbstractObservationFilter {
          */
         private void stop(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
             try {
-                if (failure != null) {
-                    observation.error(failure);
+                try {
+                    if (failure != null) {
+                        observation.error(failure);
+                    }
+                } finally {
+                    // stopped even when an error handler fails, so the observation does not stay active
+                    if (response != null) {
+                        context.setResponse(response);
+                    }
+                    observation.stop();
                 }
-                if (response != null) {
-                    context.setResponse(response);
-                }
-                observation.stop();
             } catch (RuntimeException e) {
                 LOG.warn("Failed to stop the HTTP client observation: {}", e.getMessage(), e);
             }

@@ -8,6 +8,8 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpResponseProvider
 import io.micronaut.http.filter.FilterContinuation
+import io.micronaut.core.propagation.PropagatedContext
+import io.micronaut.core.propagation.PropagatedContextElement
 import io.micronaut.micrometer.observation.http.client.ObservationClientFilter
 import jakarta.inject.Singleton
 import spock.lang.AutoCleanup
@@ -89,6 +91,59 @@ class ObservationClientFilterSpec extends Specification {
         handler.stopped.peek().error.is(failure)
     }
 
+    void 'a request cancelled from another thread completes the returned stage with the context of the caller'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+        CompletableFuture<HttpResponse<?>> returned
+        try (PropagatedContext.Scope ignored = PropagatedContext.getOrEmpty().plus(new Marker('caller')).propagate()) {
+            returned = filter.request(HttpRequest.GET('http://localhost/client-observation'), new FixedContinuation(downstream)).toCompletableFuture()
+        }
+        List<Object> seen = []
+        returned.whenComplete { response, error -> seen << PropagatedContext.getOrEmpty().find(Marker).map { it.name }.orElse(null) }
+
+        when:
+        boolean cancelled = false
+        Thread canceller = Thread.start {
+            try (PropagatedContext.Scope ignored = PropagatedContext.getOrEmpty().plus(new Marker('canceller')).propagate()) {
+                cancelled = returned.cancel(true)
+            }
+        }
+        canceller.join(10_000)
+
+        then:
+        cancelled
+        seen == ['caller']
+        handler.stopped.size() == 1
+    }
+
+    void 'a failing error handler does not keep the observation of a failed request running'() {
+        given:
+        CompletableFuture<HttpResponse<?>> downstream = new CompletableFuture<>()
+        CompletableFuture<HttpResponse<?>> returned = filter.request(HttpRequest.GET('http://localhost/client-observation'), new FixedContinuation(downstream)).toCompletableFuture()
+        IllegalStateException failure = new IllegalStateException('downstream failure')
+        handler.failOnError.set(true)
+
+        when:
+        downstream.completeExceptionally(failure)
+        returned.get(10, TimeUnit.SECONDS)
+
+        then:
+        ExecutionException e = thrown()
+        e.cause.is(failure)
+        handler.stopped.size() == 1
+    }
+
+    /**
+     * Marks the propagated context of a thread.
+     */
+    static final class Marker implements PropagatedContextElement {
+        final String name
+
+        Marker(String name) {
+            this.name = name
+        }
+    }
+
     /**
      * A failure that provides a response, but fails to.
      */
@@ -125,7 +180,7 @@ class ObservationClientFilterSpec extends Specification {
     }
 
     /**
-     * Records the stopped observations, and holds the first stop once armed.
+     * Records the stopped observations, holds the first stop once armed, and fails on errors when asked to.
      */
     @Singleton
     @Requires(property = 'spec.name', value = SPEC_NAME)
@@ -134,6 +189,14 @@ class ObservationClientFilterSpec extends Specification {
         final CountDownLatch entered = new CountDownLatch(1)
         final CountDownLatch release = new CountDownLatch(1)
         final Queue<Observation.Context> stopped = new ConcurrentLinkedQueue<>()
+        final AtomicBoolean failOnError = new AtomicBoolean()
+
+        @Override
+        void onError(Observation.Context context) {
+            if (failOnError.get()) {
+                throw new IllegalStateException('error handler failure')
+            }
+        }
 
         @Override
         void onStop(Observation.Context context) {

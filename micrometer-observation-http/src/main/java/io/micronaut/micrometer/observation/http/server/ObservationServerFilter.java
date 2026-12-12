@@ -215,11 +215,15 @@ public final class ObservationServerFilter extends AbstractObservationFilter imp
                 return;
             }
             try {
-                Throwable responseError = error;
-                if (responseError != null) {
-                    observation.error(responseError);
+                try {
+                    Throwable responseError = error;
+                    if (responseError != null) {
+                        observation.error(responseError);
+                    }
+                } finally {
+                    // stopped even when an error handler fails, so the observation does not stay active
+                    observation.stop();
                 }
-                observation.stop();
             } catch (RuntimeException e) {
                 // the observation is stopped when the request is released, which must not fail
                 LOG.warn("Failed to stop the HTTP server observation: {}", e.getMessage(), e);
