@@ -54,7 +54,12 @@ final class MicronautLogbackMetrics extends LogbackMetrics {
     }
 
     MicronautLogbackMetrics(Iterable<Tag> tags, LoggerContext loggerContext) {
-        super(tags, loggerContext);
+        // The LogbackMetrics constructor adds a reset listener to the context it is given, which LogbackMetrics#close()
+        // does not remove and which only re-adds the turbo filters of the superclass, unused as bindTo and close are
+        // overridden. Given the shared context, it would keep this binder, and the registries it was bound to, in that
+        // context, which outlives the application context. The superclass gets a context of its own instead, so the
+        // shared context only holds the listener of this class, which close() removes.
+        super(tags, new LoggerContext());
         this.tags = tags;
         this.loggerContext = loggerContext;
 
