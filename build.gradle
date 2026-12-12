@@ -2,10 +2,6 @@ plugins {
     id 'io.micronaut.build.internal.parent'
 }
 
-repositories {
-    mavenCentral()
-}
-
 
 // The CI tooling under .github is neither built nor tested by Gradle, so it is left out of the
 // coverage measure, where it would otherwise count as uncovered new code
