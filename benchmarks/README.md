@@ -28,7 +28,7 @@ Prometheus registry, so metrics are recorded into the default `CompositeMeterReg
 | `OBSERVATION_NO_LTT` | `OBSERVATION` with `micrometer.observations.long-task-timer.enabled=false`: no long task timer started per observation. |
 
 Each trial checks that the mode wires what it claims (filter and interceptor beans present or absent,
-meter registered after a warm-up call), so a configuration change cannot silently turn a benchmark into a
+meter registered after a warm-up call, and for `HttpServerBenchmark` a timer recorded for the `uri` of each route), so a configuration change cannot silently turn a benchmark into a
 no-op.
 
 ## Benchmarks

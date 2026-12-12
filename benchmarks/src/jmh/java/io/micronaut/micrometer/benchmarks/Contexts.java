@@ -28,6 +28,7 @@ import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.Router;
 import io.micronaut.web.router.UriRouteMatch;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -122,6 +123,45 @@ public final class Contexts {
         if ((after > before) != expected) {
             throw new IllegalStateException("Timer " + name + " count went from " + before + " to " + after + " for " + mode);
         }
+    }
+
+    /**
+     * Fails unless the timers named {@code name} with the tag {@code tagKey=tagValue} are recorded exactly when
+     * the mode records them. In a recording mode, waits up to {@code timeout} for a positive count, since the server
+     * can record the request after the client received the response. This tells apart the routes that record the
+     * same meter.
+     *
+     * @param context  the context
+     * @param name     the timer name
+     * @param mode     the mode
+     * @param tagKey   the key of the tag
+     * @param tagValue the value of the tag
+     * @param timeout  how long to wait for the timer to be recorded
+     * @throws InterruptedException if interrupted while waiting
+     */
+    public static void awaitRecorded(ApplicationContext context,
+                                     String name,
+                                     MetricsMode mode,
+                                     String tagKey,
+                                     String tagValue,
+                                     Duration timeout) throws InterruptedException {
+        boolean expected = mode.httpMetricsFilters() || mode.observationMeters();
+        long deadline = System.nanoTime() + timeout.toNanos();
+        long count = timerCount(context, name, tagKey, tagValue);
+        while (expected && count == 0 && System.nanoTime() - deadline < 0) {
+            Thread.sleep(10);
+            count = timerCount(context, name, tagKey, tagValue);
+        }
+        if ((count > 0) != expected) {
+            throw new IllegalStateException("Timer " + name + " with " + tagKey + "=" + tagValue + " has count "
+                + count + " for " + mode);
+        }
+    }
+
+    private static long timerCount(ApplicationContext context, String name, String tagKey, String tagValue) {
+        return context.findBean(MeterRegistry.class)
+            .map(r -> r.find(name).tag(tagKey, tagValue).timers().stream().mapToLong(Timer::count).sum())
+            .orElse(0L);
     }
 
     private static long timerCount(ApplicationContext context, String name) {

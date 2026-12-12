@@ -33,6 +33,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -49,6 +50,8 @@ public class HttpServerBenchmark {
 
     @Param({"NONE", "OBSERVATION_NOOP", "NOOP_HANDLER", "METRICS", "METRICS_HISTOGRAM", "METRICS_PROMETHEUS", "OBSERVATION", "OBSERVATION_NO_LTT"})
     public MetricsMode mode;
+
+    private static final Duration RECORDING_TIMEOUT = Duration.ofSeconds(10);
 
     private ApplicationContext context;
     private HttpClient client;
@@ -68,7 +71,10 @@ public class HttpServerBenchmark {
         check(templated(), "Hello 1");
         check(completionStage(), "Hello 1");
         check(stream(), "Hello 1!");
-        Contexts.assertMeter(context, "http.server.requests", mode);
+        // each route, so that a route that stops recording does not go unnoticed
+        for (String route : new String[] {"/bench/{id}", "/bench/async/{id}", "/bench/stream/{id}"}) {
+            Contexts.awaitRecorded(context, "http.server.requests", mode, "uri", route, RECORDING_TIMEOUT);
+        }
     }
 
     @TearDown(Level.Trial)
