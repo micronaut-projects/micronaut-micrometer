@@ -48,6 +48,9 @@ include 'test-suite-groovy'
 include 'test-suite-kotlin'
 include 'test-suite-python'
 
+// micrometer-observation-kafka implements the KafkaConsumerProcessingObserver SPI of micronaut-kafka 6.3
+include 'micrometer-observation-kafka'
+
 enableFeaturePreview 'TYPESAFE_PROJECT_ACCESSORS'
 
 micronautBuild {
@@ -56,6 +59,7 @@ micronautBuild {
     importMicronautCatalog("micronaut-aws")
     importMicronautCatalog("micronaut-cache")
     importMicronautCatalog("micronaut-grpc")
+    importMicronautCatalog("micronaut-kafka")
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-rxjava3")
     importMicronautCatalog("micronaut-serde")
