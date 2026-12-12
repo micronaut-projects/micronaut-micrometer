@@ -156,11 +156,96 @@ class PrometheusEndpointFormatsSpec extends Specification {
         when:
         HttpResponse<byte[]> response = client.toBlocking().exchange(HttpRequest.GET('/prometheus').header(HttpHeaders.ACCEPT, PROTOBUF_ACCEPT), byte[])
         String body = new String(response.body(), StandardCharsets.UTF_8)
+        Map<String, List<Map<Integer, List<Object>>>> families = metricFamilies(response.body())
 
         then:
         response.header(HttpHeaders.CONTENT_TYPE) == PrometheusEndpoint.PROTOBUF_FORMAT
-        body.contains('test_formats_counter')
         !body.contains('# TYPE')
+
+        and: 'the whole response decodes, and the counter has its value'
+        families.containsKey('test_formats_counter_total')
+        families['test_formats_counter_total'].size() == 1
+        counterValue(families['test_formats_counter_total'][0]) == 1d
+    }
+
+    /**
+     * Decodes the length-delimited {@code MetricFamily} messages of a protobuf scrape through the end of the
+     * response: a message cut short fails the decoding.
+     *
+     * @return the {@code Metric} messages of each family, by name
+     */
+    private static Map<String, List<Map<Integer, List<Object>>>> metricFamilies(byte[] bytes) {
+        Map<String, List<Map<Integer, List<Object>>>> families = [:]
+        int[] position = [0] as int[]
+        while (position[0] < bytes.length) {
+            int length = (int) varint(bytes, position)
+            assert position[0] + length <= bytes.length: 'truncated MetricFamily'
+            Map<Integer, List<Object>> family = fields(Arrays.copyOfRange(bytes, position[0], position[0] + length))
+            position[0] += length
+            String name = new String((byte[]) family[1][0], StandardCharsets.UTF_8)
+            families[name] = family[4].collect { fields((byte[]) it) }
+        }
+        families
+    }
+
+    /**
+     * @return the value of the {@code Counter} of a {@code Metric} message
+     */
+    private static double counterValue(Map<Integer, List<Object>> metric) {
+        Map<Integer, List<Object>> counter = fields((byte[]) metric[3][0])
+        Double.longBitsToDouble((long) counter[1][0])
+    }
+
+    /**
+     * Reads the fields of a protobuf message: varint and fixed fields as longs, length-delimited fields as bytes.
+     */
+    private static Map<Integer, List<Object>> fields(byte[] message) {
+        Map<Integer, List<Object>> fields = [:].withDefault { [] }
+        int[] position = [0] as int[]
+        while (position[0] < message.length) {
+            long key = varint(message, position)
+            int field = (int) (key >>> 3)
+            switch ((int) (key & 7)) {
+                case 0:
+                    fields[field] << varint(message, position)
+                    break
+                case 1:
+                    assert position[0] + 8 <= message.length: 'truncated fixed64 field'
+                    long fixed64 = 0
+                    for (int i = 7; i >= 0; i--) {
+                        fixed64 = (fixed64 << 8) | (message[position[0] + i] & 0xff)
+                    }
+                    position[0] += 8
+                    fields[field] << fixed64
+                    break
+                case 2:
+                    int length = (int) varint(message, position)
+                    assert position[0] + length <= message.length: 'truncated length-delimited field'
+                    fields[field] << Arrays.copyOfRange(message, position[0], position[0] + length)
+                    position[0] += length
+                    break
+                case 5:
+                    assert position[0] + 4 <= message.length: 'truncated fixed32 field'
+                    position[0] += 4
+                    break
+                default:
+                    throw new AssertionError("unexpected wire type in field $field")
+            }
+        }
+        fields
+    }
+
+    private static long varint(byte[] bytes, int[] position) {
+        long value = 0
+        for (int shift = 0; shift < 64; shift += 7) {
+            assert position[0] < bytes.length: 'truncated varint'
+            byte b = bytes[position[0]++]
+            value |= ((long) (b & 0x7f)) << shift
+            if ((b & 0x80) == 0) {
+                return value
+            }
+        }
+        throw new AssertionError('malformed varint')
     }
 
     void "the scrape is filtered with includedNames"() {
