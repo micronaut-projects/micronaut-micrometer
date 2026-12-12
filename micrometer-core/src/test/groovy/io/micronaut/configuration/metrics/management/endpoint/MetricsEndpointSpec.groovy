@@ -6,16 +6,22 @@ import io.micrometer.core.instrument.composite.CompositeMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.core.annotation.Introspected
 import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.BlockingHttpClient
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.runtime.server.EmbeddedServer
+import io.micronaut.context.annotation.Factory
+import io.micronaut.context.annotation.Requires
+import jakarta.inject.Singleton
 import org.reflections.Reflections
 import spock.lang.IgnoreIf
 import spock.lang.Specification
 import spock.lang.Unroll
 
+import javax.sql.DataSource
 import java.lang.reflect.Type
+import java.util.concurrent.atomic.AtomicInteger
 
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_ENABLED
 import static io.micronaut.http.HttpStatus.NOT_FOUND
@@ -183,6 +189,77 @@ class MetricsEndpointSpec extends Specification {
         then:
         HttpClientResponseException e = thrown()
         e.status == NOT_FOUND
+    }
+
+    void "test metrics endpoint tag filter with a value that contains a colon"() {
+        given:
+        run('endpoints.metrics.sensitive': false,
+            (MICRONAUT_METRICS_ENABLED)  : true)
+        MeterRegistry registry = context.getBean(MeterRegistry)
+        registry.counter("test.colon.tag", "serviceId", "http://localhost:8080", "other", "a").increment()
+        registry.counter("test.colon.tag", "serviceId", "http://localhost:9090", "other", "b").increment(2)
+
+        when:
+        def response = client.exchange(HttpRequest.GET("/metrics/test.colon.tag?tag=" + URLEncoder.encode("serviceId:http://localhost:8080", "UTF-8")), Map)
+        Map result = response.body() as Map
+
+        then:
+        response.status == OK
+        result.name == "test.colon.tag"
+        result.measurements == [[statistic: "COUNT", value: 1.0d]]
+        result.availableTags.find { it.tag == "other" } == [tag: "other", values: ["a"]]
+        !result.availableTags.any { it.tag == "serviceId" }
+    }
+
+    @Unroll
+    void "test metrics endpoint rejects the malformed tag filter #tag"() {
+        given:
+        run('endpoints.metrics.sensitive': false,
+            (MICRONAUT_METRICS_ENABLED)  : true)
+        context.getBean(MeterRegistry).counter("test.malformed.tag", "key", "value").increment()
+
+        when:
+        client.exchange(HttpRequest.GET("/metrics/test.malformed.tag?tag=" + URLEncoder.encode(tag, "UTF-8")), Map)
+
+        then:
+        HttpClientResponseException e = thrown()
+        e.status == HttpStatus.BAD_REQUEST
+
+        where:
+        tag << ["key", ":value", "key:"]
+    }
+
+    void "test resolving the metrics endpoint does not create data sources"() {
+        given: 'a lazy data source, and no JDBC metrics binding that would create it'
+        ApplicationContext dataSourceContext = ApplicationContext.run([
+                'spec.name'                             : 'MetricsEndpointDataSourceSpec',
+                'endpoints.metrics.sensitive'           : false,
+                (MICRONAUT_METRICS_ENABLED)             : true,
+                'micronaut.metrics.binders.jdbc.enabled': false
+        ])
+        DataSourceFactory dataSources = dataSourceContext.getBean(DataSourceFactory)
+
+        when:
+        MetricsEndpoint endpoint = dataSourceContext.getBean(MetricsEndpoint)
+
+        then:
+        endpoint.listNames() != null
+        dataSources.created.get() == 0
+
+        cleanup:
+        dataSourceContext.close()
+    }
+
+    @Factory
+    @Requires(property = 'spec.name', value = 'MetricsEndpointDataSourceSpec')
+    static class DataSourceFactory {
+        final AtomicInteger created = new AtomicInteger()
+
+        @Singleton
+        DataSource dataSource() {
+            created.incrementAndGet()
+            [:] as DataSource
+        }
     }
 
     @Unroll
