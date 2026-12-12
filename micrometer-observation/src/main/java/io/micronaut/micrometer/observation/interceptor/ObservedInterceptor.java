@@ -63,6 +63,12 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
     private final ObservationRegistry observationRegistry;
     private final ConversionService conversionService;
     @SuppressWarnings("java:S3077") // copy-on-write: a published map is never mutated
+    /**
+     * Cached for the methods whose annotation contains expressions, which are evaluated for each invocation.
+     */
+    private static final ObservedMethod DYNAMIC = new ObservedMethod(InterceptedMethod.ResultType.SYNCHRONOUS, false, true,
+        DEFAULT_NAME, DEFAULT_NAME, KeyValues.empty());
+
     private volatile Map<ExecutableMethod<?, ?>, ObservedMethod> observedMethods = new IdentityHashMap<>();
 
     public ObservedInterceptor(ObservationRegistry observationRegistry, ConversionService conversionService) {
@@ -159,13 +165,12 @@ final class ObservedInterceptor implements MethodInterceptor<Object, Object> {
         final ObservedMethod cached = observedMethods.get(method);
         if (cached != null) {
             // annotation values containing expressions are evaluated against each invocation
-            return cached.dynamic ? resolveObservedMethod(context) : cached;
+            return cached == DYNAMIC ? resolveObservedMethod(context) : cached;
         }
         final ObservedMethod resolved = resolveObservedMethod(context);
         if (resolved != null) {
-            // a concurrent first invocation may have cached its own: the evaluated values are those
-            // of this invocation
-            cache(method, resolved);
+            // the values evaluated for one invocation are not kept: only that the method needs evaluation
+            cache(method, resolved.dynamic ? DYNAMIC : resolved);
         }
         return resolved;
     }

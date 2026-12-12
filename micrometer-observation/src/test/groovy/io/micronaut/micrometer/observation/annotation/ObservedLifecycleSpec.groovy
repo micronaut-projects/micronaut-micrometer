@@ -349,6 +349,12 @@ class ObservedLifecycleSpec extends Specification {
 
         then:
         handler.events("observed.lifecycle.concurrent.gamma") == ["start", "stop"]
+
+        and: 'the interceptor keeps none of the evaluated values'
+        def interceptor = ctx.getBean(Class.forName('io.micronaut.micrometer.observation.interceptor.ObservedInterceptor'))
+        def dynamicMethods = interceptor.@observedMethods.values().findAll { it.dynamic() }
+        !dynamicMethods.empty
+        dynamicMethods.every { !it.name().startsWith('observed.lifecycle.concurrent.') && it.lowCardinalityKeyValues().stream().noneMatch { it.key == 'arg' } }
     }
 
     void "the cause of a CompletionException is recorded as the error"() {
