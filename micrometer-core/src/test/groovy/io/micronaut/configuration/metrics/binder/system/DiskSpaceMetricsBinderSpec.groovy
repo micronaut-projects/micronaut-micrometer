@@ -2,6 +2,7 @@ package io.micronaut.configuration.metrics.binder.system
 
 import io.micrometer.core.instrument.MeterRegistry
 import io.micronaut.context.ApplicationContext
+import spock.lang.IgnoreIf
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -41,6 +42,8 @@ class DiskSpaceMetricsBinderSpec extends Specification {
         ctx.close()
     }
 
+    // Windows does not allow a directory name to end with a space
+    @IgnoreIf({ os.windows })
     void "a configured path is not trimmed"() {
         given:
         File dir = Files.createDirectory(tempDir.resolve("data ")).toFile()
