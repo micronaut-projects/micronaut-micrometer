@@ -1,5 +1,6 @@
 package io.micronaut.configuration.metrics.micrometer.otlp
 
+import groovy.json.JsonSlurper
 import spock.lang.Specification
 
 class OtlpNativeImageMetadataSpec extends Specification {
@@ -13,14 +14,14 @@ class OtlpNativeImageMetadataSpec extends Specification {
         stream != null
 
         when:
-        String contents = stream.getText('UTF-8')
+        def entries = new JsonSlurper().parse(stream, 'UTF-8')
+        def registry = entries.find { it.name == 'com.google.protobuf.ExtensionRegistry' }
 
         then:
-        contents.contains('com.google.protobuf.ExtensionRegistry')
-        contents.contains('getEmptyRegistry')
-        contents.contains('com.google.protobuf.ExtensionRegistryLite')
-        contents.contains('allDeclaredConstructors')
-        contents.contains('allPublicConstructors')
+        registry != null
+        registry.methods.contains([name: 'getEmptyRegistry', parameterTypes: []])
+        registry.methods.contains([name: 'newInstance', parameterTypes: []])
+        registry.methods.contains([name: 'add', parameterTypes: ['com.google.protobuf.Extension']])
 
         cleanup:
         stream?.close()
