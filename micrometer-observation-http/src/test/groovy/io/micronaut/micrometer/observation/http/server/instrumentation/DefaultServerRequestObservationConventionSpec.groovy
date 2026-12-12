@@ -4,6 +4,7 @@ import io.micrometer.common.KeyValue
 import io.micronaut.http.HttpMethod
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.HttpStatus
 import spock.lang.Specification
 
 class DefaultServerRequestObservationConventionSpec extends Specification {
@@ -16,10 +17,39 @@ class DefaultServerRequestObservationConventionSpec extends Specification {
 
         expect:
         keyValues(context).method == method.name()
-        convention.getContextualName(context) == "http " + method.name().toLowerCase()
+        // the literal names, independent of the default locale (a Turkish locale lower cases OPTIONS to "optıons")
+        convention.getContextualName(context) == contextualName
 
         where:
-        method << HttpMethod.values()
+        method             | contextualName
+        HttpMethod.OPTIONS | "http options"
+        HttpMethod.GET     | "http get"
+        HttpMethod.HEAD    | "http head"
+        HttpMethod.POST    | "http post"
+        HttpMethod.PUT     | "http put"
+        HttpMethod.DELETE  | "http delete"
+        HttpMethod.TRACE   | "http trace"
+        HttpMethod.CONNECT | "http connect"
+        HttpMethod.PATCH   | "http patch"
+        HttpMethod.CUSTOM  | "http custom"
+    }
+
+    void "the method and status key values are reused across requests"() {
+        given:
+        def first = new ServerRequestObservationContext(HttpRequest.GET("/books"))
+        first.setResponse(HttpResponse.status(HttpStatus.OK))
+        def second = new ServerRequestObservationContext(HttpRequest.GET("/books"))
+        second.setResponse(HttpResponse.status(HttpStatus.OK))
+
+        when:
+        Map<String, KeyValue> firstKeyValues = keyValueObjects(first)
+        Map<String, KeyValue> secondKeyValues = keyValueObjects(second)
+
+        then:
+        firstKeyValues.method.value == "GET"
+        firstKeyValues.status.value == "200"
+        firstKeyValues.method.is(secondKeyValues.method)
+        firstKeyValues.status.is(secondKeyValues.status)
     }
 
     void "the status key value of #code is #expected"() {
@@ -42,6 +72,10 @@ class DefaultServerRequestObservationConventionSpec extends Specification {
         599  | "599"
         600  | "600"
         999  | "999"
+    }
+
+    private Map<String, KeyValue> keyValueObjects(ServerRequestObservationContext context) {
+        convention.getLowCardinalityKeyValues(context).collectEntries { KeyValue kv -> [(kv.key): kv] }
     }
 
     private Map<String, String> keyValues(ServerRequestObservationContext context) {
