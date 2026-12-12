@@ -65,16 +65,22 @@ class ObservationHttpUriTagsSpec extends Specification {
         ])
         HttpClient client = server.applicationContext.createBean(HttpClient, server.URL)
         MeterRegistry registry = server.applicationContext.getBean(MeterRegistry)
+        RequestsRecorder recorder = server.applicationContext.getBean(RequestsRecorder)
 
-        when:
-        ['one', 'two', 'three'].each { client.toBlocking().retrieve(HttpRequest.GET("/observation-uri-tags/$it")) }
-
-        then:
-        new PollingConditions().eventually {
-            assert registry.find('app.http.server').timers()*.id*.getTag('uri') as Set ==
-                    ['/observation-uri-tags/one', '/observation-uri-tags/two'] as Set
-            assert registry.find('app.http.client').timers().size() == 1
+        when: 'each client request has its own uri template, so it gets its own uri tag'
+        URIS.each { uri ->
+            client.toBlocking().retrieve(HttpRequest.GET(uri).setAttribute(HttpAttributes.URI_TEMPLATE, uri))
         }
+
+        then: 'the meters of all three requests have been offered to the registry under the new names'
+        new PollingConditions().eventually {
+            assert recorder.uris('app.http.server') == URIS as Set
+            assert recorder.uris('app.http.client') == URIS as Set
+        }
+
+        and: 'only the first uri values within the limits are registered'
+        registry.find('app.http.server').timers()*.id*.getTag('uri') as Set == URIS.take(2) as Set
+        registry.find('app.http.client').timers()*.id*.getTag('uri') == URIS.take(1)
         registry.find('http.server.requests').timers().isEmpty()
         registry.find('http.client.requests').timers().isEmpty()
 
