@@ -165,14 +165,19 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
     void "test pooled allocator metrics when the pooled allocator is the default allocator"() {
         given:
         MeterRegistry registry = new SimpleMeterRegistry()
-        PooledByteBufAllocator allocator = new PooledByteBufAllocator(true)
+        // one direct arena, whatever -Dio.netty.allocator.numDirectArenas says, so the arena count is known
+        PooledByteBufAllocator allocator = new PooledByteBufAllocator(true,
+                PooledByteBufAllocator.defaultNumHeapArena(), 1,
+                PooledByteBufAllocator.defaultPageSize(), PooledByteBufAllocator.defaultMaxOrder(),
+                PooledByteBufAllocator.defaultSmallCacheSize(), PooledByteBufAllocator.defaultNormalCacheSize(),
+                PooledByteBufAllocator.defaultUseCacheForAllThreads())
 
         when:
         binder(registry).configureNettyMetrics(allocator)
         Gauge threadLocalCaches = registry.get('netty.alloc.thread.local.cache.count').tags(ALLOC, POOLED).gauge()
 
         then:
-        allocator.metric().numDirectArenas() > 0
+        allocator.metric().numDirectArenas() == 1
         allocator.metric().numThreadLocalCaches() == 0
         threadLocalCaches.value() == 0
         threadLocalCaches.id.description == 'The number of thread local caches.'
