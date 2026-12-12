@@ -63,10 +63,12 @@ class Log4j2MeterRegistryBinderFactorySpec extends Specification {
     }
 
     void "log4j2 metrics can be disabled: #config"() {
-        given:
+        given: 'Log4j Core is the Log4j API implementation, so only the flag keeps the bean out'
+        LogManager.factory = new Log4jContextFactory()
         ApplicationContext ctx = ApplicationContext.run(config)
 
         expect:
+        LogManager.getContext(false) instanceof LoggerContext
         !ctx.containsBean(Log4j2Metrics)
 
         cleanup:
