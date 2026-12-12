@@ -6,3 +6,13 @@ repositories {
     mavenCentral()
 }
 
+
+// The CI tooling under .github is neither built nor tested by Gradle, so it is left out of the
+// coverage measure, where it would otherwise count as uncovered new code
+plugins.withId('org.sonarqube') {
+    sonar {
+        properties {
+            property 'sonar.coverage.exclusions', '.github/**'
+        }
+    }
+}
