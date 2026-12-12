@@ -354,6 +354,85 @@ class PropertiesMeterFilterSpec extends Specification {
         ctx?.close()
     }
 
+    void "a value set with an environment variable that cannot be converted fails when the filter is created: #variable=#value"() {
+        when:
+        ApplicationContext ctx = ApplicationContext.builder()
+                .propertySources(PropertySource.of(
+                        'env',
+                        [(variable): value] as Map<String, Object>,
+                        PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE,
+                        PropertySource.Origin.of('env')))
+                .start()
+        ctx.getBean(PropertiesMeterFilter)
+
+        then:
+        BeanInstantiationException e = thrown()
+        e.cause instanceof ConfigurationException
+        e.cause.message.contains(property)
+        e.cause.message.contains(invalid)
+
+        cleanup:
+        ctx?.close()
+
+        where:
+        variable                                                       | value      | property                                                     | invalid
+        'MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_MY_TIMER'          | '0.5,typo' | 'micronaut.metrics.distribution.percentiles.my.timer'        | 'typo'
+        'MICRONAUT_METRICS_DISTRIBUTION_BUFFER_LENGTH_MY_TIMER'        | 'seven'    | 'micronaut.metrics.distribution.buffer-length.my.timer'      | 'seven'
+        'MICRONAUT_METRICS_DISTRIBUTION_EXPIRY_MY_TIMER'               | 'soon'     | 'micronaut.metrics.distribution.expiry.my.timer'             | 'soon'
+        'MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_HISTOGRAM_MY_TIMER'| 'maybe'    | 'micronaut.metrics.distribution.percentiles-histogram.my.timer' | 'maybe'
+        'MICRONAUT_METRICS_ENABLE_MY_TIMER'                            | 'nope'     | 'micronaut.metrics.enable.my.timer'                          | 'nope'
+        'MICRONAUT_METRICS_DISTRIBUTION_SLO_MY_TIMER'                  | '1s,typo'  | 'micronaut.metrics.distribution.slo.my.timer'                | 'typo'
+        'MICRONAUT_METRICS_DISTRIBUTION_MAXIMUM_EXPECTED_VALUE_MY_TIMER'| 'typo'    | 'micronaut.metrics.distribution.maximum-expected-value.my.timer' | 'typo'
+    }
+
+    void "a configured value that cannot be converted fails when the filter is created: #property=#value"() {
+        when:
+        ApplicationContext ctx = ApplicationContext.run([(property): value])
+        ctx.getBean(PropertiesMeterFilter)
+
+        then:
+        BeanInstantiationException e = thrown()
+        e.cause instanceof ConfigurationException
+        e.cause.message.contains(property)
+        e.cause.message.contains(invalid)
+
+        cleanup:
+        ctx?.close()
+
+        where:
+        property                                                       | value           | invalid
+        'micronaut.metrics.distribution.percentiles.my.timer'          | '0.5,typo'      | 'typo'
+        'micronaut.metrics.distribution.percentiles.myApp.timer'       | [0.5d, 'typo']  | 'typo'
+        'micronaut.metrics.distribution.buffer-length.myApp'           | 'seven'         | 'seven'
+        'micronaut.metrics.distribution.buffer-length.my'              | '7.5'           | '7.5'
+        'micronaut.metrics.distribution.expiry.my'                     | 'soon'          | 'soon'
+        'micronaut.metrics.distribution.percentiles-histogram.my'      | 'maybe'         | 'maybe'
+        'micronaut.metrics.enable.myApp'                               | 'nope'          | 'nope'
+    }
+
+    void "the boolean spellings Micronaut accepts are kept"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run([
+                'micronaut.metrics.enable.custom.off'                     : 'off',
+                'micronaut.metrics.enable.custom.no'                      : 'NO',
+                'micronaut.metrics.distribution.percentiles-histogram.my' : 'yes'
+        ])
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        PropertiesMeterFilter filter = ctx.getBean(PropertiesMeterFilter)
+
+        when:
+        registry.counter('custom.off').increment()
+        registry.counter('custom.no').increment()
+
+        then:
+        !registry.find('custom.off').counter()
+        !registry.find('custom.no').counter()
+        filter.configure(id('my.timer', Meter.Type.TIMER), DistributionStatisticConfig.NONE).percentileHistogram
+
+        cleanup:
+        ctx.close()
+    }
+
     private static Meter.Id id(String name, Meter.Type type) {
         new Meter.Id(name, Tags.empty(), null, null, type)
     }

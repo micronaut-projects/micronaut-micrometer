@@ -26,7 +26,6 @@ import io.micronaut.context.env.PropertySource;
 import io.micronaut.context.exceptions.ConfigurationException;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.order.Ordered;
-import io.micronaut.core.type.Argument;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -52,7 +51,9 @@ import static io.micronaut.configuration.metrics.filter.MetricsFilterProperties.
  *
  * <p>The bean only exists when at least one of those properties is set. Values are resolved once
  * when the filter is created, and Micrometer only consults meter filters when a meter is first
- * registered, so the filter adds no cost when meters are recorded.</p>
+ * registered, so the filter adds no cost when meters are recorded. A value that cannot be
+ * converted, such as {@code typo} in a list of percentiles, fails the creation of the filter with
+ * a {@link ConfigurationException} that names the property.</p>
  *
  * <p>The maps are bound with their keys as written, so that meter names such as {@code myApp.requests}
  * keep their case. Environment variables such as {@code MICRONAUT_METRICS_ENABLE_JVM_GC} have no
@@ -95,30 +96,28 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
 
     /**
      * @param properties  The configuration
-     * @param environment The environment, used to read keys set with environment variables and to
+     * @param environment The environment, used to read the configured values as they were written and to
      *                    parse durations
      */
     public PropertiesMeterFilter(MetricsFilterProperties properties, Environment environment) {
         MetricsFilterProperties.Distribution distribution = properties.getDistribution();
         ConversionService conversionService = environment.getConversionService();
-        EnvironmentKeys environmentKeys = new EnvironmentKeys(environment, List.of(ENABLE_PREFIX, PERCENTILES_HISTOGRAM,
+        RawValues raw = new RawValues(environment, List.of(ENABLE_PREFIX, PERCENTILES_HISTOGRAM,
             PERCENTILES, SLO, MINIMUM_EXPECTED_VALUE, MAXIMUM_EXPECTED_VALUE, EXPIRY, BUFFER_LENGTH));
-        this.enable = transform(environmentKeys.merge(ENABLE_PREFIX, properties.getEnable(), Argument.BOOLEAN),
-            (key, value) -> value);
-        this.percentilesHistogram = transform(environmentKeys.merge(PERCENTILES_HISTOGRAM, distribution.getPercentilesHistogram(), Argument.BOOLEAN),
-            (key, value) -> value);
-        this.percentiles = transform(environmentKeys.merge(PERCENTILES, distribution.getPercentiles(), Argument.listOf(Double.class)),
-            (key, values) -> toPercentiles(PERCENTILES + "." + key, values));
-        this.slo = transform(environmentKeys.merge(SLO, distribution.getSlo(), Argument.listOf(String.class)),
-            (key, values) -> parseAll(SLO + "." + key, values, conversionService));
-        this.minimumExpectedValue = transform(environmentKeys.merge(MINIMUM_EXPECTED_VALUE, distribution.getMinimumExpectedValue(), Argument.STRING),
-            (key, value) -> MeterValue.parse(MINIMUM_EXPECTED_VALUE + "." + key, value, conversionService));
-        this.maximumExpectedValue = transform(environmentKeys.merge(MAXIMUM_EXPECTED_VALUE, distribution.getMaximumExpectedValue(), Argument.STRING),
-            (key, value) -> MeterValue.parse(MAXIMUM_EXPECTED_VALUE + "." + key, value, conversionService));
-        this.expiry = transform(environmentKeys.merge(EXPIRY, distribution.getExpiry(), Argument.of(Duration.class)),
-            (key, value) -> value);
-        this.bufferLength = transform(environmentKeys.merge(BUFFER_LENGTH, distribution.getBufferLength(), Argument.INT),
-            (key, value) -> value);
+        this.enable = raw.convert(ENABLE_PREFIX, properties.getEnable(), PropertiesMeterFilter::toBoolean);
+        this.percentilesHistogram = raw.convert(PERCENTILES_HISTOGRAM, distribution.getPercentilesHistogram(),
+            PropertiesMeterFilter::toBoolean);
+        this.percentiles = raw.convert(PERCENTILES, distribution.getPercentiles(), PropertiesMeterFilter::toPercentiles);
+        this.slo = raw.convert(SLO, distribution.getSlo(), (property, value) -> tokens(property, value).stream()
+            .map(token -> MeterValue.parse(property, token, conversionService))
+            .toArray(MeterValue[]::new));
+        this.minimumExpectedValue = raw.convert(MINIMUM_EXPECTED_VALUE, distribution.getMinimumExpectedValue(),
+            (property, value) -> MeterValue.parse(property, scalar(property, value), conversionService));
+        this.maximumExpectedValue = raw.convert(MAXIMUM_EXPECTED_VALUE, distribution.getMaximumExpectedValue(),
+            (property, value) -> MeterValue.parse(property, scalar(property, value), conversionService));
+        this.expiry = raw.convert(EXPIRY, distribution.getExpiry(),
+            (property, value) -> toDuration(property, value, conversionService));
+        this.bufferLength = raw.convert(BUFFER_LENGTH, distribution.getBufferLength(), PropertiesMeterFilter::toInteger);
         this.hasDistribution = !percentilesHistogram.isEmpty() || !percentiles.isEmpty() || !slo.isEmpty()
             || !minimumExpectedValue.isEmpty() || !maximumExpectedValue.isEmpty() || !expiry.isEmpty() || !bufferLength.isEmpty();
     }
@@ -152,29 +151,84 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
         return ORDER;
     }
 
-    private static double[] toPercentiles(String property, List<Double> values) {
-        double[] percentiles = values.stream()
-            .filter(Objects::nonNull)
-            .mapToDouble(Double::doubleValue)
-            .toArray();
-        for (double percentile : percentiles) {
+    private static Boolean toBoolean(String property, Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        // the values Micronaut reads as booleans, any other value is a mistake rather than false
+        return switch (scalar(property, value).toLowerCase(Locale.ENGLISH)) {
+            case "true", "yes", "y", "on" -> Boolean.TRUE;
+            case "false", "no", "n", "off" -> Boolean.FALSE;
+            default -> throw invalid(property, value, "Expected true or false");
+        };
+    }
+
+    private static Integer toInteger(String property, Object value) {
+        try {
+            return Integer.valueOf(scalar(property, value));
+        } catch (NumberFormatException _) {
+            throw invalid(property, value, "Expected an integer such as 3");
+        }
+    }
+
+    private static Duration toDuration(String property, Object value, ConversionService conversionService) {
+        if (value instanceof Duration duration) {
+            return duration;
+        }
+        return conversionService.convert(scalar(property, value), Duration.class)
+            .orElseThrow(() -> invalid(property, value, "Expected a duration such as 30s"));
+    }
+
+    private static double[] toPercentiles(String property, Object value) {
+        List<String> tokens = tokens(property, value);
+        double[] percentiles = new double[tokens.size()];
+        for (int i = 0; i < percentiles.length; i++) {
+            String token = tokens.get(i);
+            double percentile;
+            try {
+                percentile = Double.parseDouble(token);
+            } catch (NumberFormatException _) {
+                throw invalid(property, token, "Percentiles must be numbers between 0 and 1, for example 0.95");
+            }
             // Micrometer only rejects an invalid percentile when the first matching meter is registered
             if (!(percentile >= 0 && percentile <= 1)) {
-                throw new ConfigurationException("Invalid percentile " + percentile + " for '" + property
+                throw new ConfigurationException("Invalid percentile " + token + " for '" + property
                     + "'. Percentiles must be between 0 and 1, for example 0.95");
             }
+            percentiles[i] = percentile;
         }
         return percentiles;
     }
 
-    private static MeterValue[] parseAll(String property, List<String> values, ConversionService conversionService) {
-        // a single property value such as "100ms,1s" may not have been split into a list
-        return values.stream()
-            .filter(Objects::nonNull)
-            .flatMap(value -> Arrays.stream(value.split(",")))
-            .filter(value -> !value.isBlank())
-            .map(value -> MeterValue.parse(property, value, conversionService))
-            .toArray(MeterValue[]::new);
+    /**
+     * Splits a configured list into its tokens. A list may be configured as a single value such
+     * as {@code 0.5,0.95}, as a list, or as a list of such values. Blank tokens are skipped.
+     */
+    private static List<String> tokens(String property, Object value) {
+        List<String> tokens = new ArrayList<>();
+        Iterable<?> items = value instanceof Iterable<?> iterable ? iterable : List.of(value);
+        for (Object item : items) {
+            if (item == null) {
+                continue;
+            }
+            for (String token : scalar(property, item).split(",")) {
+                if (!token.isBlank()) {
+                    tokens.add(token.trim());
+                }
+            }
+        }
+        return tokens;
+    }
+
+    private static String scalar(String property, Object value) {
+        if (value instanceof CharSequence || value instanceof Number || value instanceof Boolean) {
+            return value.toString().trim();
+        }
+        throw invalid(property, value, "Expected a single value");
+    }
+
+    private static ConfigurationException invalid(String property, Object value, String expected) {
+        return new ConfigurationException("Invalid value '" + value + "' for '" + property + "'. " + expected);
     }
 
     private static double @Nullable [] toServiceLevelObjectives(Meter.Type type, MeterValue @Nullable [] values) {
@@ -224,31 +278,22 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
         return null;
     }
 
-    private static <S, T> Map<String, T> transform(@Nullable Map<String, S> source, BiFunction<String, S, T> function) {
-        if (source == null || source.isEmpty()) {
-            return Map.of();
-        }
-        Map<String, T> result = HashMap.newHashMap(source.size());
-        source.forEach((key, value) -> {
-            if (key != null && value != null) {
-                result.put(key, function.apply(key, value));
-            }
-        });
-        return Map.copyOf(result);
-    }
-
     /**
-     * Reads the map keys set with environment variables. The maps are bound with
+     * Reads the configured values as they were written. The maps are bound with
      * {@link io.micronaut.core.naming.conventions.StringConvention#RAW} keys, which only sees keys
      * written with the dotted property prefix, so {@code MICRONAUT_METRICS_ENABLE_JVM} would be
-     * missed.
+     * missed. Their values are also converted leniently: a list element that is not a number is
+     * dropped and a key whose value is not an integer or a duration is left out. The keys are
+     * therefore read from every property source, and every value is read from the environment as
+     * written and converted by the filter, which reports a value it cannot convert with its
+     * property name.
      */
-    private static final class EnvironmentKeys {
+    private static final class RawValues {
 
         private final Environment environment;
         private final Map<String, List<String>> keysByPrefix = new HashMap<>();
 
-        EnvironmentKeys(Environment environment, List<String> prefixes) {
+        RawValues(Environment environment, List<String> prefixes) {
             this.environment = environment;
             // the longest prefix wins: _PERCENTILES_HISTOGRAM_ALL is a percentiles-histogram key, not
             // a percentiles key for the histogram.all meters
@@ -259,6 +304,7 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
             environmentPrefixes.sort(Comparator.comparingInt((Map.Entry<String, String> entry) -> entry.getKey().length()).reversed());
             for (PropertySource propertySource : environment.getPropertySources()) {
                 if (propertySource.getConvention() != PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE) {
+                    addPropertyKeys(propertySource, prefixes);
                     continue;
                 }
                 for (String name : propertySource) {
@@ -276,21 +322,58 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
 
         /**
          * @param prefix     The property prefix of the map
-         * @param configured The map bound with its keys as written
-         * @param type       The value type
-         * @return The map with the keys set with environment variables added. The values are
-         * resolved with the precedence of the property sources.
+         * @param configured The map bound with its keys as written, used for its keys and as the
+         *                   value of a key that cannot be read as written
+         * @param converter  Converts the value of a property, failing with a
+         *                   {@link ConfigurationException} that names the property when it cannot
+         * @return The converted values of the configured keys and of the keys set with environment
+         * variables. The values are resolved with the precedence of the property sources.
          */
-        <T> @Nullable Map<String, T> merge(String prefix, @Nullable Map<String, T> configured, Argument<T> type) {
-            List<String> keys = keysByPrefix.get(prefix);
-            if (keys == null) {
-                return configured;
+        <T> Map<String, T> convert(String prefix, @Nullable Map<String, ?> configured, BiFunction<String, Object, T> converter) {
+            Map<String, @Nullable Object> keys = new LinkedHashMap<>();
+            if (configured != null) {
+                configured.forEach((key, value) -> {
+                    if (key != null) {
+                        keys.put(key, value);
+                    }
+                });
             }
-            Map<String, T> merged = configured != null ? new LinkedHashMap<>(configured) : new LinkedHashMap<>();
-            for (String key : keys) {
-                environment.getProperty(prefix + "." + key, type).ifPresent(value -> merged.put(key, value));
+            for (String key : keysByPrefix.getOrDefault(prefix, List.of())) {
+                keys.putIfAbsent(key, null);
             }
-            return merged;
+            if (keys.isEmpty()) {
+                return Map.of();
+            }
+            Map<String, T> result = HashMap.newHashMap(keys.size());
+            keys.forEach((key, bound) -> {
+                String property = prefix + "." + key;
+                // the bound value is only used if the key cannot be read as written
+                Object value = environment.getProperty(property, Object.class).orElse(bound);
+                if (value != null) {
+                    result.put(key, converter.apply(property, value));
+                }
+            });
+            return Map.copyOf(result);
+        }
+
+        /**
+         * Adds the keys written as dotted properties. The bound map does not contain a key whose
+         * value could not be converted, such as {@code buffer-length.my=seven}.
+         */
+        private void addPropertyKeys(PropertySource propertySource, List<String> prefixes) {
+            for (String name : propertySource) {
+                for (String prefix : prefixes) {
+                    // a prefix ends with a dot, so percentiles. never matches percentiles-histogram.
+                    if (name.length() > prefix.length() + 1 && name.startsWith(prefix) && name.charAt(prefix.length()) == '.') {
+                        String key = name.substring(prefix.length() + 1);
+                        // an element of a list, the list itself is read with its key
+                        if (key.indexOf('[') == -1) {
+                            keysByPrefix.computeIfAbsent(prefix, _ -> new ArrayList<>()).add(key);
+                        }
+                        break;
+                    }
+                }
+            }
         }
 
         private static String toEnvironmentName(String prefix) {
