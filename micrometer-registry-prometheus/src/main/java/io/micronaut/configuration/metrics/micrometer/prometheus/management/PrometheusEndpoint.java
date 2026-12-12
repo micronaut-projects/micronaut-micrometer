@@ -22,17 +22,11 @@ import io.micronaut.scheduling.TaskExecutors;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
-import java.io.UncheckedIOException;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Adds a management endpoint for Prometheus.
@@ -43,7 +37,11 @@ import java.util.concurrent.ForkJoinPool;
 @Endpoint(PrometheusEndpoint.ID)
 public class PrometheusEndpoint {
     public static final String ID = "prometheus";
-    private static final int PIPE_BUFFER_SIZE = 64 * 1024;
+
+    /**
+     * The number of bytes the scrape can advance ahead of the response.
+     */
+    static final int SCRAPE_BUFFER_SIZE = 64 * 1024;
 
     private final PrometheusMeterRegistry prometheusMeterRegistry;
     private final ExecutorService scrapeExecutor;
@@ -57,7 +55,7 @@ public class PrometheusEndpoint {
 
     /**
      * @param prometheusMeterRegistry The meter registry
-     * @param scrapeExecutor The executor used to stream the scrape
+     * @param scrapeExecutor The executor that writes the scrape while the response reads it
      */
     @Inject
     public PrometheusEndpoint(PrometheusMeterRegistry prometheusMeterRegistry,
@@ -80,114 +78,46 @@ public class PrometheusEndpoint {
     /**
      * Scrapes the data.
      *
+     * <p>The scrape is written on the scrape executor through a bounded buffer of {@value #SCRAPE_BUFFER_SIZE}
+     * bytes that the returned stream reads from, so a response holds at most that much of the scrape in memory.
+     * The stream can be read by successive threads, including threads that terminate between reads. A failure of
+     * the scrape is reported by the stream once the buffered data has been read, with the failure as the cause. Closing
+     * the stream early stops the scrape: a queued scrape does not start, a scrape blocked on the full buffer fails,
+     * and the task of a running scrape is cancelled with interruption. Whether the thread of a running scrape is
+     * interrupted depends on the scrape executor, and a meter callback that is already running continues until it
+     * responds to the interruption or returns.</p>
+     *
      * @return the data
      */
     @Read(produces = "text/plain; version=0.0.4")
     public InputStream scrapeStream() {
-        ProducerAwareInputStream inputStream = ProducerAwareInputStream.create();
-        inputStream.start(scrapeExecutor, prometheusMeterRegistry);
-        return inputStream;
+        ScrapePipe pipe = new ScrapePipe(SCRAPE_BUFFER_SIZE);
+        try {
+            // closing the stream cancels the task: a queued scrape does not start, a running one is interrupted
+            pipe.producer(scrapeExecutor.submit(() -> writeScrape(pipe)));
+        } catch (RejectedExecutionException e) {
+            pipe.close();
+            throw e;
+        }
+        return pipe.input();
     }
 
-    private static final class ProducerAwareInputStream extends FilterInputStream {
-        private final PipedOutputStream outputStream;
-        private Future<?> writeFuture;
-
-        ProducerAwareInputStream(PipedInputStream inputStream) throws IOException {
-            super(inputStream);
-            this.outputStream = new PipedOutputStream(inputStream);
-        }
-
-        static ProducerAwareInputStream create() {
-            PipedInputStream inputStream = new PipedInputStream(PIPE_BUFFER_SIZE);
-            try {
-                return new ProducerAwareInputStream(inputStream);
-            } catch (IOException e) {
-                throw new IllegalStateException("Failed to create Prometheus scrape stream", e);
-            }
-        }
-
-        void start(ExecutorService scrapeExecutor, PrometheusMeterRegistry prometheusMeterRegistry) {
-            try {
-                writeFuture = scrapeExecutor.submit(() -> writeScrape(prometheusMeterRegistry));
-            } catch (RuntimeException e) {
-                try {
-                    close();
-                } catch (IOException closeException) {
-                    e.addSuppressed(closeException);
-                }
-                throw e;
-            }
-        }
-
-        private void writeScrape(PrometheusMeterRegistry prometheusMeterRegistry) {
-            try (PipedOutputStream stream = outputStream) {
-                prometheusMeterRegistry.scrape(stream);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-
-        @Override
-        public int read() throws IOException {
-            int read = super.read();
-            verifyProducer(read);
-            return read;
-        }
-
-        @Override
-        public int read(byte[] b, int off, int len) throws IOException {
-            int read = super.read(b, off, len);
-            verifyProducer(read);
-            return read;
-        }
-
-        @Override
-        public void close() throws IOException {
-            IOException closeException = null;
-            try {
-                super.close();
-            } catch (IOException e) {
-                closeException = e;
-            }
-            try {
-                outputStream.close();
-            } catch (IOException e) {
-                if (closeException == null) {
-                    closeException = e;
-                } else {
-                    closeException.addSuppressed(e);
-                }
-            }
-            if (writeFuture != null) {
-                writeFuture.cancel(true);
-            }
-            if (closeException != null) {
-                throw closeException;
-            }
-        }
-
-        private void verifyProducer(int read) throws IOException {
-            if (read == -1) {
-                awaitProducer();
-            }
-        }
-
-        private void awaitProducer() throws IOException {
-            try {
-                writeFuture.get();
-            } catch (CancellationException ignored) {
-                // The consumer closed the stream early.
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IOException("Interrupted while streaming Prometheus scrape", e);
-            } catch (ExecutionException e) {
-                Throwable cause = e.getCause();
-                if (cause instanceof UncheckedIOException uncheckedIOException) {
-                    throw uncheckedIOException.getCause();
-                }
-                throw new IOException("Failed to stream Prometheus scrape", cause);
-            }
+    // the Error is caught only to hand it to the reader, and rethrown
+    @SuppressWarnings("java:S1181")
+    private void writeScrape(ScrapePipe pipe) {
+        boolean completed = false;
+        Throwable failure = null;
+        try {
+            prometheusMeterRegistry.scrape(pipe.output());
+            completed = true;
+        } catch (IOException | RuntimeException e) {
+            failure = e;
+        } catch (Error e) {
+            // the reader gets the error as the cause of its failure, and the task fails with it
+            failure = e;
+            throw e;
+        } finally {
+            pipe.finish(completed, failure);
         }
     }
 }
