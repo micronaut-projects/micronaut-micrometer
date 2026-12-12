@@ -129,7 +129,9 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
      * @param conversionService The conversion service
      * @param methodTaggers Additional tag builders
      * @deprecated Use {@link #TimedInterceptor(MeterRegistry, ConversionService, List, BeanContext)} instead. Without
-     * the bean context, a {@link MeterTag#resolver()} must have a public no-argument constructor and
+     * the bean context, a {@link MeterTag#resolver()} must be annotated with
+     * {@link io.micronaut.core.annotation.Introspected} and have a public no-argument constructor, it is instantiated
+     * from its generated introspection and never by reflection, otherwise its tag value is empty.
      * {@link MeterTag#expression()} only supports {@code #{...}} expressions.
      */
     @Deprecated(since = "6.2.0", forRemoval = true)
