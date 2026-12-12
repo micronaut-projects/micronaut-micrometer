@@ -46,7 +46,7 @@ import static io.micronaut.core.util.StringUtils.TRUE;
 @RequiresMetrics
 @Requires(classes = CurrentHealthStatus.class)
 @Requires(beans = CurrentHealthStatus.class)
-@Requires(property = HealthStatusMetricsBinder.ENABLED, value = TRUE)
+@Requires(bean = HealthStatusMetricsConfiguration.class, beanProperty = "enabled", value = TRUE)
 public class HealthStatusMetricsBinder implements MeterBinder {
 
     /**

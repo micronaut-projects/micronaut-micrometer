@@ -14,7 +14,7 @@ class HealthStatusMetricsBinderSpec extends Specification {
         ApplicationContext ctx = ApplicationContext.run()
 
         expect:
-        !ctx.containsBean(HealthStatusMetricsBinder)
+        !ctx.findBean(HealthStatusMetricsBinder).isPresent()
         !ctx.getBean(MeterRegistry).find('health.status').gauge()
 
         cleanup:
@@ -50,6 +50,27 @@ class HealthStatusMetricsBinderSpec extends Specification {
 
         cleanup:
         ctx.close()
+    }
+
+    void "the health gauge is enabled by a configuration value of #value"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.run(['micronaut.metrics.binders.health.enabled': value])
+
+        expect:
+        ctx.getBean(HealthStatusMetricsConfiguration).enabled() == enabled
+        ctx.findBean(HealthStatusMetricsBinder).isPresent() == enabled
+        (ctx.getBean(MeterRegistry).find('health.status').gauge() != null) == enabled
+
+        cleanup:
+        ctx.close()
+
+        where:
+        value   | enabled
+        'TRUE'  | true
+        'True'  | true
+        'true'  | true
+        'FALSE' | false
+        'false' | false
     }
 
     void "statuses are mapped to values"() {
@@ -93,7 +114,7 @@ class HealthStatusMetricsBinderSpec extends Specification {
         ])
 
         expect:
-        !ctx.containsBean(HealthStatusMetricsBinder)
+        !ctx.findBean(HealthStatusMetricsBinder).isPresent()
 
         cleanup:
         ctx.close()
