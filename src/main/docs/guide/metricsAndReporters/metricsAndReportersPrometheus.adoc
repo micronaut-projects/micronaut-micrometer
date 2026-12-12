@@ -82,3 +82,9 @@ Here you will find the definition of all default metrics exposed by a binder.
 |http_server_requests_seconds_sum|Sum of the duration of every request your application received at an endpoint
 |http_server_requests_seconds_max|Maximum request duration during a time window. The value resets to 0 when a new time window starts. The default time window is two minutes
 |=======
+
+=== Prometheus Exemplars
+
+The Prometheus registry records exemplars with the span that a `io.prometheus.metrics.tracer.common.SpanContext` bean provides. An application can supply its own `SpanContext`, which needs no `Tracer` and decides itself which spans are sampled; it takes precedence over the built-in one. When a Micrometer Tracing `io.micrometer.tracing.Tracer` bean exists and the application has no `SpanContext`, the built-in one supplies the trace and span ids of the current span. Exemplars are only included in the OpenMetrics and protobuf formats. Set `micronaut.metrics.exemplars.enabled` to `false` to disable them, a `SpanContext` bean of the application included. `micronaut.metrics.exemplars.include` applies to the built-in `SpanContext` only: the default, `sampled-traces`, only reports sampled spans, and `all` also reports spans that are not sampled. The built-in `SpanContext` never reports a span without trace and span ids, such as the span of `Tracer.NOOP`. A `io.micrometer.core.instrument.Clock` bean replaces the system clock of the registry.
+
+How often exemplars are sampled is configured with the `io.prometheus.exemplars.*` Prometheus client properties, see above.
