@@ -74,7 +74,7 @@ public class ServerRequestMeterRegistryFilter implements HttpServerFilter {
         Optional<String> routeInfo = RouteAttributes.getRouteMatch(request)
             .filter(UriRouteMatch.class::isInstance)
             .map(UriRouteMatch.class::cast)
-            .map(match -> match.getRouteInfo().getUriMatchTemplate().toPathString());
+            .map(match -> RoutePaths.of(match.getRouteInfo()));
         return routeInfo.orElseGet(() -> BasicHttpAttributes.getUriTemplate(request)
                         .orElse(UNMATCHED_URI));
     }

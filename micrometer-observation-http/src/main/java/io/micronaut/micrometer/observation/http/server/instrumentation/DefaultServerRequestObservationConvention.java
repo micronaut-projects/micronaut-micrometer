@@ -22,6 +22,8 @@ import io.micronaut.core.util.StringUtils;
 import io.micronaut.http.BasicHttpAttributes;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpStatus;
+import io.micronaut.http.uri.RouteTemplate;
+import io.micronaut.http.uri.UriRouteTemplate;
 import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.UriRouteInfo;
 import org.jspecify.annotations.Nullable;
@@ -78,8 +80,13 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
 
     private @Nullable String getRoute(HttpRequest<?> request) {
         if (RouteAttributes.getRouteInfo(request).orElse(null) instanceof UriRouteInfo<?, ?> uriRouteInfo) {
-            // the template computes its path string once and keeps it
-            return uriRouteInfo.getUriMatchTemplate().toPathString();
+            // getUriMatchTemplate() throws for a route whose template is of another template language
+            RouteTemplate template = uriRouteInfo.getRouteTemplate();
+            if (template instanceof UriRouteTemplate uriRouteTemplate) {
+                // the template computes its path string once and keeps it
+                return uriRouteTemplate.getUriMatchTemplate().toPathString();
+            }
+            return template.expression();
         }
         return BasicHttpAttributes.getUriTemplate(request).orElse(null);
     }
