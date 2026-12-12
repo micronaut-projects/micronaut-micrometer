@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    testImplementation 'org.apache.groovy:groovy-json'
     api libs.micrometer.registry.otlp
     implementation(mnGrpc.protobuf.java) // apply com.google.protobuf:protobuf-java directly because the version brought transitively contains a vulnerable version.
 }
