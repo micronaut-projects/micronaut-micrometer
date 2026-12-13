@@ -5,4 +5,24 @@ plugins {
 dependencies {
     api libs.micrometer.registry.otlp
     implementation(mnGrpc.protobuf.java) // apply com.google.protobuf:protobuf-java directly because the version brought transitively contains a vulnerable version.
+    // exemplars are sampled from the current Micrometer Tracing span when a Tracer bean exists
+    compileOnly libs.managed.micrometer.tracing
+    testImplementation libs.managed.micrometer.tracing
+}
+
+// The test classpath has Micrometer Tracing, so the specs that check the registry without it run on a classpath that
+// leaves it out
+def testWithoutTracing = tasks.register('testWithoutTracing', Test) {
+    description = 'Runs the specs that start the registry without Micrometer Tracing on the classpath.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('micrometer-tracing') }
+    // only these classes are loaded: the other specs use Micrometer Tracing
+    include '**/*WithoutTracingSpec*'
+}
+tasks.named('test', Test) {
+    exclude '**/*WithoutTracingSpec*'
+}
+tasks.named('check') {
+    dependsOn testWithoutTracing
 }

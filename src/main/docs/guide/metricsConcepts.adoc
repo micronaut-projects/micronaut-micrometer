@@ -24,6 +24,8 @@ include::{metricscore}/aggregator/MeterRegistryConfigurer.java[]
 snippet::io.micronaut.docs.metrics.configurer.SimpleMeterRegistryConfigurer[tags="imports,class"]
 
 Micronaut can also add common tags to every meter via configuration. The legacy `micronaut.metrics.tags.*` prefix remains supported, and `micronaut.metrics.common-tags.*` is available as a clearer alias.
+When both prefixes configure the same tag key, `micronaut.metrics.common-tags.*` takes precedence.
+A tag whose value resolves to `null` is ignored: it is not added to meters, and a `null` value under `micronaut.metrics.common-tags.*` neither overrides nor removes a value configured for the same key under `micronaut.metrics.tags.*`. For example, with `micronaut.metrics.tags.region=us-east-1` and a `null` `micronaut.metrics.common-tags.region`, meters keep the `region=us-east-1` tag.
 
 [configuration]
 ----
@@ -43,6 +45,49 @@ You can create custom filters similar to the following inside your application. 
 
 .Example
 snippet::io.micronaut.docs.metrics.filter.MeterFilterFactory[tags="imports,class"]
+
+==== Configuring Meters with Properties
+
+Common filters can be declared in configuration instead of code. Every key below ends with a meter name prefix: a key applies to meters whose name equals the prefix or starts with the prefix followed by a dot. When several prefixes match, the most specific (longest) one wins. Where noted, the special key `all` applies to every meter that no other key matches.
+
+[configuration]
+----
+micronaut:
+  metrics:
+    enable:
+      jvm.gc: false
+      http.client: false
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        all: 0.5,0.95,0.99
+      slo:
+        http.server.requests: 100ms,500ms,1s
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s
+----
+
+.Meter filter properties
+|=======
+|*Property* |*Type* |*`all` key* |*Description*
+|`micronaut.metrics.enable.<prefix>` |boolean |yes |Set to `false` to deny meters whose names start with the prefix.
+|`micronaut.metrics.distribution.percentiles-histogram.<prefix>` |boolean |yes |Whether to publish a histogram suitable for computing aggregable percentile approximations.
+|`micronaut.metrics.distribution.percentiles.<prefix>` |list of doubles |yes |Client-side computed percentiles to publish, for example `0.5,0.95,0.99`. They cannot be aggregated across dimensions.
+|`micronaut.metrics.distribution.slo.<prefix>` |list of values |no |Service level objective boundaries.
+|`micronaut.metrics.distribution.minimum-expected-value.<prefix>` |value |no |The minimum value the meter is expected to observe. It bounds the histogram buckets that are published.
+|`micronaut.metrics.distribution.maximum-expected-value.<prefix>` |value |no |The maximum value the meter is expected to observe. It bounds the histogram buckets that are published.
+|`micronaut.metrics.distribution.expiry.<prefix>` |duration |yes |How long samples are accumulated in decaying distribution statistics before they are reset and rotated.
+|`micronaut.metrics.distribution.buffer-length.<prefix>` |integer |yes |The number of histograms to keep in the ring buffer.
+|=======
+
+Values for timers are durations such as `100ms`, `1d` or `PT1S`; a plain number is read as milliseconds. Percentiles must be between `0` and `1`. Every value is checked when the filter is created: a value that cannot be converted, such as `typo` in `0.5,typo`, `seven` for a buffer length or `maybe` for a boolean, fails at startup with an error that names the property, whether it is set in a configuration file or with an environment variable. Values for distribution summaries are plain numbers. Because the unit depends on the meter type, `slo`, `minimum-expected-value` and `maximum-expected-value` do not support the `all` key.
+
+The prefixes keep the case they are written with, so `micronaut.metrics.enable.myApp` applies to the `myApp.requests` meter. Environment variables can set them too: the part after the property name is read as a lower case prefix with `_` as the separator, so `MICRONAUT_METRICS_ENABLE_JVM_GC=false` disables the `jvm.gc` meters and `MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_HTTP_SERVER_REQUESTS=0.5,0.99` sets the percentiles of `http.server.requests`.
+
+The filter only exists when at least one of these properties is set. Like any `MeterFilter`, it is consulted when a meter is first registered and not when values are recorded. It is applied after the other filters, so its distribution settings take precedence over the `micronaut.metrics.binders.web.server` and `micronaut.metrics.binders.web.client` settings, which remain available as shortcuts for the `http.server.requests` and `http.client.requests` meters.
 
 === Meter Binder
 
@@ -78,6 +123,35 @@ The JVM metrics bindings provide several JVM metrics.
 | jvm.threads.peak
 |=======
 
+The following JVM binders can be toggled individually. They are also disabled when `micronaut.metrics.binders.jvm.enabled` is `false`.
+
+.Additional JVM binders
+|=======
+|*Property* |*Default* |*Metrics provided* |*Notes*
+|`micronaut.metrics.binders.jvm.info.enabled` |`true` |`jvm.info` |The JVM version, vendor and runtime as tags.
+|`micronaut.metrics.binders.jvm.compilation.enabled` |`true` |`jvm.compilation.time` |Nothing is registered when the JVM does not report JIT compilation time, for example in a native image.
+|`micronaut.metrics.binders.jvm.heap-pressure.enabled` |`true` |`jvm.gc.overhead`, `jvm.memory.usage.after.gc` |Listens to garbage collection notifications and is stopped when the application shuts down. Not available in a native image.
+|`micronaut.metrics.binders.jvm.deadlock.enabled` |`false` |`jvm.threads.deadlocked`, `jvm.threads.deadlocked.monitor` |Each read of the gauges searches the JVM for deadlocked threads, which can be expensive, so the binder is disabled by default. Not available in a native image, where the search for monitor deadlocks always returns no threads.
+|=======
+
+===== Virtual Thread Metrics
+
+When `io.micrometer:micrometer-java21` is on the classpath, metrics about virtual threads are registered. They are read from JDK Flight Recorder events through a recording stream that is closed when the application shuts down. They are not available in a native image, nor on a runtime without the `jdk.jfr` module.
+
+dependency:micrometer-java21[groupId="io.micrometer"]
+
+*Control Property*: `micronaut.metrics.binders.virtual-threads.enabled` (default `true` when the dependency is present)
+
+.Metrics provided
+|=======
+|*Name*
+| jvm.threads.virtual.pinned
+| jvm.threads.virtual.submit.failed
+| jvm.threads.virtual.live
+| jvm.threads.virtual.parallelism
+| jvm.threads.virtual.pool.size
+|=======
+
 ===== Web Metrics
 
 There is a default web filter provided for web metrics. All routes, status codes, methods, and exceptions are timed and counted.
@@ -87,14 +161,63 @@ There is a default web filter provided for web metrics. All routes, status codes
 NOTE: CORS preflight requests that are handled before application route matching are not recorded as normal server request metrics.
 This avoids creating `http.server.requests` metrics with high-cardinality URI tags when no route template is available for the `OPTIONS` request.
 
+.When requests are recorded
+Each request is recorded exactly once.
+
+* A server request is timed from the moment it enters the filter chain until its response has been completely written, including a streamed body (for example a `Publisher` or `Flux` returned by a controller). If the client disconnects while the body is streamed, the request is recorded when the connection closes, with the status of the response. If writing the body fails before anything was sent, the request is recorded with the error response that replaced it. WebSocket upgrade requests are recorded when the response filters run, and so are the requests of a server whose requests do not support release callbacks (`LifecycleHttpRequest`, which the Netty server supports): for those, the timer ends when the response filters run, before a streamed body is written.
+* A client request is recorded when its response or failure is received, or when the request is cancelled before that. A cancelled request is recorded with the status `CLIENT_ERROR` and the exception `CancellationException`.
+
+NOTE: Because the server timer is recorded once the response has been written, it can be recorded slightly after the client received the response. Tests that check `http.server.requests` right after a call returns should poll, for example with `PollingConditions` or Awaitility.
+
 .Filter Path
 If enabled, by default the path `/**` is intercepted. To change which paths are run through the filter for the server, set `micronaut.metrics.http.path`. For the client, set `micronaut.metrics.http.client.path`.
+
+.Excluding paths
+To avoid recording some requests, for example health checks or scrapes of the Prometheus endpoint, list regular expressions of the paths to exclude. A request is not recorded when its path matches one of the expressions entirely. Set `micronaut.metrics.http.exclusions` for the server and `micronaut.metrics.http.client.exclusions` for the client:
+
+[configuration]
+----
+micronaut:
+  metrics:
+    http:
+      exclusions:
+        - /health.*
+        - /prometheus
+      client:
+        exclusions:
+          - /internal/.*
+----
+
+Alternatively, a `MeterFilter` bean can deny the meters of some URIs, for example `MeterFilter.deny(id -> id.getName().startsWith("http.server.requests") && "/health".equals(id.getTag("uri")))`.
+
+.Client service ID tag
+The `http.client.requests` timers always have the `serviceId` tag, so that all the client timers have the same tag keys, which some registries such as Prometheus require. It is the ID of the service of a declarative client (`embedded-server` for a client of the application's own server), and `none` for a client without a service ID, for example one created with `HttpClient.create(url)`.
 
 .Client error URI reporting
 
 By default, client URIs are captured when an error is handled.
 This can cause trouble in some monitoring tools due to a large amount of distinct URIs captured.
 This URI capturing can be disabled by setting `micronaut.metrics.binders.web.client-errors-uris.enabled` to `false`.
+
+.Custom tags
+
+To add request-aware custom tags to the built-in HTTP server and client metrics, create a bean that implements `HttpMetricsTagProvider`.
+Each provider is invoked once per request, when Micronaut records `http.server.requests` or `http.client.requests`: with the final response of a server request, and with the response or the failure of a client request (the response is `null` when the client request failed without one or was cancelled).
+A tag of a provider replaces a default tag with the same key.
+Without provider beans, the web metrics do no extra work.
+
+NOTE: The tags must have a low cardinality: every distinct combination of tag values creates a new timer.
+
+NOTE: A provider must return the same tag keys for every request: some registries, such as Prometheus, require all the meters of a name to have the same tag keys, and do not register a timer whose keys differ. Rather than omit a tag whose value is missing, for example when a header is absent, give it a fallback value such as `none`.
+
+WARNING: A provider must not throw: if it does, the providers that follow it are not called and the request is not recorded, the failure being logged as a warning. Return a fallback value, such as `unknown`, when a value cannot be resolved.
+
+NOTE: The providers apply to the web metrics filters only. The Micrometer Observation HTTP module (`micronaut-micrometer-observation-http`) disables the web metrics filter of each side, server or client, on which observation is enabled, so the providers add no tags there: customize the observations with a `ServerRequestObservationConvention` or `ClientRequestObservationConvention` bean instead.
+
+.HttpMetricsTagProvider Example
+snippet::io.micronaut.docs.metrics.tags.TenantTagProvider[tags="imports,class"]
+
+The example maps the header to a fixed set of values, with `other` for any tenant it does not know, so that a client cannot create a timer for each value it sends, and `none` when the header is absent, so that every request has the `tenant` tag.
 
 .Customizing
 
@@ -129,6 +252,33 @@ micronaut:
 | http.server.requests
 | http.client.requests
 |=======
+
+.Limiting URI tags
+
+The `uri` tag of the HTTP meters uses the route template (for example `/books/{id}`), so its number of values is normally bounded by the number of routes. Client requests without a URI template share a fallback value (`UNKNOWN` for the HTTP metrics filters and `none` for observations), so calling distinct absolute URLs does not add values either.
+The number of values is unbounded when the `uri` tag is computed from concrete paths, for example by a custom `ObservationConvention` that tags each request with its concrete path. Then every distinct path creates a new time series.
+To protect the meter registry and the monitoring backend, you can cap the number of distinct `uri` values of the `http.server.requests` and `http.client.requests` meters (their `.active` long task timers share the same limit; other meters, such as a custom `http.server.requests.retries` counter, are not affected). Once the limit is reached, meters with new `uri` values are not registered and a warning is logged once. The limits are also exposed as the `maxUriTags` property of the `HttpServerMeterConfig` and `HttpClientMeterConfig` beans.
+
+[configuration]
+----
+micronaut:
+  metrics:
+    binders:
+      web:
+        server:
+          max-uri-tags: 100
+        client:
+          max-uri-tags: 100
+----
+
+.URI tag limit properties
+|=======
+|*Property* |*Type* |*Default* |*Description*
+|`micronaut.metrics.binders.web.server.max-uri-tags` |integer |not set (disabled) |The maximum number of distinct `uri` tag values of the `http.server.requests` meters. Zero or a negative value disables the limit.
+|`micronaut.metrics.binders.web.client.max-uri-tags` |integer |not set (disabled) |The maximum number of distinct `uri` tag values of the `http.client.requests` meters. Zero or a negative value disables the limit.
+|=======
+
+The limits match meters by name, so they also apply to the meters of the <<observation, Micrometer Observation HTTP>> module, including the `http.server.requests.active` long task timers. They are implemented as meter filters, so they are consulted when a meter is registered, but not when an existing meter is looked up again. A denied meter, however, has no registry entry: once the limit is reached, each later request whose `uri` value was denied, including repeated requests for the same URI, registers its meters again and runs the guard again, which takes a short lock on the set of known values.
 
 ===== System Metrics
 
@@ -175,6 +325,118 @@ The file descriptor metrics bindings provide system file descriptor metrics.
 | process.files.max
 |=======
 
+===== Disk Space Metrics
+
+The disk space metrics bindings report the free and total space of the file system of each configured path. Each meter has a `path` tag with the absolute path.
+
+[configuration]
+----
+micronaut:
+  metrics:
+    binders:
+      disk-space:
+        paths:
+          - .
+          - /var/data
+----
+
+.Disk space properties
+|=======
+|*Property* |*Type* |*Default* |*Description*
+|`micronaut.metrics.binders.disk-space.enabled` |boolean |`true` |Whether disk space metrics are enabled.
+|`micronaut.metrics.binders.disk-space.paths` |list of paths |`.` (the working directory) |The paths whose file system is reported.
+|=======
+
+.Metrics provided
+|=======
+|*Name*
+| disk.free
+| disk.total
+|=======
+
+===== Startup Time Metrics
+
+The startup time metrics report how long the application took to start, measured as the JVM uptime when the event is published, so they include the time spent before the application context was created.
+
+* `application.started.time` is registered when the application context has started.
+* `application.ready.time` is registered when an embedded application, such as the HTTP server, has started. If the application has no embedded application, it has the same value as `application.started.time`.
+
+Both gauges have a `main.application.class` tag when the JVM reports the main class. The tag is omitted when the application was started with `java -jar` or in a native image.
+
+*Control Property*: `micronaut.metrics.binders.startup.enabled` (default `true`)
+
+.Metrics provided
+|=======
+|*Name*
+| application.started.time
+| application.ready.time
+|=======
+
+===== SSL Certificate Metrics
+
+When certificates are configured through certificate providers (`micronaut.certificate.*`, for example `micronaut.certificate.file.<name>` or `micronaut.certificate.self-signed.<name>`), the `ssl.chain.expiry` gauge reports, for each certificate chain, the number of seconds until the certificate that expires first in the chain expires. The value is negative once the certificate has expired, so you can alert before certificates expire.
+
+.Tags of `ssl.chain.expiry`
+|=======
+|*Tag* |*Description*
+|`provider` |The name of the certificate provider.
+|`store` |`key-store` or `trust-store`. The trust store is only reported when the provider has a trust store that is separate from its key store.
+|`chain` |The alias of the entry in the store.
+|`certificate` |The serial number, in hexadecimal, of the certificate that expires first in the chain.
+|=======
+
+A provider is reported once the application has created it, for example because the HTTP server uses it (`micronaut.server.ssl.key-name`). Reloaded certificates are picked up when the provider publishes them, and the gauges of replaced certificates are removed. When a published key store cannot be read, a warning is logged and the gauges keep the last complete reading of that store. Only the expiry dates are kept, so reading the gauge does not read the key store.
+
+NOTE: Key stores configured directly with `micronaut.ssl.key-store.*` or `micronaut.server.ssl.key-store.*` are not reported; configure them as a certificate provider to get expiry metrics.
+
+*Control Property*: `micronaut.metrics.binders.ssl.enabled` (default `true` when a certificate provider is configured)
+
+.Metrics provided
+|=======
+|*Name*
+| ssl.chain.expiry
+|=======
+
+===== Health Status Metrics
+
+The `health.status` gauge reports the current health status of the application, so that you can alert on it from your monitoring system.
+
+.Values of `health.status`
+|=======
+|*Value* |*Status*
+|`3` |`UP`
+|`2` |`OUT_OF_SERVICE`
+|`1` |`DOWN`, or any other status that is not operational
+|`0` |`UNKNOWN`, or any other status
+|=======
+
+The gauge reads the `CurrentHealthStatus` bean and does not run the health indicators when it is read. The health monitor of the `micronaut-management` module updates that status periodically, so enable it, otherwise the gauge only reflects the last status set by the application:
+
+[configuration]
+----
+micronaut:
+  metrics:
+    binders:
+      health:
+        enabled: true
+  health:
+    monitor:
+      enabled: true
+      interval: 30s
+----
+
+NOTE: The health monitor runs when an embedded server is present and `micronaut.application.name` is set.
+
+IMPORTANT: `CurrentHealthStatus` starts at `UP`, so the gauge reads `3` before the first health check has run, and keeps reading `3` if nothing updates the status, for example when the health monitor is not running. Do not treat an early `3` as proof that the health indicators passed.
+
+*Control Property*: `micronaut.metrics.binders.health.enabled` (default `false`)
+
+.Metrics provided
+|=======
+|*Name*
+| health.status
+|=======
+
 ===== Logback Metrics
 
 The logging metrics bindings provide logging metrics if using https://logback.qos.ch/[Logback].
@@ -185,6 +447,18 @@ The logging metrics bindings provide logging metrics if using https://logback.qo
 |=======
 |*Name*
 | logback.events
+|=======
+
+===== Log4j 2 Metrics
+
+The logging metrics bindings provide logging metrics if using https://logging.apache.org/log4j/2.x/[Log4j 2], that is when `org.apache.logging.log4j:log4j-core` is on the classpath and implements the Log4j API. They are not registered when the Log4j API is routed to another logging framework, for example with `log4j-to-slf4j`. The filter that the binder adds to the Log4j configuration is removed when the application shuts down.
+
+*Control Property*: `micronaut.metrics.binders.log4j2.enabled` (default `true`)
+
+.Metrics provided
+|=======
+|*Name*
+| log4j2.events
 |=======
 
 ===== Hibernate Metrics
@@ -250,17 +524,36 @@ If you use `io.micronaut.sql:micronaut-jdbc-tomcat` or `io.micronaut.sql:microna
 Currently, the following binders are provided to instrument Netty event loops and server channels:
 
 * *Executor binder*: When `micronaut.metrics.binders.executor.enabled` is enabled, configured Netty event loop groups also expose `executor.queued` and `executor.pool.size` metrics tagged with the event loop group name.
-* *Netty queue binder*: Instrument and expose Netty event loop queue metrics for event loop groups used by the server and HTTP clients; use `micronaut.metrics.binders.netty.queues.enabled` to toggle. Default is *false*. The queues' size and tasks wait and execution time are exposed.
-* *ByteBufAllocatorMetricsBinder*: Expose `ByteBuf` default allocators (https://netty.io/4.1/api/io/netty/buffer/ByteBufAllocatorMetric.html[UnpooledByteBufAllocator], https://netty.io/4.1/api/io/netty/buffer/PooledByteBufAllocatorMetric.html[PooledByteBufAllocator]) metrics; use `micronaut.metrics.binders.netty.bytebuf-allocators.enabled` to toggle. Default is *false*.
+* *Netty queue binder*: Instrument and expose Netty event loop queue metrics for event loop groups used by the server and HTTP clients; use `micronaut.metrics.binders.netty.queues.enabled` to toggle. Default is *false*. The queues' size and tasks wait and execution time are exposed, tagged with the `group` of the event loop: `worker` for the server's worker group, `parent` for its acceptor group (the group the server looks up by name: `parent` by default, or the group `micronaut.server.netty.parent.event-loop-group` names), and the configured name for other groups, such as the `micronaut.netty.event-loops.*` group an HTTP client selects with `micronaut.http.services.*.event-loop-group`.
++
+NOTE: The queues are instrumented for the event loop groups configured with `micronaut.netty.event-loops.*`, and for the server's worker group, except for groups configured with `loom-carrier: true`: Micronaut Core does not apply the queue instrumentation to them. When no group has the name the server looks up for its acceptor group (`parent` by default), the server creates its own acceptor group, and that group is not instrumented. Configure it, for example with `micronaut.netty.event-loops.parent.num-threads: 1`, to get the `parent` queue metrics. Likewise, the server's worker group is instrumented when it is a configured group: the `default` group, or the group `micronaut.server.netty.worker.event-loop-group` names. When that property names a group that is not configured with `micronaut.netty.event-loops.<name>`, the server creates its own worker group, and that group is not instrumented. Configure the group with `micronaut.netty.event-loops.<name>` to get the `worker` queue metrics.
+* *ByteBufAllocatorMetricsBinder*: Expose `ByteBuf` default allocators (https://netty.io/4.2/api/io/netty/buffer/ByteBufAllocatorMetric.html[UnpooledByteBufAllocator], https://netty.io/4.2/api/io/netty/buffer/PooledByteBufAllocatorMetric.html[PooledByteBufAllocator], https://netty.io/4.2/api/io/netty/buffer/AdaptiveByteBufAllocator.html[AdaptiveByteBufAllocator]) metrics; use `micronaut.metrics.binders.netty.bytebuf-allocators.enabled` to toggle. Default is *false*.
+The server and the HTTP clients use Netty's default allocator, which the `io.netty.allocator.type` system property selects. Since Netty 4.2 the default allocator is the adaptive allocator (`alloc=adaptive`); the pooled allocator (`alloc=pooled`) is only metered when it is the default allocator (`-Dio.netty.allocator.type=pooled`).
 You can customize what metrics are exposed using `micronaut.metrics.binders.netty.bytebuf-allocators.metrics`. By default, all available metrics are exposed. These flags are supported:
-** `POOLED_ALLOCATOR`: expose `PooledByteBufAllocator` metrics,
+** `ADAPTIVE_ALLOCATOR`: expose `AdaptiveByteBufAllocator` metrics, when it is the default allocator,
+** `POOLED_ALLOCATOR`: expose `PooledByteBufAllocator` metrics, when it is the default allocator,
 ** `UNPOOLED_ALLOCATOR`: expose `UnpooledByteBufAllocator` metrics,
 ** `POOLED_ARENAS`: expose `PooledByteBufAllocator` pooled arenas metrics (requires `POOLED_ALLOCATOR`),
 ** `POOLED_ARENAS_SUBPAGES`: expose `PooledByteBufAllocator` pooled arenas sub pages metrics (requires `POOLED_ARENAS`),
 ** `POOLED_ARENAS_CHUNKLISTS`: expose `PooledByteBufAllocator` pooled arenas chunk lists metrics (requires `POOLED_ARENAS`),
 ** `POOLED_ARENAS_CHUNKS`: expose `PooledByteBufAllocator` pooled arenas chunks metrics (requires `POOLED_ARENAS_CHUNKLISTS`).
-* *NettyMetricsPipelineBinder*: Instrument Netty's channel, use `micronaut.metrics.binders.netty.channels.enabled` to toggle. Default is *false*.
+* *NettyMetricsPipelineBinder*: Instrument Netty's connection channels (HTTP/1.1, h2c and HTTP/2 over TLS; for HTTP/3 the UDP channel of the listener), use `micronaut.metrics.binders.netty.channels.enabled` to toggle. Default is *false*.
 The provided metrics include the channel count, current active channel count, channel error count, bytes read and written.
+
+===== HTTP Client Pool Metrics
+
+The connection pools of the Netty HTTP clients can be instrumented with `micronaut.metrics.binders.web.client.pool.enabled=true`. Default is *false*. The meters cover the connections and requests of the Netty HTTP clients that the application context manages, such as injected and declarative clients and clients created with `ApplicationContext.createBean(HttpClient.class, ...)`, and every per-host pool of those clients. Clients created outside the context, for example with `HttpClient.create(...)`, do not use the context's customizers and are not counted. They have no client or host tag, so the per-host pools that a client creates and evicts never leave meters behind. WebSocket connections are not pool connections and are not counted.
+
+.HTTP Client Pool Metrics provided
+|=======
+|*Name* |*Type* |*Tags* |*Description*
+| http.client.pool.connections | Gauge | `state=open` | Connections that the pools can use
+| http.client.pool.connections | Gauge | `state=pending` | Connection attempts in progress, until the TLS handshake and the protocol negotiation are done
+| http.client.pool.connections.created | Counter | `protocol` (`http/1.1`, `h2`, `h3`) | Connections established
+| http.client.pool.connections.create.time | Timer | `protocol` (`http/1.1`, `h2`, `h3`) | Time from the start of a connection attempt until the connection is established
+| http.client.pool.connections.failed | Counter | | Connection attempts that closed before the connection was established. An attempt whose setup fails before the client identifies the channel as a pool connection is not counted: for example a plaintext HTTP/1 attempt with a log level that Netty does not support, which the client closes before connecting. The H2C initializers identify the channel as a pool connection before they set up the frame codec, so the same failure of an H2C attempt is counted
+| http.client.pool.requests | Gauge | `state=active` | Requests running on a pool connection
+|=======
 
 == Adding Custom Metrics
 

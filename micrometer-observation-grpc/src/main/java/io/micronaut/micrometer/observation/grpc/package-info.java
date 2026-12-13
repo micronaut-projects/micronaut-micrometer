@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 /**
- * Micrometer observations (metrics and tracing) for gRPC servers and clients.
+ * Observation instrumentation for gRPC servers and clients.
  *
  * @since 6.1.3
  */
