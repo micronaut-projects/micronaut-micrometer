@@ -14,6 +14,7 @@ import org.reflections.Reflections
 import spock.lang.IgnoreIf
 import spock.lang.Specification
 import spock.lang.Unroll
+import spock.util.environment.OperatingSystem
 
 import java.lang.reflect.Type
 
@@ -77,6 +78,8 @@ class MetricsEndpointSpec extends Specification {
         when:
         def response = client.exchange("/metrics", Map)
         Map result = response.body()
+        // the file descriptor and load average meters are not registered on Windows
+        boolean unix = !OperatingSystem.current.windows
 
         then:
         response.code() == OK.code
@@ -98,8 +101,8 @@ class MetricsEndpointSpec extends Specification {
 
         result.names.contains("logback.events") == logbackEnabled
 
-        result.names.contains("process.files.max") == filesEnabled
-        result.names.contains("process.files.open") == filesEnabled
+        result.names.contains("process.files.max") == (filesEnabled && unix)
+        result.names.contains("process.files.open") == (filesEnabled && unix)
 
         result.names.contains("process.start.time") == uptimeEnabled
         result.names.contains("process.uptime") == uptimeEnabled
@@ -107,7 +110,7 @@ class MetricsEndpointSpec extends Specification {
         result.names.contains("process.cpu.usage") == processorEnabled
         result.names.contains("system.cpu.count") == processorEnabled
         result.names.contains("system.cpu.usage") == processorEnabled
-        result.names.contains("system.load.average.1m") == processorEnabled
+        result.names.contains("system.load.average.1m") == (processorEnabled && unix)
 
         where:
         jvmEnabled | logbackEnabled | uptimeEnabled | processorEnabled | filesEnabled
