@@ -16,6 +16,9 @@
 /**
  * Observation instrumentation for gRPC servers and clients.
  *
- * @since 6.2.0
+ * @since 6.1.3
  */
+@NullMarked
 package io.micronaut.micrometer.observation.grpc;
+
+import org.jspecify.annotations.NullMarked;

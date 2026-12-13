@@ -6,7 +6,9 @@ To include this module in your project, add the following dependency:
 
 dependency:micronaut-micrometer-observation-grpc[groupId="io.micronaut.micrometer", scope="implementation"]
 
-The module registers Micrometer's `ObservationGrpcServerInterceptor` as a `ServerInterceptor` bean and `ObservationGrpcClientInterceptor` as a `ClientInterceptor` bean. Micronaut gRPC applies these beans to the gRPC server and to the managed channels it creates. Observations are named `grpc.server` and `grpc.client` and have the low-cardinality keys `rpc.service`, `rpc.method`, `grpc.status_code` and `rpc.type`.
+The module registers Micrometer's `ObservationGrpcServerInterceptor` as a `ServerInterceptor` bean and `ObservationGrpcClientInterceptor` as a `ClientInterceptor` bean. Micronaut gRPC applies these beans to the gRPC server and to the managed channels it creates. Observations are named `grpc.server` and `grpc.client` and have the low-cardinality keys `rpc.service`, `rpc.method`, `grpc.status_code` and `rpc.type`. The interceptors run ahead of interceptors with the default order, so calls that another interceptor rejects or fails are observed too.
+
+On the client, the observations also have the `net.peer.name` and `net.peer.port` low-cardinality keys; on the server these two are high-cardinality keys that only appear on spans. Micrometer's `GrpcObservationDocumentation` also defines an `rpc.error_code` key, which the default conventions do not set.
 
 .gRPC observation properties
 |=======
@@ -15,7 +17,9 @@ The module registers Micrometer's `ObservationGrpcServerInterceptor` as a `Serve
 |`micrometer.observation.grpc.client.enabled` |boolean |`true` |Whether gRPC client calls are observed.
 |=======
 
-To customize the observation names or key-values, register a bean of type `GrpcServerObservationConvention` or `GrpcClientObservationConvention`. It replaces the default convention.
+To customize the observation names or key-values, register a bean of type `GrpcServerObservationConvention` or `GrpcClientObservationConvention`. It replaces the default convention. Register at most one bean of each convention type: two beans of the same type fail startup with a `NonUniqueBeanException`, unless one of them is annotated with `@Primary`.
+
+NOTE: If another gRPC tracing interceptor is also installed, for example the one from Micronaut Tracing, each call is traced twice and produces duplicate spans. Use only one of them.
 
 === Relation to gRPC metrics
 

@@ -24,6 +24,7 @@ import io.micrometer.core.instrument.binder.grpc.ObservationGrpcServerIntercepto
 import io.micrometer.observation.ObservationRegistry;
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.core.order.Ordered;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -34,6 +35,9 @@ import org.jspecify.annotations.Nullable;
  * {@link ClientInterceptor} bean to the managed channels it creates. A
  * {@link GrpcServerObservationConvention} or {@link GrpcClientObservationConvention} bean replaces
  * the default convention.</p>
+ *
+ * <p>The interceptors have the order {@link #ORDER}, ahead of interceptors with the default order,
+ * so that calls that another interceptor rejects or fails are observed too.</p>
  *
  * <p>When an interceptor is enabled, the corresponding {@code MetricCollecting*Interceptor} of
  * {@code micronaut-micrometer-core} is not created, so that calls are not measured twice.</p>
@@ -60,6 +64,12 @@ public class ObservationGrpcInterceptorFactory {
     public static final String CLIENT_ENABLED = PREFIX + ".client.enabled";
 
     /**
+     * The order of the observation interceptors: ahead of interceptors with the default order, so
+     * that calls they reject or fail are observed too.
+     */
+    public static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 1000;
+
+    /**
      * Creates the gRPC server observation interceptor.
      *
      * @param observationRegistry The observation registry
@@ -71,7 +81,7 @@ public class ObservationGrpcInterceptorFactory {
     @Requires(condition = ObservationGrpcServerCondition.class)
     public ObservationGrpcServerInterceptor observationGrpcServerInterceptor(ObservationRegistry observationRegistry,
                                                                              @Nullable GrpcServerObservationConvention convention) {
-        var interceptor = new ObservationGrpcServerInterceptor(observationRegistry);
+        var interceptor = new OrderedObservationGrpcServerInterceptor(observationRegistry);
         if (convention != null) {
             interceptor.setCustomConvention(convention);
         }
@@ -90,10 +100,40 @@ public class ObservationGrpcInterceptorFactory {
     @Requires(condition = ObservationGrpcClientCondition.class)
     public ObservationGrpcClientInterceptor observationGrpcClientInterceptor(ObservationRegistry observationRegistry,
                                                                              @Nullable GrpcClientObservationConvention convention) {
-        var interceptor = new ObservationGrpcClientInterceptor(observationRegistry);
+        var interceptor = new OrderedObservationGrpcClientInterceptor(observationRegistry);
         if (convention != null) {
             interceptor.setCustomConvention(convention);
         }
         return interceptor;
+    }
+
+    /**
+     * The server interceptor with the order {@link #ORDER}.
+     */
+    private static final class OrderedObservationGrpcServerInterceptor extends ObservationGrpcServerInterceptor implements Ordered {
+
+        OrderedObservationGrpcServerInterceptor(ObservationRegistry observationRegistry) {
+            super(observationRegistry);
+        }
+
+        @Override
+        public int getOrder() {
+            return ORDER;
+        }
+    }
+
+    /**
+     * The client interceptor with the order {@link #ORDER}.
+     */
+    private static final class OrderedObservationGrpcClientInterceptor extends ObservationGrpcClientInterceptor implements Ordered {
+
+        OrderedObservationGrpcClientInterceptor(ObservationRegistry observationRegistry) {
+            super(observationRegistry);
+        }
+
+        @Override
+        public int getOrder() {
+            return ORDER;
+        }
     }
 }
