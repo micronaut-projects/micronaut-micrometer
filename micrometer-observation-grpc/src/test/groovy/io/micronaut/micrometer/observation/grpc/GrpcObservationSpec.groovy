@@ -19,14 +19,15 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
 import io.micrometer.core.instrument.binder.grpc.DefaultGrpcClientObservationConvention
 import io.micrometer.core.instrument.binder.grpc.DefaultGrpcServerObservationConvention
+import io.micrometer.core.instrument.binder.grpc.ObservationGrpcClientInterceptor
+import io.micrometer.core.instrument.binder.grpc.ObservationGrpcServerInterceptor
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
-import io.micronaut.core.io.socket.SocketUtils
+import io.micronaut.context.env.PropertySource
 import io.micronaut.core.order.Ordered
 import io.micronaut.grpc.annotation.GrpcChannel
-import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.runtime.server.EmbeddedServer
 import jakarta.inject.Singleton
 import spock.lang.Specification
@@ -80,13 +81,13 @@ class GrpcObservationSpec extends Specification {
         def context = server.applicationContext
 
         when:
-        ServerInterceptor serverInterceptor = context.getBean(ServerInterceptor, Qualifiers.byName('grpc-server-observation'))
-        ClientInterceptor clientInterceptor = context.getBean(ClientInterceptor, Qualifiers.byName('grpc-client-observation'))
+        ServerInterceptor serverInterceptor = context.getBean(ObservationGrpcServerInterceptor)
+        ClientInterceptor clientInterceptor = context.getBean(ObservationGrpcClientInterceptor)
 
         then:
-        (serverInterceptor as Ordered).order == GrpcObservationFactory.ORDER
-        (clientInterceptor as Ordered).order == GrpcObservationFactory.ORDER
-        GrpcObservationFactory.ORDER < 0
+        (serverInterceptor as Ordered).order == ObservationGrpcInterceptorFactory.ORDER
+        (clientInterceptor as Ordered).order == ObservationGrpcInterceptorFactory.ORDER
+        ObservationGrpcInterceptorFactory.ORDER < 0
 
         cleanup:
         server?.close()
@@ -166,14 +167,14 @@ class GrpcObservationSpec extends Specification {
     void "server and client observations can be turned off separately"() {
         given:
         EmbeddedServer server = start([
-                (GrpcObservationFactory.SERVER_ENABLED): serverEnabled,
-                (GrpcObservationFactory.CLIENT_ENABLED): clientEnabled,
+                (ObservationGrpcInterceptorFactory.SERVER_ENABLED): serverEnabled,
+                (ObservationGrpcInterceptorFactory.CLIENT_ENABLED): clientEnabled,
         ])
         def context = server.applicationContext
 
         expect:
-        context.containsBean(ServerInterceptor, Qualifiers.byName('grpc-server-observation')) == serverEnabled
-        context.containsBean(ClientInterceptor, Qualifiers.byName('grpc-client-observation')) == clientEnabled
+        context.containsBean(ObservationGrpcServerInterceptor) == serverEnabled
+        context.containsBean(ObservationGrpcClientInterceptor) == clientEnabled
 
         cleanup:
         server?.close()
@@ -187,15 +188,15 @@ class GrpcObservationSpec extends Specification {
     }
 
     private static EmbeddedServer start(Map<String, Object> extra) {
-        int port = SocketUtils.findAvailableTcpPort()
-        ApplicationContext.run(EmbeddedServer, [
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, [
                 'spec.name'                      : 'GrpcObservationSpec',
-                'grpc.server.port'               : port,
-                'grpc.channels.observed.address'  : "localhost:$port".toString(),
+                'grpc.server.port'               : 0,
                 'grpc.channels.observed.plaintext': true,
-                // micronaut-micrometer-core also ships Micrometer's MetricCollecting* gRPC interceptors
-                'micronaut.metrics.binders.grpc.enabled': false,
         ] + extra)
+        // the channel is configured when the Client bean is first created, after the server has bound its port
+        server.applicationContext.environment.addPropertySource(PropertySource.of('spec-channel',
+                ['grpc.channels.observed.address': "localhost:${server.port}".toString()]))
+        server
     }
 
     private static CallOptions options() {

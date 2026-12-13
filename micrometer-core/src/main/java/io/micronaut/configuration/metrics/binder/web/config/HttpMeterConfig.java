@@ -26,6 +26,7 @@ public abstract class HttpMeterConfig {
     private Double min = null;
     private Double max = null;
     private Double[] slos = new Double[]{};
+    private int maxUriTags;
 
     /**
      * Default is empty.
@@ -105,5 +106,25 @@ public abstract class HttpMeterConfig {
      */
     public void setSlos(Double[] slos) {
         this.slos = slos;
+    }
+
+    /**
+     * Default: 0 (no limit).
+     * @return The maximum number of distinct {@code uri} tag values of the requests meters. Once it is reached,
+     * meters with new {@code uri} values are not registered. A value of zero or less disables the limit.
+     * @since 6.2.0
+     */
+    public int getMaxUriTags() {
+        return maxUriTags;
+    }
+
+    /**
+     * Default: 0 (no limit).
+     * @param maxUriTags The maximum number of distinct {@code uri} tag values of the requests meters. Once it is
+     * reached, meters with new {@code uri} values are not registered. A value of zero or less disables the limit.
+     * @since 6.2.0
+     */
+    public void setMaxUriTags(int maxUriTags) {
+        this.maxUriTags = maxUriTags;
     }
 }

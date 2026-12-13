@@ -1,5 +1,9 @@
 pluginManagement {
     repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -39,8 +43,11 @@ include 'micrometer-registry-prometheus-pushgateway'
 include 'micrometer-registry-signalfx'
 include 'micrometer-registry-stackdriver'
 include 'micrometer-registry-statsd'
+include 'micrometer-test'
 include 'test-suite:micronaut-serialization'
 include 'test-suite:test-observation-datasource'
+include 'test-suite:test-prometheus-graal'
+include 'test-suite-dev-reload'
 
 // documentation test suites (sources of the user guide `snippet::` macros)
 include 'test-suite'
@@ -48,14 +55,22 @@ include 'test-suite-groovy'
 include 'test-suite-kotlin'
 include 'test-suite-python'
 
+// micrometer-observation-kafka implements the KafkaConsumerProcessingObserver SPI of micronaut-kafka 6.3
+include 'micrometer-observation-kafka'
+
+// JMH benchmarks: not published, not part of the BOM
+include 'benchmarks'
+
 enableFeaturePreview 'TYPESAFE_PROJECT_ACCESSORS'
 
 micronautBuild {
     useStandardizedProjectNames = true
+    nonStandardProjectNamePrefixes.add('benchmarks')
     importMicronautCatalog()
     importMicronautCatalog("micronaut-aws")
     importMicronautCatalog("micronaut-cache")
     importMicronautCatalog("micronaut-grpc")
+    importMicronautCatalog("micronaut-kafka")
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-rxjava3")
     importMicronautCatalog("micronaut-serde")
@@ -63,4 +78,20 @@ micronautBuild {
     importMicronautCatalog("micronaut-data")
     importMicronautCatalog("micronaut-validation")
     importMicronautCatalog("micronaut-reactor")
+}
+
+dependencyResolutionManagement {
+    // The Micronaut build plugins add Maven Central to every project, and a project's own repositories would win
+    // over these, so the mirror would never be asked
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+    repositories {
+        // The shared settings plugin has already added Maven Central, which also resolves the imported version
+        // catalogs, so the mirror goes in front of it rather than after
+        def mirror = maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        remove(mirror)
+        addFirst(mirror)
+    }
 }
