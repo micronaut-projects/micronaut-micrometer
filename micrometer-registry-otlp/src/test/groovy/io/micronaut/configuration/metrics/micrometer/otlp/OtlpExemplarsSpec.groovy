@@ -15,6 +15,7 @@ import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
 import io.micronaut.context.exceptions.BeanInstantiationException
+import io.opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import spock.lang.Specification
@@ -190,10 +191,8 @@ class OtlpExemplarsSpec extends Specification {
      * @return The exemplars of the meter in the exported requests
      */
     static List exemplars(TestSender sender, String name) {
-        // opentelemetry-proto is a runtime dependency of micrometer-registry-otlp, so the request is read dynamically
-        def requestType = Class.forName('io.opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest')
         sender.requests
-                .collect { requestType.parseFrom(it.metricsData) }
+                .collect { ExportMetricsServiceRequest.parseFrom(it.metricsData) }
                 .collectMany { it.resourceMetricsList }
                 .collectMany { it.scopeMetricsList }
                 .collectMany { it.metricsList }

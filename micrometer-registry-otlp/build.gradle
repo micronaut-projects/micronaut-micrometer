@@ -4,10 +4,12 @@ plugins {
 
 dependencies {
     api libs.micrometer.registry.otlp
-    implementation(mnGrpc.protobuf.java) // apply com.google.protobuf:protobuf-java directly because the version brought transitively contains a vulnerable version.
     // exemplars are sampled from the current Micrometer Tracing span when a Tracer bean exists
     compileOnly libs.managed.micrometer.tracing
     testImplementation libs.managed.micrometer.tracing
+    // decodes the exported requests: micrometer-registry-otlp encodes them with shaded classes of its own
+    testImplementation libs.opentelemetry.proto
+    testImplementation mnGrpc.protobuf.java
 }
 
 // The test classpath has Micrometer Tracing, so the specs that check the registry without it run on a classpath that
