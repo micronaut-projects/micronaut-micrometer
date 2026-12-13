@@ -68,6 +68,16 @@ loadScripts(document, 'script');</script>
 <div class="block">Configure observation in the filter for span creation and propagation across
 arbitrary transports.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html#ADAPTIVE_ALLOCATOR" class="member-name-link">ADAPTIVE_ALLOCATOR</a> - Enum constant in enum class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html" title="enum class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind</a></dt>
+<dd>
+<div class="block">Metrics for the adaptive ByteBuf allocator, when it is Netty's default allocator.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html#ALL" class="member-name-link">ALL</a> - Enum constant in enum class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a></dt>
+<dd>
+<div class="block">Every span, configured as <code>all</code>.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#allSpans()" class="member-name-link">allSpans()</a> - Method in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/annotation/processing/CountedAnnotationMapper.html#annotationType()" class="member-name-link">annotationType()</a> - Method in class io.micronaut.micrometer.annotation.processing.<a href="io/micronaut/micrometer/annotation/processing/CountedAnnotationMapper.html" title="class in io.micronaut.micrometer.annotation.processing">CountedAnnotationMapper</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/annotation/processing/ObservedAnnotationMapper.html#annotationType()" class="member-name-link">annotationType()</a> - Method in class io.micronaut.micrometer.annotation.processing.<a href="io/micronaut/micrometer/annotation/processing/ObservedAnnotationMapper.html" title="class in io.micronaut.micrometer.annotation.processing">ObservedAnnotationMapper</a></dt>
@@ -392,6 +402,10 @@ to the micrometer meter registry.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.ClientErrorsUrisConfig.html#param-enabled"><code>enabled</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#enabled()" class="member-name-link">enabled()</a> - Method in record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#param-enabled"><code>enabled</code></a> record component.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html#ENABLED" class="member-name-link">ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMetricsConfig</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/HttpMeterFilterFactory.html#ENABLED" class="member-name-link">ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.binder.web.<a href="io/micronaut/configuration/metrics/binder/web/HttpMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterFilterFactory</a></dt>
@@ -405,6 +419,10 @@ to the micrometer meter registry.</div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span></div>
 <div class="block">To enable/disable web metrics.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#ENABLED" class="member-name-link">ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>
+<div class="block">Whether the registries record exemplars.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.ClientErrorsUrisConfig.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.ClientErrorsUrisConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMetricsConfig.ClientErrorsUrisConfig</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -414,6 +432,10 @@ to the micrometer meter registry.</div>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsExclusionsConfig.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsExclusionsConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMetricsExclusionsConfig</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -460,6 +482,34 @@ to the micrometer meter registry.</div>
 <dt><a href="io/micronaut/configuration/metrics/binder/executor/ExecutorServiceMetricsContributor.html" class="type-name-link" title="interface in io.micronaut.configuration.metrics.binder.executor">ExecutorServiceMetricsContributor</a> - Interface in <a href="io/micronaut/configuration/metrics/binder/executor/package-summary.html">io.micronaut.configuration.metrics.binder.executor</a></dt>
 <dd>
 <div class="block">Contributes metrics for executor service implementations that need custom binding.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html#EXEMPLARS_ENABLED" class="member-name-link">EXEMPLARS_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.otlp.<a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">Whether exemplars are recorded from the current Micrometer Tracing span when a <code>Tracer</code> bean exists.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html#EXEMPLARS_ENABLED" class="member-name-link">EXEMPLARS_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus">PrometheusMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">Whether exemplars are recorded from the current Micrometer Tracing span when a <code>Tracer</code> bean exists.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html#EXEMPLARS_INCLUDE" class="member-name-link">EXEMPLARS_INCLUDE</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.otlp.<a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">Which spans exemplars are recorded for: <code>sampled-traces</code> (the default) for sampled spans only, or <code>all</code>
+for every span, see <a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer"><code>ExemplarsConfiguration</code></a>.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html#EXEMPLARS_INCLUDE" class="member-name-link">EXEMPLARS_INCLUDE</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus">PrometheusMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">Which spans exemplars are recorded for: <code>sampled-traces</code> (the default) for sampled spans only, or <code>all</code>
+for every span, see <a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer"><code>ExemplarsConfiguration</code></a>.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a> - Class in <a href="io/micronaut/configuration/metrics/micrometer/package-summary.html">io.micronaut.configuration.metrics.micrometer</a></dt>
+<dd>
+<div class="block">The exemplar settings that the registries which support exemplars, OTLP and Prometheus, share.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#%3Cinit%3E()" class="member-name-link">ExemplarsConfiguration()</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" class="type-name-link" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a> - Enum Class in <a href="io/micronaut/configuration/metrics/micrometer/package-summary.html">io.micronaut.configuration.metrics.micrometer</a></dt>
+<dd>
+<div class="block">The spans that exemplars are recorded for.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/ExportConfigurationProperties.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.micrometer">ExportConfigurationProperties</a> - Class in <a href="io/micronaut/configuration/metrics/micrometer/package-summary.html">io.micronaut.configuration.metrics.micrometer</a></dt>
 <dd>
@@ -525,6 +575,8 @@ to the micrometer meter registry.</div>
 <dd>
 <div class="block">Default: false.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#getInclude()" class="member-name-link">getInclude()</a> - Method in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html#getListener()" class="member-name-link">getListener()</a> - Method in class io.micronaut.micrometer.observation.datasource.<a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html" title="class in io.micronaut.micrometer.observation.datasource">ObservationDataSourceConfig</a></dt>
 <dd>
 <div class="block">Returns the <code>DataSourceObservationListener</code> instance associated with this configuration.</div>
@@ -640,6 +692,10 @@ to the micrometer meter registry.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="io/micronaut/micrometer/observation/ObservationPropagationContext.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class io.micronaut.micrometer.observation.<a href="io/micronaut/micrometer/observation/ObservationPropagationContext.html" title="class in io.micronaut.micrometer.observation">ObservationPropagationContext</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -725,6 +781,10 @@ to the micrometer meter registry.</div>
 <dl class="index">
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#ID" class="member-name-link">ID</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#INCLUDE" class="member-name-link">INCLUDE</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>
+<div class="block">Which spans exemplars are recorded for.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/influx/InfluxMeterRegistryFactory.html#INFLUX_CONFIG" class="member-name-link">INFLUX_CONFIG</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.influx.<a href="io/micronaut/configuration/metrics/micrometer/influx/InfluxMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.influx">InfluxMeterRegistryFactory</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/influx/InfluxMeterRegistryFactory.html#INFLUX_ENABLED" class="member-name-link">INFLUX_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.influx.<a href="io/micronaut/configuration/metrics/micrometer/influx/InfluxMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.influx">InfluxMeterRegistryFactory</a></dt>
@@ -918,6 +978,8 @@ to the micrometer meter registry.</div>
 <dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.html" title="class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMetricsConfig</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.micrometer.observation.datasource.<a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html" title="class in io.micronaut.micrometer.observation.datasource">ObservationDataSourceConfig</a></dt>
 <dd>&nbsp;</dd>
@@ -1136,8 +1198,14 @@ was written (see <code>LifecycleHttpRequest.addDisposalResource(Runnable)</code>
 <dd>
 <div class="block">Provides an endpoint to visualize metrics.</div>
 </dd>
-<dt><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,javax.sql.DataSource%5B%5D)" class="member-name-link">MetricsEndpoint(MeterRegistry, DataSource[])</a> - Constructor for class io.micronaut.configuration.metrics.management.endpoint.<a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html" title="class in io.micronaut.configuration.metrics.management.endpoint">MetricsEndpoint</a></dt>
+<dt><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)" class="member-name-link">MetricsEndpoint(MeterRegistry)</a> - Constructor for class io.micronaut.configuration.metrics.management.endpoint.<a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html" title="class in io.micronaut.configuration.metrics.management.endpoint">MetricsEndpoint</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,javax.sql.DataSource%5B%5D)" class="member-name-link">MetricsEndpoint(MeterRegistry, DataSource[])</a> - Constructor for class io.micronaut.configuration.metrics.management.endpoint.<a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html" title="class in io.micronaut.configuration.metrics.management.endpoint">MetricsEndpoint</a></dt>
+<dd>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span>
+<div class="deprecation-comment">Use <a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)"><code>MetricsEndpoint(MeterRegistry)</code></a> instead.</div>
+</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.AvailableTag.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.management.endpoint">MetricsEndpoint.AvailableTag</a> - Class in <a href="io/micronaut/configuration/metrics/management/endpoint/package-summary.html">io.micronaut.configuration.metrics.management.endpoint</a></dt>
 <dd>
 <div class="block">A set of tags for further dimensional drilldown and their potential values.</div>
@@ -1375,10 +1443,19 @@ terminal outcome.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/observation/kafka/ObservationKafkaListenerProcessingObserver.html#onSuccess(java.lang.Object)" class="member-name-link">onSuccess(Object)</a> - Method in class io.micronaut.micrometer.observation.kafka.<a href="io/micronaut/micrometer/observation/kafka/ObservationKafkaListenerProcessingObserver.html" title="class in io.micronaut.micrometer.observation.kafka">ObservationKafkaListenerProcessingObserver</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#OPENMETRICS_ENABLED" class="member-name-link">OPENMETRICS_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>
+<div class="block">Whether OpenMetrics is one of the formats the endpoint can return, see
+<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#enabled()"><code>PrometheusOpenMetricsConfiguration.enabled()</code></a>.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html#OTLP_CONFIG" class="member-name-link">OTLP_CONFIG</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.otlp.<a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html#OTLP_ENABLED" class="member-name-link">OTLP_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.otlp.<a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html#OTLP_THREAD_FACTORY" class="member-name-link">OTLP_THREAD_FACTORY</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.otlp.<a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">The name of the <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ThreadFactory.html" title="class or interface in java.util.concurrent" class="external-link"><code>ThreadFactory</code></a> bean that the OTLP registry publishes from, when there is one.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/otlp/OtlpMeterRegistryFactory.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.micrometer.otlp">OtlpMeterRegistryFactory</a> - Class in <a href="io/micronaut/configuration/metrics/micrometer/otlp/package-summary.html">io.micronaut.configuration.metrics.micrometer.otlp</a></dt>
 <dd>
 <div class="block">Creates an OTLP meter registry.</div>
@@ -1406,7 +1483,7 @@ terminal outcome.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html#POOLED_ALLOCATOR" class="member-name-link">POOLED_ALLOCATOR</a> - Enum constant in enum class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html" title="enum class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind</a></dt>
 <dd>
-<div class="block">Metrics for the pooled ByteBuf allocator.</div>
+<div class="block">Metrics for the pooled ByteBuf allocator, when it is Netty's default allocator.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html#POOLED_ARENAS" class="member-name-link">POOLED_ARENAS</a> - Enum constant in enum class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html" title="enum class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind</a></dt>
 <dd>
@@ -1428,6 +1505,14 @@ terminal outcome.</div>
 <dd>
 <div class="block">The prefix of the HTTP metrics filter settings.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>
+<div class="block">The prefix of the exemplar settings.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
+<dd>
+<div class="block">The prefix of the OpenMetrics settings of the endpoint.</div>
+</dd>
 <dt><a href="io/micronaut/micrometer/observation/http/ObservationHttpExclusionsConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.micrometer.observation.http.<a href="io/micronaut/micrometer/observation/http/ObservationHttpExclusionsConfiguration.html" title="class in io.micronaut.micrometer.observation.http">ObservationHttpExclusionsConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/system/SystemMeterRegistryBinderFactoryFactory.html#processorMetrics()" class="member-name-link">processorMetrics()</a> - Method in class io.micronaut.configuration.metrics.binder.system.<a href="io/micronaut/configuration/metrics/binder/system/SystemMeterRegistryBinderFactoryFactory.html" title="class in io.micronaut.configuration.metrics.binder.system">SystemMeterRegistryBinderFactoryFactory</a></dt>
@@ -1438,11 +1523,22 @@ terminal outcome.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html#PROMETHEUS_ENABLED" class="member-name-link">PROMETHEUS_ENABLED</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus">PrometheusMeterRegistryFactory</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html#PROMETHEUS_PROPERTIES" class="member-name-link">PROMETHEUS_PROPERTIES</a> - Static variable in class io.micronaut.configuration.metrics.micrometer.prometheus.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus">PrometheusMeterRegistryFactory</a></dt>
+<dd>
+<div class="block">The prefix of the Prometheus client properties, such as <code>io.prometheus.metrics.histogram_native_only</code>,
+which are passed to the Prometheus client with their keys unchanged.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a> - Class in <a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/package-summary.html">io.micronaut.configuration.metrics.micrometer.prometheus.management</a></dt>
 <dd>
 <div class="block">Adds a management endpoint for Prometheus.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#%3Cinit%3E(io.micrometer.prometheusmetrics.PrometheusMeterRegistry)" class="member-name-link">PrometheusEndpoint(PrometheusMeterRegistry)</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#%3Cinit%3E(io.micrometer.prometheusmetrics.PrometheusMeterRegistry,io.micrometer.prometheusmetrics.PrometheusConfig,boolean)" class="member-name-link">PrometheusEndpoint(PrometheusMeterRegistry, PrometheusConfig, boolean)</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#%3Cinit%3E(io.micrometer.prometheusmetrics.PrometheusMeterRegistry,io.micrometer.prometheusmetrics.PrometheusConfig,boolean,java.util.concurrent.ExecutorService)" class="member-name-link">PrometheusEndpoint(PrometheusMeterRegistry, PrometheusConfig, boolean, ExecutorService)</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#%3Cinit%3E(io.micrometer.prometheusmetrics.PrometheusMeterRegistry,io.micrometer.prometheusmetrics.PrometheusConfig,io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusOpenMetricsConfiguration,java.util.concurrent.ExecutorService)" class="member-name-link">PrometheusEndpoint(PrometheusMeterRegistry, PrometheusConfig, PrometheusOpenMetricsConfiguration, ExecutorService)</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#%3Cinit%3E(io.micrometer.prometheusmetrics.PrometheusMeterRegistry,java.util.concurrent.ExecutorService)" class="member-name-link">PrometheusEndpoint(PrometheusMeterRegistry, ExecutorService)</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
 <dd>&nbsp;</dd>
@@ -1452,6 +1548,14 @@ terminal outcome.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html#%3Cinit%3E()" class="member-name-link">PrometheusMeterRegistryFactory()</a> - Constructor for class io.micronaut.configuration.metrics.micrometer.prometheus.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/PrometheusMeterRegistryFactory.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus">PrometheusMeterRegistryFactory</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" class="type-name-link" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a> - Record Class in <a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/package-summary.html">io.micronaut.configuration.metrics.micrometer.prometheus.management</a></dt>
+<dd>
+<div class="block">The OpenMetrics settings of the <code>prometheus</code> endpoint.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#%3Cinit%3E(boolean)" class="member-name-link">PrometheusOpenMetricsConfiguration(boolean)</a> - Constructor for record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>PrometheusOpenMetricsConfiguration</code> record class.</div>
+</dd>
 <dt><a href="io/micronaut/micrometer/observation/DefaultObservedFactory.html#propagatingReceiverTracingObservationHandler(io.micrometer.tracing.Tracer,io.micrometer.tracing.propagation.Propagator)" class="member-name-link">propagatingReceiverTracingObservationHandler(Tracer, Propagator)</a> - Method in class io.micronaut.micrometer.observation.<a href="io/micronaut/micrometer/observation/DefaultObservedFactory.html" title="class in io.micronaut.micrometer.observation">DefaultObservedFactory</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/observation/DefaultObservedFactory.html#propagatingSenderTracingObservationHandler(io.micrometer.tracing.Tracer,io.micrometer.tracing.propagation.Propagator)" class="member-name-link">propagatingSenderTracingObservationHandler(Tracer, Propagator)</a> - Method in class io.micronaut.micrometer.observation.<a href="io/micronaut/micrometer/observation/DefaultObservedFactory.html" title="class in io.micronaut.micrometer.observation">DefaultObservedFactory</a></dt>
@@ -1519,15 +1623,30 @@ terminal outcome.</div>
 </dl>
 <h2 class="title" id="I:S">S</h2>
 <dl class="index">
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html#SAMPLED_TRACES" class="member-name-link">SAMPLED_TRACES</a> - Enum constant in enum class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a></dt>
+<dd>
+<div class="block">Sampled spans only, configured as <code>sampled-traces</code>.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape()" class="member-name-link">scrape()</a> - Method in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
 <dd>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Use the streamed endpoint response instead.</div>
 </div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape(java.lang.String,java.util.Set)" class="member-name-link">scrape(String, Set)</a> - Method in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>
+<div class="block">Scrapes the data in the format that the <code>Accept</code> header asks for.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrapeRequest(io.micronaut.http.HttpHeaders,java.util.Set)" class="member-name-link">scrapeRequest(HttpHeaders, Set)</a> - Method in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
+<dd>
+<div class="block">The endpoint operation: scrapes the data in the format that the <code>Accept</code> header fields ask for, see
+<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape(java.lang.String,java.util.Set)"><code>PrometheusEndpoint.scrape(String, Set)</code></a>, which Java code that has no request calls.</div>
+</dd>
 <dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrapeStream()" class="member-name-link">scrapeStream()</a> - Method in class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusEndpoint</a></dt>
 <dd>
-<div class="block">Scrapes the data.</div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use <a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape(java.lang.String,java.util.Set)"><code>PrometheusEndpoint.scrape(String, Set)</code></a>, which negotiates the format.</div>
+</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/HttpMeterFilterFactory.html#SECONDS_TO_NANOS" class="member-name-link">SECONDS_TO_NANOS</a> - Static variable in class io.micronaut.configuration.metrics.binder.web.<a href="io/micronaut/configuration/metrics/binder/web/HttpMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterFilterFactory</a></dt>
 <dd>&nbsp;</dd>
@@ -1581,6 +1700,8 @@ terminal outcome.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMetricsConfig</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.micrometer.observation.datasource.<a href="io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html" title="class in io.micronaut.micrometer.observation.datasource">ObservationDataSourceConfig</a></dt>
 <dd>
 <div class="block">Sets whether the observation data source is enabled or disabled.</div>
@@ -1595,6 +1716,8 @@ terminal outcome.</div>
 <dd>
 <div class="block">Default: false.</div>
 </dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html#setInclude(java.lang.String)" class="member-name-link">setInclude(String)</a> - Method in class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/web/config/HttpMeterConfig.html#setMax(java.lang.Double)" class="member-name-link">setMax(Double)</a> - Method in class io.micronaut.configuration.metrics.binder.web.config.<a href="io/micronaut/configuration/metrics/binder/web/config/HttpMeterConfig.html" title="class in io.micronaut.configuration.metrics.binder.web.config">HttpMeterConfig</a></dt>
 <dd>
 <div class="block">Default: Micrometer default value (30).</div>
@@ -1723,6 +1846,10 @@ terminal outcome.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.Sample.html#toString()" class="member-name-link">toString()</a> - Method in class io.micronaut.configuration.metrics.management.endpoint.<a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.Sample.html" title="class in io.micronaut.configuration.metrics.management.endpoint">MetricsEndpoint.Sample</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.configuration.metrics.micrometer.prometheus.management.<a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html" title="class in io.micronaut.configuration.metrics.micrometer.prometheus.management">PrometheusOpenMetricsConfiguration</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="io/micronaut/micrometer/observation/ObservationPropagationContext.html#toString()" class="member-name-link">toString()</a> - Method in record class io.micronaut.micrometer.observation.<a href="io/micronaut/micrometer/observation/ObservationPropagationContext.html" title="class in io.micronaut.micrometer.observation">ObservationPropagationContext</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -1754,7 +1881,13 @@ terminal outcome.</div>
 </dl>
 <h2 class="title" id="I:V">V</h2>
 <dl class="index">
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html#value()" class="member-name-link">value()</a> - Method in enum class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html" title="enum class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
@@ -1795,6 +1928,11 @@ terminal outcome.</div>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
 <dt><a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.configuration.metrics.binder.netty.<a href="io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind.html" title="enum class in io.micronaut.configuration.metrics.binder.netty">ByteBufAllocatorMetricsConfig.ByteBufAllocatorMetricKind</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
+<dt><a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html#values()" class="member-name-link">values()</a> - Static method in enum class io.micronaut.configuration.metrics.micrometer.<a href="io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html" title="enum class in io.micronaut.configuration.metrics.micrometer">ExemplarsConfiguration.Include</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>

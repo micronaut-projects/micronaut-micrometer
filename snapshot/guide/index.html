@@ -304,6 +304,9 @@
 <div class="paragraph">
 <p>You may even use multiple or nested tags, for example <code>/metrics/jvm.memory.used?tag=id:PS%20Old%20Gen&amp;tag=area:heap</code>.</p>
 </div>
+<div class="paragraph">
+<p>A tag filter is <code>key:value</code>: the first colon separates the key from the value, and both must be nonempty, otherwise the request is rejected with <code>400 Bad Request</code>. The colons after the first one belong to the value, so a tag whose value contains a colon, such as a <code>host:port</code>, is given as <code>/metrics/http.client.requests?tag=server:localhost:8080</code>.</p>
+</div>
 <div class="listingblock">
 <div class="title">Sample Metric Detail Json</div>
 <div class="content">
@@ -1862,12 +1865,16 @@ The queues are instrumented for the event loop groups configured with <code>micr
 </div>
 </li>
 <li>
-<p><strong>ByteBufAllocatorMetricsBinder</strong>: Expose <code>ByteBuf</code> default allocators (<a href="https://netty.io/4.1/api/io/netty/buffer/ByteBufAllocatorMetric.html">UnpooledByteBufAllocator</a>, <a href="https://netty.io/4.1/api/io/netty/buffer/PooledByteBufAllocatorMetric.html">PooledByteBufAllocator</a>) metrics; use <code>micronaut.metrics.binders.netty.bytebuf-allocators.enabled</code> to toggle. Default is <strong>false</strong>.
+<p><strong>ByteBufAllocatorMetricsBinder</strong>: Expose <code>ByteBuf</code> default allocators (<a href="https://netty.io/4.2/api/io/netty/buffer/ByteBufAllocatorMetric.html">UnpooledByteBufAllocator</a>, <a href="https://netty.io/4.2/api/io/netty/buffer/PooledByteBufAllocatorMetric.html">PooledByteBufAllocator</a>, <a href="https://netty.io/4.2/api/io/netty/buffer/AdaptiveByteBufAllocator.html">AdaptiveByteBufAllocator</a>) metrics; use <code>micronaut.metrics.binders.netty.bytebuf-allocators.enabled</code> to toggle. Default is <strong>false</strong>.
+The server and the HTTP clients use Netty&#8217;s default allocator, which the <code>io.netty.allocator.type</code> system property selects. Since Netty 4.2 the default allocator is the adaptive allocator (<code>alloc=adaptive</code>); the pooled allocator (<code>alloc=pooled</code>) is only metered when it is the default allocator (<code>-Dio.netty.allocator.type=pooled</code>).
 You can customize what metrics are exposed using <code>micronaut.metrics.binders.netty.bytebuf-allocators.metrics</code>. By default, all available metrics are exposed. These flags are supported:</p>
 <div class="ulist">
 <ul>
 <li>
-<p><code>POOLED_ALLOCATOR</code>: expose <code>PooledByteBufAllocator</code> metrics,</p>
+<p><code>ADAPTIVE_ALLOCATOR</code>: expose <code>AdaptiveByteBufAllocator</code> metrics, when it is the default allocator,</p>
+</li>
+<li>
+<p><code>POOLED_ALLOCATOR</code>: expose <code>PooledByteBufAllocator</code> metrics, when it is the default allocator,</p>
 </li>
 <li>
 <p><code>UNPOOLED_ALLOCATOR</code>: expose <code>UnpooledByteBufAllocator</code> metrics,</p>
@@ -1888,7 +1895,7 @@ You can customize what metrics are exposed using <code>micronaut.metrics.binders
 </div>
 </li>
 <li>
-<p><strong>NettyMetricsPipelineBinder</strong>: Instrument Netty&#8217;s channel, use <code>micronaut.metrics.binders.netty.channels.enabled</code> to toggle. Default is <strong>false</strong>.
+<p><strong>NettyMetricsPipelineBinder</strong>: Instrument Netty&#8217;s connection channels (HTTP/1.1, h2c and HTTP/2 over TLS; for HTTP/3 the UDP channel of the listener), use <code>micronaut.metrics.binders.netty.channels.enabled</code> to toggle. Default is <strong>false</strong>.
 The provided metrics include the channel count, current active channel count, channel error count, bytes read and written.</p>
 </li>
 </ul>
@@ -4851,6 +4858,103 @@ step = "PT1M"</code></pre>
 </div>
 </div>
 </div>
+<div class="paragraph">
+<p>Every metric is reported with a <code>host</code> attribute set to the local host name. When the local host name cannot be resolved, for example in some containers, the <code>HOSTNAME</code> or <code>COMPUTERNAME</code> environment variable is used instead, and the attribute is omitted when neither is set.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Before Micronaut Micrometer 6.2.0, this registry dropped every meter whose name starts with <code>jvm.threads</code> and removed any <code>plz_ignore_me</code> tag. These filters were copied from New Relic&#8217;s sample code and have been removed, so the <code>jvm.threads.*</code> meters are now reported. To keep excluding them from New Relic only, add the filter to the <code>NewRelicRegistry</code> when the registry bean is created, before any meters are bound to it:
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.newrelic.telemetry.micrometer.NewRelicRegistry;
+import io.micrometer.core.instrument.config.MeterFilter;
+import io.micronaut.context.event.BeanCreatedEvent;
+import io.micronaut.context.event.BeanCreatedEventListener;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class NewRelicThreadMetricsFilter implements BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    @Override
+    public NewRelicRegistry onCreated(BeanCreatedEvent&lt;NewRelicRegistry&gt; event) {
+        NewRelicRegistry registry = event.getBean();
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"));
+        return registry;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from com.newrelic.telemetry.micrometer import NewRelicRegistry
+from io.micrometer.core.instrument.config import MeterFilter
+from jakarta.inject import Singleton
+from micronaut.context.event import BeanCreatedEvent, BeanCreatedEventListener
+
+@Singleton
+class NewRelicThreadMetricsFilter(BeanCreatedEventListener[NewRelicRegistry]):
+
+    def onCreated(self, event: BeanCreatedEvent[NewRelicRegistry]) -&gt; NewRelicRegistry:
+        registry = event.getBean()
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import com.newrelic.telemetry.micrometer.NewRelicRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.event.BeanCreatedEvent
+import io.micronaut.context.event.BeanCreatedEventListener
+import jakarta.inject.Singleton
+
+@Singleton
+class NewRelicThreadMetricsFilter : BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    override fun onCreated(event: BeanCreatedEvent&lt;NewRelicRegistry&gt;): NewRelicRegistry {
+        val registry = event.bean
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import com.newrelic.telemetry.micrometer.NewRelicRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.event.BeanCreatedEvent
+import io.micronaut.context.event.BeanCreatedEventListener
+import jakarta.inject.Singleton
+
+@Singleton
+class NewRelicThreadMetricsFilter implements BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    @Override
+    NewRelicRegistry onCreated(BeanCreatedEvent&lt;NewRelicRegistry&gt; event) {
+        NewRelicRegistry registry = event.bean
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A <code>MeterFilter</code> bean is not equivalent: it is installed on the composite registry, so it would also exclude the thread meters from every other registry.</p>
+</div>
 
 <h2 id="metricsAndReportersOracleCloud"><a class="anchor" href="#metricsAndReportersOracleCloud"></a>6.16 Oracle Cloud Monitoring Registry</h2>
 
@@ -5021,6 +5125,49 @@ url = "http://otel-collector:4318/v1/metrics"</code></pre>
 }</code></pre>
 </div>
 </div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_otlp_registry_customization">OTLP Registry Customization</h3>
+<div class="paragraph">
+<p>The registry is built with the following beans when they exist:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Bean</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Use</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.core.instrument.Clock</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The clock of the registry. Default: the system clock</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.registry.otlp.OtlpMetricsSender</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sends the metrics, for example over gRPC or through a custom HTTP client. Default: HTTP to <code>url</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.registry.otlp.ExemplarContextProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provides the trace context of exemplars, see below</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>java.util.concurrent.ThreadFactory</code> named <code>otlp</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Creates the thread that publishes the metrics</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_exemplars">Exemplars</h3>
+<div class="paragraph">
+<p>The OTLP registry records exemplars with the trace context that an <code>ExemplarContextProvider</code> bean provides. An application can supply its own provider, which needs no <code>Tracer</code> and decides itself which spans it provides; it takes precedence over the built-in one. When a Micrometer Tracing <code>io.micrometer.tracing.Tracer</code> bean exists, for example from Micronaut Tracing, and the application has no provider, the built-in provider supplies the trace and span ids of the current span. Without a <code>Tracer</code> bean or a provider of the application, the registry is created without exemplar support.</p>
+</div>
+<div class="paragraph">
+<p>Set <code>micronaut.metrics.exemplars.enabled</code> to <code>false</code> to not record exemplars, also from a provider of the application. <code>micronaut.metrics.exemplars.include</code> applies to the built-in provider only: the default, <code>sampled-traces</code>, only provides sampled spans, <code>all</code> also provides spans that are not sampled, and any other value fails the startup. The built-in provider never provides a span without trace and span ids, such as the span of <code>Tracer.NOOP</code>. The OTLP trace ids are 16 bytes: a 64-bit trace id, which Brave can use, is left-padded with zeros.</p>
 </div>
 </div>
 
@@ -5203,6 +5350,135 @@ micronaut {
 <p><strong>IMPORTANT NOTE</strong>: Once configured, the Prometheus-compatible metrics can be accessed from the path <code>/prometheus</code>. By default, Prometheus looks for <code>/metrics</code>, but that path serves the core Micronaut metrics, hence the need to point to <code>/prometheus</code>.</p>
 </div>
 <div class="sect2">
+<h3 id="_prometheus_endpoint_formats">Prometheus Endpoint Formats</h3>
+<div class="paragraph">
+<p>The <code>/prometheus</code> endpoint selects the format of the scrape from the <code>Accept</code> header of the request, all its fields included:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Accept</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Format</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>application/openmetrics-text</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenMetrics text format (<code>application/openmetrics-text; version=1.0.0</code>)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Prometheus protobuf format, which Prometheus asks for to scrape native histograms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>text/plain</code>, <code>*/*</code>, no <code>Accept</code> header</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Prometheus text format (<code>text/plain; version=0.0.4</code>)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The quality (<code>q</code>) of each format is that of the most specific media range that matches it, and the acceptable format with the highest quality is used. The text format is also used when the accepted formats are not available, for example OpenMetrics with other parameters, unless the request rejects the text format with <code>q=0</code>: the response is then <code>406 Not Acceptable</code>. A request that accepts none of the media types the endpoint produces, for example only <code>application/json</code>, is rejected with <code>406 Not Acceptable</code> by the router before the endpoint runs. The responses have the <code>Vary: Accept</code> header, as their format depends on the <code>Accept</code> header.</p>
+</div>
+<div class="paragraph">
+<p>Prometheus asks for the OpenMetrics format by default. To remove OpenMetrics from the formats the endpoint can return, for example for a scraper that does not support OpenMetrics, set <code>micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled</code> to <code>false</code>. The endpoint then returns the Prometheus text format, or protobuf when the <code>Accept</code> header asks for it, and <code>406 Not Acceptable</code> when the header rejects the text format explicitly and does not accept protobuf.</p>
+</div>
+<div class="paragraph">
+<p>The <code>includedNames</code> query parameter restricts the scrape to the given metric names, for example <code>/prometheus?includedNames=jvm_memory_used_bytes,http_server_requests_seconds</code>. The names are the names of the metric families, so a counter is given without its <code>_total</code> suffix.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_prometheus_client_properties">Prometheus Client Properties</h3>
+<div class="paragraph">
+<p>The Prometheus client is configured with <code>io.prometheus.*</code> properties, for example to enable native histograms or to change how exemplars are sampled. Set them under <code>micronaut.metrics.export.prometheus.properties</code>; their keys are passed to the client unchanged.</p>
+</div>
+<div class="openblock">
+<div class="title">Example Prometheus Client Properties</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.export.prometheus.properties.io.prometheus.metrics.histogram_native_only=true
+micronaut.metrics.export.prometheus.properties.io.prometheus.exemplars.sample_interval_milliseconds=200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    export:
+      prometheus:
+        properties:
+          io.prometheus.metrics.histogram_native_only: true
+          io.prometheus.exemplars.sample_interval_milliseconds: 200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.export.prometheus.properties]
+"io.prometheus.metrics.histogram_native_only" = true
+"io.prometheus.exemplars.sample_interval_milliseconds" = 200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    export {
+      prometheus {
+        properties {
+          io.prometheus.metrics.histogram_native_only = true
+          io.prometheus.exemplars.sample_interval_milliseconds = 200
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      export {
+        prometheus {
+          properties {
+            "io.prometheus.metrics.histogram_native_only" = true
+            "io.prometheus.exemplars.sample_interval_milliseconds" = 200
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "export": {
+        "prometheus": {
+          "properties": {
+            "io.prometheus.metrics.histogram_native_only": true,
+            "io.prometheus.exemplars.sample_interval_milliseconds": 200
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>See the <a href="https://prometheus.github.io/client_java/config/config/">Prometheus client configuration</a> for the available properties.</p>
+</div>
+</div>
+<div class="sect2">
 <h3 id="_prometheus_default_metrics">Prometheus Default Metrics</h3>
 <div class="paragraph">
 <p>By default, there is a set of metrics that are exposed by the different binders. If you include the Prometheus reporter, those metrics will be available in Prometheus format as well.</p>
@@ -5249,6 +5525,15 @@ micronaut {
 </tr>
 </tbody>
 </table>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_prometheus_exemplars">Prometheus Exemplars</h3>
+<div class="paragraph">
+<p>The Prometheus registry records exemplars with the span that a <code>io.prometheus.metrics.tracer.common.SpanContext</code> bean provides. An application can supply its own <code>SpanContext</code>, which needs no <code>Tracer</code> and decides itself which spans are sampled; it takes precedence over the built-in one. When a Micrometer Tracing <code>io.micrometer.tracing.Tracer</code> bean exists and the application has no <code>SpanContext</code>, the built-in one supplies the trace and span ids of the current span. Exemplars are only included in the OpenMetrics and protobuf formats. Set <code>micronaut.metrics.exemplars.enabled</code> to <code>false</code> to disable them, a <code>SpanContext</code> bean of the application included. <code>micronaut.metrics.exemplars.include</code> applies to the built-in <code>SpanContext</code> only: the default, <code>sampled-traces</code>, only reports sampled spans, and <code>all</code> also reports spans that are not sampled. The built-in <code>SpanContext</code> never reports a span without trace and span ids, such as the span of <code>Tracer.NOOP</code>. A <code>io.micrometer.core.instrument.Clock</code> bean replaces the system clock of the registry.</p>
+</div>
+<div class="paragraph">
+<p>How often exemplars are sampled is configured with the <code>io.prometheus.exemplars.*</code> Prometheus client properties, see above.</p>
 </div>
 </div>
 
@@ -6553,6 +6838,15 @@ To trace query parameter values, this property <code>micrometer.observation.data
 </li>
 <li>
 <p><code>ObservationServerFilter</code> runs in the <code>ServerFilterPhase.METRICS</code> phase. It had the default order <code>0</code> before.</p>
+</li>
+<li>
+<p>The New Relic Telemetry registry (<code>micronaut-micrometer-registry-new-relic-telemetry</code>) no longer drops meters whose name starts with <code>jvm.threads</code> or removes <code>plz_ignore_me</code> tags. These filters were copied from New Relic&#8217;s sample code. To keep excluding the thread meters from New Relic only, add <code>MeterFilter.denyNameStartsWith("jvm.threads")</code> to the <code>NewRelicRegistry</code> from a <code>BeanCreatedEventListener&lt;NewRelicRegistry&gt;</code>, as shown in the <a href="#metricsAndReportersNewRelicTelemetry">New Relic Telemetry Registry</a> section. A <code>MeterFilter</code> bean would also exclude them from every other registry. The registry also no longer fails to start when the local host name cannot be resolved.</p>
+</li>
+<li>
+<p>The Netty <code>ByteBufAllocatorMetricsBinder</code> meters Netty&#8217;s default allocator. Since Netty 4.2 that is the adaptive allocator, so the <code>netty.alloc.memory.used</code> gauges are tagged <code>alloc=adaptive</code> by default. The <code>alloc=pooled</code> meters (including the arena meters) are only registered when the pooled allocator is the default allocator (<code>-Dio.netty.allocator.type=pooled</code>); previously they metered <code>PooledByteBufAllocator.DEFAULT</code> even when nothing used it. <code>netty.alloc.thread.local.cache.count</code> now reports the number of thread local caches; it previously reported the number of direct arenas.</p>
+</li>
+<li>
+<p>The <code>/prometheus</code> endpoint selects the format from the <code>Accept</code> header. Prometheus asks for the OpenMetrics format by default, so it now receives OpenMetrics instead of the Prometheus text format. The metric names are unchanged. Set <code>micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled</code> to <code>false</code> to keep the Prometheus text format. <code>PrometheusEndpoint.scrapeStream()</code> is no longer the endpoint operation and is deprecated: the operation is <code>PrometheusEndpoint.scrapeRequest(HttpHeaders, Set)</code>, which reads the <code>Accept</code> header of the request. Java code that scrapes the endpoint without a request calls <code>PrometheusEndpoint.scrape(String, Set)</code> with the <code>Accept</code> header, or <code>null</code> for the Prometheus text format.</p>
 </li>
 </ul>
 </div>

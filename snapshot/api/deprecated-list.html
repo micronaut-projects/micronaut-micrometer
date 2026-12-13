@@ -56,6 +56,7 @@ loadScripts(document, 'script');</script>
 <li id="contents-class"><a href="#class">Classes</a></li>
 <li id="contents-field"><a href="#field">Fields</a></li>
 <li id="contents-method"><a href="#method">Methods</a></li>
+<li id="contents-constructor"><a href="#constructor">Constructors</a></li>
 </ul>
 <ul class="block-list">
 <li>
@@ -79,6 +80,10 @@ loadScripts(document, 'script');</script>
 <div class="col-summary-item-name odd-row-color"><a href="io/micronaut/configuration/metrics/binder/web/WebMetricsPublisher.html" title="class in io.micronaut.configuration.metrics.binder.web">io.micronaut.configuration.metrics.binder.web.WebMetricsPublisher</a></div>
 <div class="col-last odd-row-color">
 <div class="block">No longer needed</div>
+</div>
+<div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,javax.sql.DataSource%5B%5D)">io.micronaut.configuration.metrics.management.endpoint.MetricsEndpoint<wbr>(MeterRegistry, DataSource[])</a></div>
+<div class="col-last even-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)"><code>MetricsEndpoint(MeterRegistry)</code></a> instead.</div>
 </div>
 </div>
 </div>
@@ -132,6 +137,25 @@ loadScripts(document, 'script');</script>
 <div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape()">io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusEndpoint.scrape()</a></div>
 <div class="col-last even-row-color">
 <div class="block">Use the streamed endpoint response instead.</div>
+</div>
+<div class="col-summary-item-name odd-row-color"><a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrapeStream()">io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusEndpoint.scrapeStream()</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html#scrape(java.lang.String,java.util.Set)"><code>PrometheusEndpoint.scrape(String, Set)</code></a>, which negotiates the format.</div>
+</div>
+</div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div id="constructor">
+<div class="caption"><span>Deprecated Constructors</span></div>
+<div class="summary-table two-column-summary">
+<div class="table-header col-first">Constructor</div>
+<div class="table-header col-last">Description</div>
+<div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,javax.sql.DataSource%5B%5D)">io.micronaut.configuration.metrics.management.endpoint.MetricsEndpoint<wbr>(MeterRegistry, DataSource[])</a></div>
+<div class="col-last even-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)"><code>MetricsEndpoint(MeterRegistry)</code></a> instead.</div>
 </div>
 </div>
 </div>
