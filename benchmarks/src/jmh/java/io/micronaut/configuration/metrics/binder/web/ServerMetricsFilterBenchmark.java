@@ -42,8 +42,8 @@ import java.util.concurrent.TimeUnit;
  * The {@code ServerMetricsFilter} bean of a {@link MetricsMode} context, called outside of the server with
  * a request carrying a matched {@code /bench/{id}} route:
  * <ul>
- *     <li>{@link #resolvePath()}: the (private) URI template resolution, through a method handle;</li>
- *     <li>{@link #filter()}: {@code onRequest} + {@code onResponse}, i.e. the whole per-request cost of
+ *     <li>{@link #resolvePath(Exchange)}: the (private) URI template resolution, through a method handle;</li>
+ *     <li>{@link #filter(Exchange)}: {@code onRequest} + {@code onResponse}, i.e. the whole per-request cost of
  *     the filter methods (request state, path, tags, timer lookup and record), without the filter chain
  *     itself. The request state attribute is removed after each call, as the filter skips a request it
  *     has already seen.</li>
