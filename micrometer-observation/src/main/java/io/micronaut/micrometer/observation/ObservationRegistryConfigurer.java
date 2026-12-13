@@ -38,6 +38,12 @@ import java.util.List;
 @Singleton
 public final class ObservationRegistryConfigurer {
 
+    /**
+     * The common key values filter when no key values are configured: a bean, so that
+     * {@link ObservationFilter} stays injectable, but not added to the registry.
+     */
+    static final ObservationFilter NO_COMMON_KEY_VALUES = context -> context;
+
     private final List<ObservationPredicate> observationPredicates;
     private final List<GlobalObservationConvention<?>> observationConventions;
     private final List<ObservationHandler<?>> observationHandlers;
@@ -67,7 +73,11 @@ public final class ObservationRegistryConfigurer {
         ObservationRegistry.ObservationConfig config = registry.observationConfig();
         observationHandlerGrouping.apply(observationHandlers, config);
         observationPredicates.forEach(config::observationPredicate);
-        observationFilters.forEach(config::observationFilter);
+        for (ObservationFilter observationFilter : observationFilters) {
+            if (observationFilter != NO_COMMON_KEY_VALUES) {
+                config.observationFilter(observationFilter);
+            }
+        }
         observationConventions.forEach(config::observationConvention);
         return registry;
     }
