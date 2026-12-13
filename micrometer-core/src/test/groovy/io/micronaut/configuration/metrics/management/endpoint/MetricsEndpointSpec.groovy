@@ -14,6 +14,7 @@ import org.reflections.Reflections
 import spock.lang.IgnoreIf
 import spock.lang.Specification
 import spock.lang.Unroll
+import spock.util.environment.OperatingSystem
 
 import java.lang.reflect.Type
 
@@ -77,41 +78,39 @@ class MetricsEndpointSpec extends Specification {
         when:
         def response = client.exchange("/metrics", Map)
         Map result = response.body()
+        // the file descriptor and load average meters are not registered on Windows
+        boolean unix = !OperatingSystem.current.windows
 
         then:
         response.code() == OK.code
-        if (jvmEnabled || logbackEnabled || uptimeEnabled || processorEnabled || filesEnabled) {
-            result.names.contains("jvm.buffer.count") == jvmEnabled
-            result.names.contains("jvm.buffer.memory.used") == jvmEnabled
-            result.names.contains("jvm.buffer.total.capacity") == jvmEnabled
-            result.names.contains("jvm.classes.loaded") == jvmEnabled
-            result.names.contains("jvm.classes.unloaded") == jvmEnabled
-            result.names.contains("jvm.gc.live.data.size") == jvmEnabled
-            result.names.contains("jvm.gc.max.data.size") == jvmEnabled
-            result.names.contains("jvm.gc.memory.allocated") == jvmEnabled
-            result.names.contains("jvm.gc.memory.promoted") == jvmEnabled
-            result.names.contains("jvm.memory.committed") == jvmEnabled
-            result.names.contains("jvm.memory.max") == jvmEnabled
-            result.names.contains("jvm.memory.used") == jvmEnabled
-            result.names.contains("jvm.threads.daemon") == jvmEnabled
-            result.names.contains("jvm.threads.live") == jvmEnabled
-            result.names.contains("jvm.threads.peak") == jvmEnabled
+        result.names.contains("jvm.buffer.count") == jvmEnabled
+        result.names.contains("jvm.buffer.memory.used") == jvmEnabled
+        result.names.contains("jvm.buffer.total.capacity") == jvmEnabled
+        result.names.contains("jvm.classes.loaded") == jvmEnabled
+        result.names.contains("jvm.classes.unloaded") == jvmEnabled
+        result.names.contains("jvm.gc.live.data.size") == jvmEnabled
+        result.names.contains("jvm.gc.max.data.size") == jvmEnabled
+        result.names.contains("jvm.gc.memory.allocated") == jvmEnabled
+        result.names.contains("jvm.gc.memory.promoted") == jvmEnabled
+        result.names.contains("jvm.memory.committed") == jvmEnabled
+        result.names.contains("jvm.memory.max") == jvmEnabled
+        result.names.contains("jvm.memory.used") == jvmEnabled
+        result.names.contains("jvm.threads.daemon") == jvmEnabled
+        result.names.contains("jvm.threads.live") == jvmEnabled
+        result.names.contains("jvm.threads.peak") == jvmEnabled
 
-            result.names.contains("logback.events") == logbackEnabled
+        result.names.contains("logback.events") == logbackEnabled
 
-            result.names.contains("process.files.max") == filesEnabled
-            result.names.contains("process.files.open") == filesEnabled
+        result.names.contains("process.files.max") == (filesEnabled && unix)
+        result.names.contains("process.files.open") == (filesEnabled && unix)
 
-            result.names.contains("process.start.time") == uptimeEnabled
-            result.names.contains("process.uptime") == uptimeEnabled
+        result.names.contains("process.start.time") == uptimeEnabled
+        result.names.contains("process.uptime") == uptimeEnabled
 
-            result.names.contains("process.cpu.usage") == processorEnabled
-            result.names.contains("system.cpu.count") == processorEnabled
-            result.names.contains("system.cpu.usage") == processorEnabled
-            result.names.contains("system.load.average.1m") == processorEnabled
-        } else {
-            result == [:]
-        }
+        result.names.contains("process.cpu.usage") == processorEnabled
+        result.names.contains("system.cpu.count") == processorEnabled
+        result.names.contains("system.cpu.usage") == processorEnabled
+        result.names.contains("system.load.average.1m") == (processorEnabled && unix)
 
         where:
         jvmEnabled | logbackEnabled | uptimeEnabled | processorEnabled | filesEnabled

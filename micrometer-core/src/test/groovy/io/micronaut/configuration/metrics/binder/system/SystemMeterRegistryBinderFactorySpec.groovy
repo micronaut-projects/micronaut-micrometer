@@ -43,11 +43,9 @@ class SystemMeterRegistryBinderFactorySpec extends Specification {
 
         then:
         context.findBean(SystemMeterRegistryBinderFactoryFactory).isPresent() == binderPresent
-        if (binderPresent) {
-            context.findBean(UptimeMetrics).isPresent() == uptimePresent
-            context.findBean(ProcessorMetrics).isPresent() == processorPresent
-            context.findBean(FileDescriptorMetrics).isPresent() == filePresent
-        }
+        context.findBean(UptimeMetrics).isPresent() == uptimePresent
+        context.findBean(ProcessorMetrics).isPresent() == processorPresent
+        context.findBean(FileDescriptorMetrics).isPresent() == filePresent
 
         cleanup:
         context.close()
