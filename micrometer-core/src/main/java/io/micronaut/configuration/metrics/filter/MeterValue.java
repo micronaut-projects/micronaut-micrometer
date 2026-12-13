@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 @Internal
 record MeterValue(@Nullable Double number, @Nullable Duration duration) {
 
-    private static final double NANOS_PER_MILLI = TimeUnit.MILLISECONDS.toNanos(1);
+    private static final double NANOS_PER_MILLI = (double) TimeUnit.MILLISECONDS.toNanos(1);
 
     /**
      * Parse a configured value.

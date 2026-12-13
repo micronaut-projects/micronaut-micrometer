@@ -78,11 +78,11 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
     public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 100;
 
     private static final String PERCENTILES_HISTOGRAM = DISTRIBUTION_PREFIX + ".percentiles-histogram";
-    private static final String PERCENTILES = DISTRIBUTION_PREFIX + ".percentiles";
-    private static final String SLO = DISTRIBUTION_PREFIX + ".slo";
+    private static final String PERCENTILES_KEY = DISTRIBUTION_PREFIX + ".percentiles";
+    private static final String SLO_KEY = DISTRIBUTION_PREFIX + ".slo";
     private static final String MINIMUM_EXPECTED_VALUE = DISTRIBUTION_PREFIX + ".minimum-expected-value";
     private static final String MAXIMUM_EXPECTED_VALUE = DISTRIBUTION_PREFIX + ".maximum-expected-value";
-    private static final String EXPIRY = DISTRIBUTION_PREFIX + ".expiry";
+    private static final String EXPIRY_KEY = DISTRIBUTION_PREFIX + ".expiry";
     private static final String BUFFER_LENGTH = DISTRIBUTION_PREFIX + ".buffer-length";
 
     private final Map<String, Boolean> enable;
@@ -104,19 +104,19 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
         MetricsFilterProperties.Distribution distribution = properties.getDistribution();
         ConversionService conversionService = environment.getConversionService();
         RawValues raw = new RawValues(environment, List.of(ENABLE_PREFIX, PERCENTILES_HISTOGRAM,
-            PERCENTILES, SLO, MINIMUM_EXPECTED_VALUE, MAXIMUM_EXPECTED_VALUE, EXPIRY, BUFFER_LENGTH));
+            PERCENTILES_KEY, SLO_KEY, MINIMUM_EXPECTED_VALUE, MAXIMUM_EXPECTED_VALUE, EXPIRY_KEY, BUFFER_LENGTH));
         this.enable = raw.convert(ENABLE_PREFIX, properties.getEnable(), PropertiesMeterFilter::toBoolean);
         this.percentilesHistogram = raw.convert(PERCENTILES_HISTOGRAM, distribution.getPercentilesHistogram(),
             PropertiesMeterFilter::toBoolean);
-        this.percentiles = raw.convert(PERCENTILES, distribution.getPercentiles(), PropertiesMeterFilter::toPercentiles);
-        this.slo = raw.convert(SLO, distribution.getSlo(), (property, value) -> tokens(property, value).stream()
+        this.percentiles = raw.convert(PERCENTILES_KEY, distribution.getPercentiles(), PropertiesMeterFilter::toPercentiles);
+        this.slo = raw.convert(SLO_KEY, distribution.getSlo(), (property, value) -> tokens(property, value).stream()
             .map(token -> MeterValue.parse(property, token, conversionService))
             .toArray(MeterValue[]::new));
         this.minimumExpectedValue = raw.convert(MINIMUM_EXPECTED_VALUE, distribution.getMinimumExpectedValue(),
             (property, value) -> MeterValue.parse(property, scalar(property, value), conversionService));
         this.maximumExpectedValue = raw.convert(MAXIMUM_EXPECTED_VALUE, distribution.getMaximumExpectedValue(),
             (property, value) -> MeterValue.parse(property, scalar(property, value), conversionService));
-        this.expiry = raw.convert(EXPIRY, distribution.getExpiry(),
+        this.expiry = raw.convert(EXPIRY_KEY, distribution.getExpiry(),
             (property, value) -> toDuration(property, value, conversionService));
         this.bufferLength = raw.convert(BUFFER_LENGTH, distribution.getBufferLength(), PropertiesMeterFilter::toInteger);
         this.hasDistribution = !percentilesHistogram.isEmpty() || !percentiles.isEmpty() || !slo.isEmpty()
@@ -274,7 +274,7 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
                 return result;
             }
             int lastDot = name.lastIndexOf('.');
-            name = lastDot != -1 ? name.substring(0, lastDot) : "";
+            name = lastDot == -1 ? "" : name.substring(0, lastDot);
         }
         return null;
     }

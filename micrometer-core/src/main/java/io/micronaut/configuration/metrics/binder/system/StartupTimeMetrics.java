@@ -147,7 +147,7 @@ public class StartupTimeMetrics implements MeterBinder, ApplicationEventListener
     }
 
     private static void register(MeterRegistry meterRegistry, String name, String description, long millis) {
-        double value = millis;
+        double value = (double) millis;
         TimeGauge.builder(name, () -> value, TimeUnit.MILLISECONDS)
             .description(description)
             .tags(tags())
