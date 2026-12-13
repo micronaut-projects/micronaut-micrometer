@@ -20,13 +20,16 @@ import io.micrometer.common.KeyValues;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.http.BasicHttpAttributes;
+import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpStatus;
-import io.micronaut.http.uri.UriMatchTemplate;
+import io.micronaut.http.uri.RouteTemplate;
+import io.micronaut.http.uri.UriRouteTemplate;
 import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.UriRouteInfo;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Optional;
+import java.util.Locale;
 
 /**
  * Default {@link ServerRequestObservationConvention}.
@@ -44,6 +47,25 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
     private static final KeyValue URI_REDIRECTION = KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.URI, "REDIRECTION");
 
     private static final KeyValue EXCEPTION_NONE = KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.EXCEPTION, KeyValue.NONE_VALUE);
+
+    private static final int MIN_CACHED_STATUS = 100;
+
+    // the key values and lower case names that would otherwise be created for each request
+    private static final KeyValue[] STATUS_KEY_VALUES = new KeyValue[500];
+
+    private static final KeyValue[] METHOD_KEY_VALUES = new KeyValue[HttpMethod.values().length];
+
+    private static final String[] LOWER_CASE_METHODS = new String[HttpMethod.values().length];
+
+    static {
+        for (int i = 0; i < STATUS_KEY_VALUES.length; i++) {
+            STATUS_KEY_VALUES[i] = KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.STATUS, Integer.toString(MIN_CACHED_STATUS + i));
+        }
+        for (HttpMethod method : HttpMethod.values()) {
+            METHOD_KEY_VALUES[method.ordinal()] = KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.METHOD, method.name());
+            LOWER_CASE_METHODS[method.ordinal()] = method.name().toLowerCase(Locale.ROOT);
+        }
+    }
 
     private final String name;
 
@@ -69,7 +91,7 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
 
     @Override
     public String getContextualName(ServerRequestObservationContext context) {
-        String httpMethod = context.getCarrier().getMethod().name().toLowerCase();
+        String httpMethod = LOWER_CASE_METHODS[context.getCarrier().getMethod().ordinal()];
         String route = getRoute(context.getCarrier());
 
         if (route != null) {
@@ -78,13 +100,17 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
         return "http " + httpMethod;
     }
 
-    private String getRoute(HttpRequest<?> request) {
-        Optional<String> routeInfo = RouteAttributes.getRouteInfo(request)
-            .filter(UriRouteInfo.class::isInstance)
-            .map(ri -> (UriRouteInfo<?, ?>) ri)
-            .map(UriRouteInfo::getUriMatchTemplate)
-            .map(UriMatchTemplate::toPathString);
-        return routeInfo.orElseGet(() -> BasicHttpAttributes.getUriTemplate(request).orElse(null));
+    private @Nullable String getRoute(HttpRequest<?> request) {
+        if (RouteAttributes.getRouteInfo(request).orElse(null) instanceof UriRouteInfo<?, ?> uriRouteInfo) {
+            // getUriMatchTemplate() throws for a route whose template is of another template language
+            RouteTemplate template = uriRouteInfo.getRouteTemplate();
+            if (template instanceof UriRouteTemplate uriRouteTemplate) {
+                // the template computes its path string once and keeps it
+                return uriRouteTemplate.getUriMatchTemplate().toPathString();
+            }
+            return template.expression();
+        }
+        return BasicHttpAttributes.getUriTemplate(request).orElse(null);
     }
 
     @Override
@@ -98,13 +124,19 @@ public final class DefaultServerRequestObservationConvention implements ServerRe
     }
 
     private KeyValue method(ServerRequestObservationContext context) {
-        return KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.METHOD, context.getCarrier().getMethod().name());
+        return METHOD_KEY_VALUES[context.getCarrier().getMethod().ordinal()];
     }
 
     private KeyValue status(ServerRequestObservationContext context) {
-        return (context.getResponse() != null) ?
-            KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.STATUS, Integer.toString(context.getResponse().getStatus().getCode())) :
-            STATUS_UNKNOWN;
+        if (context.getResponse() == null) {
+            return STATUS_UNKNOWN;
+        }
+        int code = context.getResponse().code();
+        int index = code - MIN_CACHED_STATUS;
+        if (index >= 0 && index < STATUS_KEY_VALUES.length) {
+            return STATUS_KEY_VALUES[index];
+        }
+        return KeyValue.of(ServerHttpObservationDocumentation.LowCardinalityKeyNames.STATUS, Integer.toString(code));
     }
 
     private KeyValue uri(ServerRequestObservationContext context) {

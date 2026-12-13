@@ -8,12 +8,16 @@ import io.micrometer.core.instrument.Timer
 import io.micrometer.core.instrument.search.RequiredSearch
 import io.micronaut.configuration.metrics.binder.executor.ExecutorServiceMetricsContributor
 import io.micronaut.context.ApplicationContext
+import io.micronaut.core.reflect.ClassUtils
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.annotation.Client
+import io.micronaut.http.netty.channel.EpollEventLoopGroupFactory
 import io.micronaut.http.netty.channel.EventLoopGroupFactory
+import io.micronaut.http.netty.channel.KQueueEventLoopGroupFactory
 import io.micronaut.http.netty.channel.NettyChannelType
+import io.micronaut.http.netty.channel.NioEventLoopGroupFactory
 import io.micronaut.runtime.server.EmbeddedServer
 import io.netty.channel.EventLoopGroup
 import spock.lang.Specification
@@ -29,8 +33,11 @@ import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.EXECU
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.GLOBAL
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.GROUP
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.NETTY
+import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.PARENT
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.QUEUE
+import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.SIZE
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.WAIT_TIME
+import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.WORKER
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.dot
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_BINDERS
 import static io.micronaut.configuration.metrics.micrometer.MeterRegistryFactory.MICRONAUT_METRICS_ENABLED
@@ -65,6 +72,45 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         MICRONAUT_METRICS_ENABLED                           | false   | false
         MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled" | true    | true
         MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled" | false   | false
+    }
+
+    @Unroll
+    void "test instrumented event loop group factory replaces #factoryName factory by name"() {
+        when:
+        ApplicationContext context = ApplicationContext.run(
+                [(MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true]
+        )
+
+        then: 'an available transport is looked up as its instrumented factory, an unavailable one has no factory at all'
+        Optional<EventLoopGroupFactory> named = context.findBean(EventLoopGroupFactory, Qualifiers.byName(factoryName))
+        if (available) {
+            assert named.isPresent()
+            assert named.get().getClass() == instrumentedClass
+        } else {
+            assert named.isEmpty()
+        }
+        context.findBean(instrumentedClass).isPresent() == available
+
+        cleanup:
+        context.close()
+
+        where:
+        instrumentedClass                       | factoryName                      | available
+        InstrumentedNioEventLoopGroupFactory    | NioEventLoopGroupFactory.NAME    | true
+        InstrumentedEpollEventLoopGroupFactory  | EpollEventLoopGroupFactory.NAME  | transportAvailable('io.netty.channel.epoll.Epoll')
+        InstrumentedKQueueEventLoopGroupFactory | KQueueEventLoopGroupFactory.NAME | transportAvailable('io.netty.channel.kqueue.KQueue')
+    }
+
+    /**
+     * Whether a native transport can be used on this host, independently of the beans under test.
+     *
+     * @param className The class of the transport, with a static isAvailable method
+     * @return Whether the class is present and the transport is available
+     */
+    private static boolean transportAvailable(String className) {
+        ClassUtils.forName(className, MicronautNettyQueuesMetricsBinderSpec.classLoader)
+                .map { it.getMethod('isAvailable').invoke(null) as boolean }
+                .orElse(false)
     }
 
     @Unroll("test getting #channelType channel class from #eventLoopGroupFactory.getClass().getSimpleName()")
@@ -151,6 +197,59 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         serverContext.close()
     }
 
+    void "test queue metrics are present for the server worker and a configured parent event loop group"() {
+        given:
+        ApplicationContext context = startServerContext([
+                (MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true,
+                'micronaut.netty.event-loops.parent.num-threads'     : 1
+        ])
+        EmbeddedServer server = context.getBean(EmbeddedServer)
+        MeterRegistry registry = context.getBean(MeterRegistry)
+
+        expect:
+        new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
+        !registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, WORKER)).gauges().isEmpty()
+        !registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, PARENT)).gauges().isEmpty()
+
+        cleanup:
+        context.close()
+    }
+
+    void "test the implicit server parent event loop group has no queue metrics"() {
+        given:
+        ApplicationContext context = startServerContext([
+                (MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true
+        ])
+        EmbeddedServer server = context.getBean(EmbeddedServer)
+        MeterRegistry registry = context.getBean(MeterRegistry)
+
+        expect: 'the server answers, and Micronaut Core 5.3 creates its own acceptor group, when micronaut.netty.event-loops.parent is not configured, without the TaskQueueInterceptor beans'
+        new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, PARENT)).gauges().isEmpty()
+
+        cleanup:
+        context.close()
+    }
+
+    void "test a server worker group that is not configured has no queue metrics"() {
+        given:
+        ApplicationContext context = startServerContext([
+                (MICRONAUT_METRICS_BINDERS + ".netty.queues.enabled"): true,
+                'micronaut.server.netty.worker.event-loop-group'     : 'unregistered'
+        ])
+        EmbeddedServer server = context.getBean(EmbeddedServer)
+        MeterRegistry registry = context.getBean(MeterRegistry)
+
+        expect: 'the server answers, and Micronaut Core 5.3 creates its own worker group, when micronaut.netty.event-loops.unregistered is not configured, without the TaskQueueInterceptor beans'
+        new URL(server.URL, '/nettyQueuesMetricsTest').text == 'root'
+        // under neither the name of the server's worker group nor the name of the group
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, WORKER)).gauges().isEmpty()
+        registry.find(dot(NETTY, QUEUE, SIZE)).tags(Tags.of(GROUP, 'unregistered')).gauges().isEmpty()
+
+        cleanup:
+        context.close()
+    }
+
     void "test executor metrics are present for configured client event loop group"() {
         given:
         ApplicationContext serverContext = startServerContext()
@@ -204,11 +303,13 @@ class MicronautNettyQueuesMetricsBinderSpec extends Specification {
         String root() { "root" }
     }
 
-    private static ApplicationContext startServerContext() {
-        ApplicationContext context = ApplicationContext.run([
+    private static ApplicationContext startServerContext(Map<String, Object> additionalConfig = [:]) {
+        Map<String, Object> config = [
                 'micronaut.server.port': 0,
                 'spec.name'            : SPEC_NAME
-        ])
+        ]
+        config.putAll(additionalConfig)
+        ApplicationContext context = ApplicationContext.run(config)
         context.getBean(EmbeddedServer).start()
         return context
     }

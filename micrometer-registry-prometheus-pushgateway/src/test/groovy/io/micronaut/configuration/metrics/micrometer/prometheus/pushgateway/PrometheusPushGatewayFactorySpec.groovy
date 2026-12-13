@@ -42,4 +42,25 @@ class PrometheusPushGatewayFactorySpec extends Specification {
         PROMETHEUS_PUSHGATEWAY_ENABLED        | true    | true
         PROMETHEUS_PUSHGATEWAY_ENABLED        | false   | false
     }
+
+    void "a disabled exporter has no shutdown listener, also with a PushGateway of the application"() {
+        when:
+        ApplicationContext context = ApplicationContext.builder()
+                .properties([
+                        (PROMETHEUS_PUSHGATEWAY_ENABLED)                                        : false,
+                        (PrometheusPushGatewayFactory.PROMETHEUS_PUSHGATEWAY_SHUTDOWN_OPERATION): 'delete'
+                ])
+                .singletons(PushGateway.builder().address('localhost:1').job('test').build())
+                .start()
+
+        then:
+        context.findBean(PushGateway).isPresent()
+        !context.containsBean(PrometheusPushGatewayShutdownListener)
+
+        when: 'the application shuts down'
+        context.close()
+
+        then:
+        noExceptionThrown()
+    }
 }

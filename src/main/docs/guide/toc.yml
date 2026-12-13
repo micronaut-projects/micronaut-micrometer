@@ -27,10 +27,12 @@ metricsAndReporters:
   metricsAndReportersSignalFx: SignalFx Registry
   metricsAndReportersStackdriver: Stackdriver Registry
   metricsAndReportersStatsD: StatsD Registry
-  metricsAndReportersWavefront: Wavefront Registry
 observation:
   title: Observation
   datasourceObservation: Datasource Observation
+  grpcObservation: gRPC Observation
+devmode: Development Mode Reloading
+metricsTesting: Testing
 metricsGuides: Guides
 breaks: Breaking Changes
 repository: Repository
