@@ -160,7 +160,7 @@ final class ServerMetricsFilter implements Ordered {
     private static String resolvePath(HttpRequest<?> request) {
         RouteMatch<?> routeMatch = RouteAttributes.getRouteMatch(request).orElse(null);
         if (routeMatch instanceof UriRouteMatch<?, ?> uriRouteMatch) {
-            return uriRouteMatch.getRouteInfo().getUriMatchTemplate().toPathString();
+            return RoutePaths.of(uriRouteMatch.getRouteInfo());
         }
         return BasicHttpAttributes.getUriTemplate(request).orElse(UNMATCHED_URI);
     }
