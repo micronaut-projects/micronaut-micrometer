@@ -48,8 +48,9 @@ public class CommonTagsConfigurer implements MeterRegistryConfigurer<MeterRegist
 
     public CommonTagsConfigurer(Environment environment) {
         Map<String, Object> tags = new TreeMap<>();
-        tags.putAll(readConfiguredTags(environment, MICRONAUT_METRICS_TAGS));
-        tags.putAll(readConfiguredTags(environment, MICRONAUT_METRICS_COMMON_TAGS));
+        putNonNull(tags, readConfiguredTags(environment, MICRONAUT_METRICS_TAGS));
+        // a null common-tags value means "not set": it neither clears nor overrides a legacy tag
+        putNonNull(tags, readConfiguredTags(environment, MICRONAUT_METRICS_COMMON_TAGS));
         for (Map.Entry<String, Object> entry : tags.entrySet()) {
             commonTags.add(Tag.of(entry.getKey(), String.valueOf(entry.getValue())));
         }
@@ -68,6 +69,14 @@ public class CommonTagsConfigurer implements MeterRegistryConfigurer<MeterRegist
     @Override
     public int getOrder() {
         return HIGHEST_PRECEDENCE;
+    }
+
+    private static void putNonNull(Map<String, Object> target, Map<String, Object> source) {
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            if (entry.getValue() != null) {
+                target.put(entry.getKey(), entry.getValue());
+            }
+        }
     }
 
     private static Map<String, Object> readConfiguredTags(Environment environment, String property) {

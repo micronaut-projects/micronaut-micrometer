@@ -10,7 +10,7 @@ pluginManagement {
 }
 
 plugins {
-    id('io.micronaut.build.shared.settings') version '8.1.4'
+    id('io.micronaut.build.shared.settings') version '8.2.3'
 }
 
 rootProject.name = 'micrometer-parent'
@@ -20,6 +20,7 @@ include 'micrometer-bom'
 include 'micrometer-core'
 include 'micrometer-observation'
 include 'micrometer-observation-datasource'
+include 'micrometer-observation-grpc'
 include 'micrometer-observation-http'
 include 'micrometer-registry-appoptics'
 include 'micrometer-registry-atlas'
@@ -42,8 +43,11 @@ include 'micrometer-registry-prometheus-pushgateway'
 include 'micrometer-registry-signalfx'
 include 'micrometer-registry-stackdriver'
 include 'micrometer-registry-statsd'
+include 'micrometer-test'
 include 'test-suite:micronaut-serialization'
 include 'test-suite:test-observation-datasource'
+include 'test-suite:test-prometheus-graal'
+include 'test-suite-dev-reload'
 
 // documentation test suites (sources of the user guide `snippet::` macros)
 include 'test-suite'
@@ -51,14 +55,22 @@ include 'test-suite-groovy'
 include 'test-suite-kotlin'
 include 'test-suite-python'
 
+// micrometer-observation-kafka implements the KafkaConsumerProcessingObserver SPI of micronaut-kafka 6.3
+include 'micrometer-observation-kafka'
+
+// JMH benchmarks: not published, not part of the BOM
+include 'benchmarks'
+
 enableFeaturePreview 'TYPESAFE_PROJECT_ACCESSORS'
 
 micronautBuild {
     useStandardizedProjectNames = true
+    nonStandardProjectNamePrefixes.add('benchmarks')
     importMicronautCatalog()
     importMicronautCatalog("micronaut-aws")
     importMicronautCatalog("micronaut-cache")
     importMicronautCatalog("micronaut-grpc")
+    importMicronautCatalog("micronaut-kafka")
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-rxjava3")
     importMicronautCatalog("micronaut-serde")
