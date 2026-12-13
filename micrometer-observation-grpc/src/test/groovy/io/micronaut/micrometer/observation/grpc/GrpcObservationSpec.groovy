@@ -25,7 +25,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
-import io.micronaut.core.io.socket.SocketUtils
+import io.micronaut.context.env.PropertySource
 import io.micronaut.core.order.Ordered
 import io.micronaut.grpc.annotation.GrpcChannel
 import io.micronaut.runtime.server.EmbeddedServer
@@ -188,13 +188,15 @@ class GrpcObservationSpec extends Specification {
     }
 
     private static EmbeddedServer start(Map<String, Object> extra) {
-        int port = SocketUtils.findAvailableTcpPort()
-        ApplicationContext.run(EmbeddedServer, [
+        EmbeddedServer server = ApplicationContext.run(EmbeddedServer, [
                 'spec.name'                      : 'GrpcObservationSpec',
-                'grpc.server.port'               : port,
-                'grpc.channels.observed.address'  : "localhost:$port".toString(),
+                'grpc.server.port'               : 0,
                 'grpc.channels.observed.plaintext': true,
         ] + extra)
+        // the channel is configured when the Client bean is first created, after the server has bound its port
+        server.applicationContext.environment.addPropertySource(PropertySource.of('spec-channel',
+                ['grpc.channels.observed.address': "localhost:${server.port}".toString()]))
+        server
     }
 
     private static CallOptions options() {
