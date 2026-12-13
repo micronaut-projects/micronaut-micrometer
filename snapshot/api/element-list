@@ -3,15 +3,19 @@ io.micronaut.configuration.metrics.annotation
 io.micronaut.configuration.metrics.binder.cache
 io.micronaut.configuration.metrics.binder.datasource
 io.micronaut.configuration.metrics.binder.executor
+io.micronaut.configuration.metrics.binder.grpc
+io.micronaut.configuration.metrics.binder.health
 io.micronaut.configuration.metrics.binder.jvm
 io.micronaut.configuration.metrics.binder.logging
 io.micronaut.configuration.metrics.binder.netty
 io.micronaut.configuration.metrics.binder.r2dbc
 io.micronaut.configuration.metrics.binder.retry
+io.micronaut.configuration.metrics.binder.ssl
 io.micronaut.configuration.metrics.binder.system
 io.micronaut.configuration.metrics.binder.web
 io.micronaut.configuration.metrics.binder.web.config
 io.micronaut.configuration.metrics.common.tags
+io.micronaut.configuration.metrics.filter
 io.micronaut.configuration.metrics.management.endpoint
 io.micronaut.configuration.metrics.micrometer
 io.micronaut.configuration.metrics.micrometer.appoptics
@@ -42,6 +46,7 @@ io.micronaut.micrometer.annotation.processing
 io.micronaut.micrometer.info
 io.micronaut.micrometer.observation
 io.micronaut.micrometer.observation.datasource
+io.micronaut.micrometer.observation.grpc
 io.micronaut.micrometer.observation.http
 io.micronaut.micrometer.observation.http.client
 io.micronaut.micrometer.observation.http.client.instrumentation
@@ -49,3 +54,4 @@ io.micronaut.micrometer.observation.http.server
 io.micronaut.micrometer.observation.http.server.instrumentation
 io.micronaut.micrometer.observation.kafka
 io.micronaut.micrometer.observation.utils
+io.micronaut.micrometer.test

@@ -85,6 +85,22 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Use <a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)"><code>MetricsEndpoint(MeterRegistry)</code></a> instead.</div>
 </div>
+<div class="col-summary-item-name odd-row-color"><a href="io/micronaut/configuration/metrics/micrometer/intercept/CountedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List)">io.micronaut.configuration.metrics.micrometer.intercept.CountedInterceptor<wbr>(MeterRegistry, ConversionService, List&lt;AbstractMethodTagger&gt;)</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/micrometer/intercept/CountedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List,io.micronaut.context.BeanContext)"><code>CountedInterceptor(MeterRegistry, ConversionService, List, BeanContext)</code></a> instead.
+Without the bean context, a <code>MeterTag.resolver()</code> must be annotated with
+<code>Introspected</code> and have a public no-argument constructor, it is instantiated
+from its generated introspection and never by reflection, otherwise its tag value is empty.
+<code>MeterTag.expression()</code> only supports <code>#{...}</code> expressions.</div>
+</div>
+<div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/micrometer/intercept/TimedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List)">io.micronaut.configuration.metrics.micrometer.intercept.TimedInterceptor<wbr>(MeterRegistry, ConversionService, List&lt;AbstractMethodTagger&gt;)</a></div>
+<div class="col-last even-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/micrometer/intercept/TimedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List,io.micronaut.context.BeanContext)"><code>TimedInterceptor(MeterRegistry, ConversionService, List, BeanContext)</code></a> instead. Without
+the bean context, a <code>MeterTag.resolver()</code> must be annotated with
+<code>Introspected</code> and have a public no-argument constructor, it is instantiated
+from its generated introspection and never by reflection, otherwise its tag value is empty.
+<code>MeterTag.expression()</code> only supports <code>#{...}</code> expressions.</div>
+</div>
 </div>
 </div>
 </li>
@@ -156,6 +172,22 @@ loadScripts(document, 'script');</script>
 <div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,javax.sql.DataSource%5B%5D)">io.micronaut.configuration.metrics.management.endpoint.MetricsEndpoint<wbr>(MeterRegistry, DataSource[])</a></div>
 <div class="col-last even-row-color">
 <div class="block">Use <a href="io/micronaut/configuration/metrics/management/endpoint/MetricsEndpoint.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry)"><code>MetricsEndpoint(MeterRegistry)</code></a> instead.</div>
+</div>
+<div class="col-summary-item-name odd-row-color"><a href="io/micronaut/configuration/metrics/micrometer/intercept/CountedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List)">io.micronaut.configuration.metrics.micrometer.intercept.CountedInterceptor<wbr>(MeterRegistry, ConversionService, List&lt;AbstractMethodTagger&gt;)</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/micrometer/intercept/CountedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List,io.micronaut.context.BeanContext)"><code>CountedInterceptor(MeterRegistry, ConversionService, List, BeanContext)</code></a> instead.
+Without the bean context, a <code>MeterTag.resolver()</code> must be annotated with
+<code>Introspected</code> and have a public no-argument constructor, it is instantiated
+from its generated introspection and never by reflection, otherwise its tag value is empty.
+<code>MeterTag.expression()</code> only supports <code>#{...}</code> expressions.</div>
+</div>
+<div class="col-summary-item-name even-row-color"><a href="io/micronaut/configuration/metrics/micrometer/intercept/TimedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List)">io.micronaut.configuration.metrics.micrometer.intercept.TimedInterceptor<wbr>(MeterRegistry, ConversionService, List&lt;AbstractMethodTagger&gt;)</a></div>
+<div class="col-last even-row-color">
+<div class="block">Use <a href="io/micronaut/configuration/metrics/micrometer/intercept/TimedInterceptor.html#%3Cinit%3E(io.micrometer.core.instrument.MeterRegistry,io.micronaut.core.convert.ConversionService,java.util.List,io.micronaut.context.BeanContext)"><code>TimedInterceptor(MeterRegistry, ConversionService, List, BeanContext)</code></a> instead. Without
+the bean context, a <code>MeterTag.resolver()</code> must be annotated with
+<code>Introspected</code> and have a public no-argument constructor, it is instantiated
+from its generated introspection and never by reflection, otherwise its tag value is empty.
+<code>MeterTag.expression()</code> only supports <code>#{...}</code> expressions.</div>
 </div>
 </div>
 </div>

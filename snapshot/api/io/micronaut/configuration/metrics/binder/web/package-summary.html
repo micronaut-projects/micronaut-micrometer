@@ -98,13 +98,33 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab2">Deprecated, for removal: This API element is subject to removal in a future version.
 <div class="deprecation-comment">Internal use only, replaced by a new implementation</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="HttpMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterFilterFactory</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="HttpMeterDistributionCondition.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterDistributionCondition</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Matches when one of the distribution properties of the HTTP server or client meters
+(<code>percentiles</code>, <code>histogram</code>, <code>slos</code>, <code>min</code> or <code>max</code>) is set, so
+that the <a href="HttpMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web"><code>HttpMeterFilterFactory</code></a> filters are not created by other properties under the
+same prefix, such as <code>max-uri-tags</code>.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="HttpMeterDistributionCondition.Client.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterDistributionCondition.Client</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">The condition for the <code>http.client.requests</code> meters.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="HttpMeterDistributionCondition.Server.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterDistributionCondition.Server</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">The condition for the <code>http.server.requests</code> meters.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="HttpMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpMeterFilterFactory</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Optional filter for adding percentile to HTTP metrics.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="HttpMetricsTagProvider.html" title="interface in io.micronaut.configuration.metrics.binder.web">HttpMetricsTagProvider</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="HttpMetricsTagProvider.html" title="interface in io.micronaut.configuration.metrics.binder.web">HttpMetricsTagProvider</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Provides custom tags for HTTP client and server request metrics.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="HttpUriTagsMeterFilterFactory.html" title="class in io.micronaut.configuration.metrics.binder.web">HttpUriTagsMeterFilterFactory</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Creates meter filters that cap the number of distinct <code>uri</code> tag values of the
+<code>http.server.requests</code> and <code>http.client.requests</code> meters.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServerRequestMeterRegistryFilter.html" title="class in io.micronaut.configuration.metrics.binder.web">ServerRequestMeterRegistryFilter</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">Deprecated, for removal: This API element is subject to removal in a future version.
