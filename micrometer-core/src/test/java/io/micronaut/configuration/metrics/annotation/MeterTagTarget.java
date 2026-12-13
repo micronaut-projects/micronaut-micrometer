@@ -131,6 +131,13 @@ class MeterTagTarget implements MeterTagApi {
         return 1;
     }
 
+    @Timed("metertag.timed.failing.expression.resolver")
+    @Counted("metertag.counted.failing.expression.resolver")
+    Integer failingExpressionResolver(@MeterTag(key = "reversed", expression = "reverse") String value,
+                                      @MeterTag("good") String good) {
+        return 1;
+    }
+
     @Timed("metertag.timed.bare")
     Integer bare(@MeterTag String tenant, @MeterTag String region) {
         return 1;

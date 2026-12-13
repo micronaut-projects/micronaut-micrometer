@@ -228,9 +228,17 @@ final class MeterTagPlan {
             }
             String expression = meterTag.stringValue(MEMBER_EXPRESSION).filter(StringUtils::isNotEmpty).orElse(null);
             if (expression != null) {
-                ValueExpressionResolver expressionResolver = beanContext != null
-                    ? beanContext.findBean(ValueExpressionResolver.class).orElse(null)
-                    : null;
+                ValueExpressionResolver expressionResolver;
+                try {
+                    expressionResolver = beanContext != null
+                        ? beanContext.findBean(ValueExpressionResolver.class).orElse(null)
+                        : null;
+                } catch (RuntimeException e) {
+                    // the other tags and the measurement are kept, and the plan is cached so that it is not retried
+                    LOG.error("Error creating the {} bean of @MeterTag(\"{}\"), the tag value is empty",
+                        ValueExpressionResolver.class.getSimpleName(), key, e);
+                    return new TagSource(argumentIndex, key, null, null, null, null, true);
+                }
                 if (expressionResolver == null) {
                     LOG.error("@MeterTag(\"{}\") declares the expression '{}' but there is no {} bean, the tag value is empty. Use a #{{...}} expression or register a {} bean.",
                         key, expression, ValueExpressionResolver.class.getSimpleName(), ValueExpressionResolver.class.getName());

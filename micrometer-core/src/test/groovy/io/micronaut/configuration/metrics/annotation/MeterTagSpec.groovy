@@ -219,6 +219,37 @@ class MeterTagSpec extends Specification {
         other.close()
     }
 
+    void "a ValueExpressionResolver bean that fails to initialize leaves its tag empty and keeps the other tags and the measurement"() {
+        given:
+        ApplicationContext other = ApplicationContext.run(['spec.name': 'MeterTagSpecFailingExpressionResolver'])
+        MeterTagTarget otherTarget = other.getBean(MeterTagTarget)
+        MeterRegistry otherRegistry = other.getBean(MeterRegistry)
+
+        when:
+        otherTarget.failingExpressionResolver("abc", "b")
+        otherTarget.failingExpressionResolver("abc", "b")
+
+        then:
+        otherRegistry.get("metertag.timed.failing.expression.resolver").tags("reversed", "", "good", "b").timer().count() == 2
+        otherRegistry.get("metertag.counted.failing.expression.resolver").tags("reversed", "", "good", "b").counter().count() == 2
+
+        cleanup:
+        other.close()
+    }
+
+    @Singleton
+    @Requires(property = "spec.name", value = "MeterTagSpecFailingExpressionResolver")
+    static class FailingExpressionResolver implements ValueExpressionResolver {
+        FailingExpressionResolver() {
+            throw new IllegalStateException("expression resolver failure")
+        }
+
+        @Override
+        String resolve(String expression, Object parameter) {
+            throw new UnsupportedOperationException()
+        }
+    }
+
     @Singleton
     @Requires(property = "spec.name", value = "MeterTagSpec")
     static class ReversingExpressionResolver implements ValueExpressionResolver {
