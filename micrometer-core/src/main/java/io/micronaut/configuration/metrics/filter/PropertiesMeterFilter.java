@@ -32,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -283,15 +284,17 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
      * {@link io.micronaut.core.naming.conventions.StringConvention#RAW} keys, which only sees keys
      * written with the dotted property prefix, so {@code MICRONAUT_METRICS_ENABLE_JVM} would be
      * missed. Their values are also converted leniently: a list element that is not a number is
-     * dropped and a key whose value is not an integer or a duration is left out. The keys are
-     * therefore read from every property source, and every value is read from the environment as
-     * written and converted by the filter, which reports a value it cannot convert with its
-     * property name.
+     * dropped and a key whose value is not an integer or a duration is left out. The environment
+     * cannot read them either, since it normalizes property names: {@code enable.myApp} and
+     * {@code enable.my-app} are the same property to it, though they configure different meters.
+     * The keys and their values are therefore read from every property source, with the spelling
+     * of the key as written, and converted by the filter, which reports a value it cannot convert
+     * with its property name.
      */
     private static final class RawValues {
 
         private final Environment environment;
-        private final Map<String, List<String>> keysByPrefix = new HashMap<>();
+        private final Map<String, Map<String, Object>> valuesByPrefix = new HashMap<>();
 
         RawValues(Environment environment, List<String> prefixes) {
             this.environment = environment;
@@ -302,20 +305,14 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
                 environmentPrefixes.add(Map.entry(toEnvironmentName(prefix) + "_", prefix));
             }
             environmentPrefixes.sort(Comparator.comparingInt((Map.Entry<String, String> entry) -> entry.getKey().length()).reversed());
-            for (PropertySource propertySource : environment.getPropertySources()) {
-                if (propertySource.getConvention() != PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE) {
-                    addPropertyKeys(propertySource, prefixes);
-                    continue;
-                }
-                for (String name : propertySource) {
-                    String upperCase = name.toUpperCase(Locale.ENGLISH);
-                    for (Map.Entry<String, String> environmentPrefix : environmentPrefixes) {
-                        if (upperCase.startsWith(environmentPrefix.getKey()) && upperCase.length() > environmentPrefix.getKey().length()) {
-                            String key = upperCase.substring(environmentPrefix.getKey().length()).toLowerCase(Locale.ENGLISH).replace('_', '.');
-                            keysByPrefix.computeIfAbsent(environmentPrefix.getValue(), _ -> new ArrayList<>()).add(key);
-                            break;
-                        }
-                    }
+            // a source of a higher order takes precedence, so its values are put last
+            List<PropertySource> propertySources = new ArrayList<>(environment.getPropertySources());
+            propertySources.sort(Comparator.comparingInt(PropertySource::getOrder));
+            for (PropertySource propertySource : propertySources) {
+                if (propertySource.getConvention() == PropertySource.PropertyConvention.ENVIRONMENT_VARIABLE) {
+                    addEnvironmentValues(propertySource, environmentPrefixes);
+                } else {
+                    addPropertyValues(propertySource, prefixes);
                 }
             }
         }
@@ -323,44 +320,64 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
         /**
          * @param prefix     The property prefix of the map
          * @param configured The map bound with its keys as written, used for its keys and as the
-         *                   value of a key that cannot be read as written
+         *                   value of a key that no property source has as written
          * @param converter  Converts the value of a property, failing with a
          *                   {@link ConfigurationException} that names the property when it cannot
          * @return The converted values of the configured keys and of the keys set with environment
-         * variables. The values are resolved with the precedence of the property sources.
+         * variables. The value of each key is the one of the property source of the highest precedence
+         * that has the key with that spelling.
          */
         <T> Map<String, T> convert(String prefix, @Nullable Map<String, ?> configured, BiFunction<String, Object, T> converter) {
-            Map<String, @Nullable Object> keys = new LinkedHashMap<>();
+            Map<String, Object> raw = valuesByPrefix.getOrDefault(prefix, Map.of());
+            Map<String, @Nullable Object> keys = new LinkedHashMap<>(raw);
             if (configured != null) {
                 configured.forEach((key, value) -> {
                     if (key != null) {
-                        keys.put(key, value);
+                        keys.putIfAbsent(key, value);
                     }
                 });
-            }
-            for (String key : keysByPrefix.getOrDefault(prefix, List.of())) {
-                keys.putIfAbsent(key, null);
             }
             if (keys.isEmpty()) {
                 return Map.of();
             }
             Map<String, T> result = HashMap.newHashMap(keys.size());
-            keys.forEach((key, bound) -> {
-                String property = prefix + "." + key;
-                // the bound value is only used if the key cannot be read as written
-                Object value = environment.getProperty(property, Object.class).orElse(bound);
+            keys.forEach((key, value) -> {
                 if (value != null) {
-                    result.put(key, converter.apply(property, value));
+                    String property = prefix + "." + key;
+                    result.put(key, converter.apply(property, resolvePlaceholders(value)));
                 }
             });
             return Map.copyOf(result);
         }
 
+        private Object resolvePlaceholders(Object value) {
+            if (value instanceof CharSequence text) {
+                return environment.getPlaceholderResolver().resolveRequiredPlaceholders(text.toString());
+            }
+            if (value instanceof Collection<?> values) {
+                return values.stream().map(element -> element == null ? null : resolvePlaceholders(element)).toList();
+            }
+            return value;
+        }
+
+        private void addEnvironmentValues(PropertySource propertySource, List<Map.Entry<String, String>> environmentPrefixes) {
+            for (String name : propertySource) {
+                String upperCase = name.toUpperCase(Locale.ENGLISH);
+                for (Map.Entry<String, String> environmentPrefix : environmentPrefixes) {
+                    if (upperCase.startsWith(environmentPrefix.getKey()) && upperCase.length() > environmentPrefix.getKey().length()) {
+                        String key = upperCase.substring(environmentPrefix.getKey().length()).toLowerCase(Locale.ENGLISH).replace('_', '.');
+                        put(environmentPrefix.getValue(), key, propertySource.get(name));
+                        break;
+                    }
+                }
+            }
+        }
+
         /**
-         * Adds the keys written as dotted properties. The bound map does not contain a key whose
-         * value could not be converted, such as {@code buffer-length.my=seven}.
+         * Adds the values of the keys written as dotted properties. The bound map does not contain a
+         * key whose value could not be converted, such as {@code buffer-length.my=seven}.
          */
-        private void addPropertyKeys(PropertySource propertySource, List<String> prefixes) {
+        private void addPropertyValues(PropertySource propertySource, List<String> prefixes) {
             for (String name : propertySource) {
                 for (String prefix : prefixes) {
                     // a prefix ends with a dot, so percentiles. never matches percentiles-histogram.
@@ -368,11 +385,17 @@ public class PropertiesMeterFilter implements MeterFilter, Ordered {
                         String key = name.substring(prefix.length() + 1);
                         // an element of a list, the list itself is read with its key
                         if (key.indexOf('[') == -1) {
-                            keysByPrefix.computeIfAbsent(prefix, _ -> new ArrayList<>()).add(key);
+                            put(prefix, key, propertySource.get(name));
                         }
                         break;
                     }
                 }
+            }
+        }
+
+        private void put(String prefix, String key, @Nullable Object value) {
+            if (value != null) {
+                valuesByPrefix.computeIfAbsent(prefix, _ -> new LinkedHashMap<>()).put(key, value);
             }
         }
 

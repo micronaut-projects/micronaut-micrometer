@@ -433,6 +433,50 @@ class PropertiesMeterFilterSpec extends Specification {
         ctx.close()
     }
 
+    void "meter prefixes that differ only in their spelling keep their own settings across property sources"() {
+        given: 'a file disables my-app and a source of a higher precedence enables myApp'
+        ApplicationContext ctx = ApplicationContext.builder()
+                .propertySources(
+                        PropertySource.of('file', ['micronaut.metrics.enable.my-app': false], 0),
+                        PropertySource.of('override', ['micronaut.metrics.enable.myApp': true], 100))
+                .start()
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+
+        when:
+        registry.counter('my-app.requests').increment()
+        registry.counter('myApp.requests').increment()
+
+        then:
+        !registry.find('my-app.requests').counter()
+        registry.find('myApp.requests').counter()
+
+        cleanup:
+        ctx.close()
+    }
+
+    void "the source of the highest precedence wins for the same spelling and placeholders are resolved"() {
+        given:
+        ApplicationContext ctx = ApplicationContext.builder()
+                .propertySources(
+                        PropertySource.of('file', ['micronaut.metrics.enable.myApp': true,
+                                                   'micronaut.metrics.distribution.buffer-length.my': '${spec.buffer-length}',
+                                                   'spec.buffer-length': 3], 0),
+                        PropertySource.of('override', ['micronaut.metrics.enable.myApp': false], 100))
+                .start()
+        MeterRegistry registry = ctx.getBean(MeterRegistry)
+        PropertiesMeterFilter filter = ctx.getBean(PropertiesMeterFilter)
+
+        when:
+        registry.counter('myApp.requests').increment()
+
+        then:
+        !registry.find('myApp.requests').counter()
+        filter.configure(id('my.timer', Meter.Type.TIMER), DistributionStatisticConfig.NONE).bufferLength == 3
+
+        cleanup:
+        ctx.close()
+    }
+
     private static Meter.Id id(String name, Meter.Type type) {
         new Meter.Id(name, Tags.empty(), null, null, type)
     }
