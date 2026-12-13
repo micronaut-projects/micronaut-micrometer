@@ -130,10 +130,13 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
         RequiredSearch search = registry.get(dot(NETTY, ALLOC, MEMORY, USED))
         search.tags(Tags.of(ALLOC, defaultAlloc).and(MEMORY, DIRECT))
         Gauge gauge = search.gauge()
+        // the pooled allocator has no direct arenas with -Dio.netty.allocator.numDirectArenas=0, and Netty then
+        // reports -1 for its used direct memory
+        boolean noDirectArenas = defaultAlloc == POOLED && PooledByteBufAllocator.defaultNumDirectArena() == 0
 
         then:
         gauge
-        gauge.value() >= 0
+        noDirectArenas ? gauge.value() == -1d : gauge.value() >= 0
         registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, UNPOOLED).gauges().size() == 2
         registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, POOLED).gauges().size() == (defaultAlloc == POOLED ? 2 : 0)
         registry.find(dot(NETTY, ALLOC, MEMORY, USED)).tag(ALLOC, ADAPTIVE).gauges().size() == (defaultAlloc == ADAPTIVE ? 2 : 0)
@@ -151,8 +154,9 @@ class MicronautNettyByteBufAllocatorMetricsBinderSpec extends Specification {
         client.root() == 'root'
         client.root() == 'root'
         client.root() == 'root'
-        // a pooling allocator keeps the memory of released buffers, the unpooled allocator frees it
-        if (defaultAlloc != UNPOOLED) {
+        // a pooling allocator keeps the memory of released buffers, the unpooled allocator frees it, and a pooled
+        // allocator without direct arenas has no direct memory to report
+        if (defaultAlloc != UNPOOLED && !noDirectArenas) {
             new PollingConditions(timeout: 3, delay: 0.1).eventually {
                 gauge.value() > 0
             }
