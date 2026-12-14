@@ -1,5 +1,5 @@
 [versions]
-micronaut-platform = "5.2.8"
+micronaut-platform = "5.2.10"
 micronaut = "5.3.1"
 
 micronaut-gradle-plugin = "5.1.0"
