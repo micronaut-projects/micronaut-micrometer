@@ -46,14 +46,42 @@
         <div class="docs-content">
             <div class="project">
                 <h1>Configuration Reference</h1>
-                <p><strong>Version:</strong>6.1.2</p>
+                <p><strong>Version:</strong>6.2.0</p>
                 <p></p>
             </div>
 <div class="sect2">
 <h3 id="_micronaut_micrometer_core_config_properties">Micronaut Micrometer Core Config Properties</h3>
+<a id="io.micronaut.configuration.metrics.filter.MetricsFilterProperties" href="#io.micronaut.configuration.metrics.filter.MetricsFilterProperties">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/filter/MetricsFilterProperties.html">MetricsFilterProperties</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.enable</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether meters whose names start with the given prefix are enabled. The most specific prefix
+ wins and the key {@code all} applies to every meter.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.micrometer.ExportConfigurationProperties" href="#io.micronaut.configuration.metrics.micrometer.ExportConfigurationProperties">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 1. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/ExportConfigurationProperties.html">ExportConfigurationProperties</a></caption>
+<caption class="title">Table 2. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/ExportConfigurationProperties.html">ExportConfigurationProperties</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -84,9 +112,69 @@
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.binder.system.DiskSpaceMetricsConfiguration" href="#io.micronaut.configuration.metrics.binder.system.DiskSpaceMetricsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 3. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/system/DiskSpaceMetricsConfiguration.html">DiskSpaceMetricsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.disk-space.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether disk space metrics are enabled. Defaults to {@code true}.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.disk-space.paths</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The paths whose file system is reported. Defaults to the working directory.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">.</p></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.binder.health.HealthStatusMetricsConfiguration" href="#io.micronaut.configuration.metrics.binder.health.HealthStatusMetricsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 4. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/health/HealthStatusMetricsConfiguration.html">HealthStatusMetricsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.health.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the health status gauge is enabled. Defaults to {@code false}.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">false</p></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.binder.netty.ByteBufAllocatorMetricsConfig" href="#io.micronaut.configuration.metrics.binder.netty.ByteBufAllocatorMetricsConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 2. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.html">ByteBufAllocatorMetricsConfig</a></caption>
+<caption class="title">Table 5. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/netty/ByteBufAllocatorMetricsConfig.html">ByteBufAllocatorMetricsConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -119,7 +207,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig" href="#io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 3. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html">HttpMetricsConfig</a></caption>
+<caption class="title">Table 6. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.html">HttpMetricsConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -146,7 +234,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.binder.web.config.HttpClientMeterConfig" href="#io.micronaut.configuration.metrics.binder.web.config.HttpClientMeterConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 4. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpClientMeterConfig.html">HttpClientMeterConfig</a></caption>
+<caption class="title">Table 7. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpClientMeterConfig.html">HttpClientMeterConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -163,15 +251,21 @@
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.percentiles</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Default is empty.</p></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.histogram</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Boolean</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Default: false.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.max</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default: Micrometer default value (30).</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.max-uri-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">int</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default: 0 (no limit).</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -181,9 +275,9 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.max</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.percentiles</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Default: Micrometer default value (30).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default is empty.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -197,7 +291,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig$ClientErrorsUrisConfig" href="#io.micronaut.configuration.metrics.binder.web.config.HttpMetricsConfig$ClientErrorsUrisConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 5. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.ClientErrorsUrisConfig.html">HttpMetricsConfig$ClientErrorsUrisConfig</a></caption>
+<caption class="title">Table 8. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsConfig.ClientErrorsUrisConfig.html">HttpMetricsConfig$ClientErrorsUrisConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -224,7 +318,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfig" href="#io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 6. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpServerMeterConfig.html">HttpServerMeterConfig</a></caption>
+<caption class="title">Table 9. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpServerMeterConfig.html">HttpServerMeterConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -241,15 +335,21 @@
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.percentiles</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Default is empty.</p></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.histogram</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Boolean</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Default: false.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.max</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default: Micrometer default value (30).</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.max-uri-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">int</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default: 0 (no limit).</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -259,9 +359,9 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.max</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.percentiles</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.Double</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Default: Micrometer default value (30).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Default is empty.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -273,12 +373,190 @@
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.filter.MetricsFilterProperties$Distribution" href="#io.micronaut.configuration.metrics.filter.MetricsFilterProperties$Distribution">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 10. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/filter/MetricsFilterProperties.Distribution.html">MetricsFilterProperties$Distribution</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.buffer-length</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Number of histograms for meters whose names start with the given prefix to keep in the
+ ring buffer. The key {@code all} applies to every meter.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.expiry</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Maximum amount of time that samples for meters whose names start with the given prefix
+ are accumulated to decaying distribution statistics before they are reset and rotated.
+ The key {@code all} applies to every meter.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.maximum-expected-value</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum value that meters whose names start with the given prefix are expected to
+ observe. It bounds the histogram buckets that are shipped. Timer values are durations and
+ distribution summary values are numbers.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.minimum-expected-value</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The minimum value that meters whose names start with the given prefix are expected to
+ observe. It bounds the histogram buckets that are shipped. Timer values are durations and
+ distribution summary values are numbers.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.percentiles</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Client-side computed percentiles to publish for meters whose names start with the given
+ prefix, for example {@code 0.5,0.95,0.99}. These are not aggregable across dimensions.
+ The key {@code all} applies to every meter.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.percentiles-histogram</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether meters whose names start with the given prefix should publish a histogram
+ suitable for computing aggregable (across dimensions) percentile approximations. The key
+ {@code all} applies to every meter.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.slo</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Service level objective boundaries for meters whose names start with the given prefix.
+ Timer values are durations such as {@code 100ms} (a plain number is read as
+ milliseconds) and distribution summary values are numbers. The key {@code all} is not
+ supported because the unit depends on the meter type.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.micrometer.ExemplarsConfiguration" href="#io.micronaut.configuration.metrics.micrometer.ExemplarsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 11. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.html">ExemplarsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.exemplars.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the registries record exemplars. Default {@code true}.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.exemplars.include</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Which spans exemplars are recorded for. Default {@link Include#SAMPLED_TRACES}.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.exemplars.included-spans</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/configuration/metrics/micrometer/ExemplarsConfiguration.Include.html">ExemplarsConfiguration$Include</a></p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.exemplars.record-exemplars</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig" href="#io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 12. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsExclusionsConfig.html">HttpMetricsExclusionsConfig</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.http.exclusions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The regular expressions of the paths not to record. A request is not recorded
+                   when its path matches one of the expressions entirely</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig$Client" href="#io.micronaut.configuration.metrics.binder.web.config.HttpMetricsExclusionsConfig$Client">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 13. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/binder/web/config/HttpMetricsExclusionsConfig.Client.html">HttpMetricsExclusionsConfig$Client</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.http.client.exclusions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The regular expressions of the paths not to record. A request is not
+                   recorded when its path matches one of the expressions entirely</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
 </div>
 <div class="sect2">
 <h3 id="_micronaut_micrometer_observation_config_properties">Micronaut Micrometer Observation Config Properties</h3>
 <a id="io.micronaut.micrometer.observation.ObservationProperties" href="#io.micronaut.micrometer.observation.ObservationProperties">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 7. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/ObservationProperties.html">ObservationProperties</a></caption>
+<caption class="title">Table 14. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/ObservationProperties.html">ObservationProperties</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -300,6 +578,42 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">common key values that will be added to every observation.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observations.enable</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">whether the observations whose name starts with a prefix are enabled, by prefix.
+               The longest matching prefix wins, {@code all} matches every observation, and an
+               observation without a matching prefix is enabled.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.micrometer.observation.ObservationLongTaskTimerProperties" href="#io.micronaut.micrometer.observation.ObservationLongTaskTimerProperties">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 15. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/ObservationLongTaskTimerProperties.html">ObservationLongTaskTimerProperties</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observations.long-task-timer.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the observations recorded as meters also start a {@code &lt;name&gt;.active}
+                long task timer, {@code true} by default</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
+</tr>
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
@@ -308,7 +622,7 @@
 <h3 id="_micronaut_micrometer_observation_datasource_config_properties">Micronaut Micrometer Observation Datasource Config Properties</h3>
 <a id="io.micronaut.micrometer.observation.datasource.ObservationDataSourceConfig" href="#io.micronaut.micrometer.observation.datasource.ObservationDataSourceConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 8. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html">ObservationDataSourceConfig</a></caption>
+<caption class="title">Table 16. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/datasource/ObservationDataSourceConfig.html">ObservationDataSourceConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -331,15 +645,6 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.proxy-result-set</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Enables or disables proxying of result sets for observation purposes.</p>
-<p class="tableblock"> When enabled, the observation data source will create proxies around result sets
- to track and record relevant events. Disabling this feature can improve performance
- but may limit the accuracy of observations.</p></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.proxy-generated-keys</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Enables or disables proxying of generated keys for observation purposes.</p>
@@ -348,12 +653,21 @@
  but may limit the accuracy of observations.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.proxy-result-set</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enables or disables proxying of result sets for observation purposes.</p>
+<p class="tableblock"> When enabled, the observation data source will create proxies around result sets
+ to track and record relevant events. Disabling this feature can improve performance
+ but may limit the accuracy of observations.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
 <a id="net.ttddyy.observation.tracing.DataSourceObservationListener" href="#net.ttddyy.observation.tracing.DataSourceObservationListener">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 9. Configuration Properties for <a href="../api/io/micronaut/net/ttddyy/observation/tracing/DataSourceObservationListener.html">DataSourceObservationListener</a></caption>
+<caption class="title">Table 17. Configuration Properties for <a href="../api/io/micronaut/net/ttddyy/observation/tracing/DataSourceObservationListener.html">DataSourceObservationListener</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -382,38 +696,14 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-observation-convention</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryObservationConvention</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.result-set-observation-convention</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.ResultSetObservationConvention</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.generated-keys-observation-convention</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.GeneratedKeysObservationConvention</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-parameters-span-tag-provider</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryParametersSpanTagProvider</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.include-parameter-values</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.supported-types</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Set</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
@@ -429,12 +719,36 @@
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-observation-convention</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryObservationConvention</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-parameters-span-tag-provider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryParametersSpanTagProvider</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.result-set-observation-convention</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.ResultSetObservationConvention</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.supported-types</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Set</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
 <a id="net.ttddyy.observation.tracing.DataSourceObservationListener" href="#net.ttddyy.observation.tracing.DataSourceObservationListener">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 10. Configuration Properties for <a href="../api/io/micronaut/net/ttddyy/observation/tracing/DataSourceObservationListener.html">DataSourceObservationListener</a></caption>
+<caption class="title">Table 18. Configuration Properties for <a href="../api/io/micronaut/net/ttddyy/observation/tracing/DataSourceObservationListener.html">DataSourceObservationListener</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -463,38 +777,14 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-observation-convention</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryObservationConvention</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.result-set-observation-convention</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.ResultSetObservationConvention</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.generated-keys-observation-convention</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.GeneratedKeysObservationConvention</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-parameters-span-tag-provider</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryParametersSpanTagProvider</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.include-parameter-values</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.supported-types</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Set</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
@@ -509,6 +799,87 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.JdbcConnectionInfoExtractor</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-observation-convention</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryObservationConvention</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.query-parameters-span-tag-provider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.QueryParametersSpanTagProvider</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.result-set-observation-convention</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">net.ttddyy.observation.tracing.ResultSetObservationConvention</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.datasource.listener.supported-types</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Set</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+</div>
+<div class="sect2">
+<h3 id="_micronaut_micrometer_observation_grpc_config_properties">Micronaut Micrometer Observation Grpc Config Properties</h3>
+<a id="io.micronaut.micrometer.observation.grpc.ObservationGrpcConfiguration$ClientConfiguration" href="#io.micronaut.micrometer.observation.grpc.ObservationGrpcConfiguration$ClientConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 19. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/grpc/ObservationGrpcConfiguration.ClientConfiguration.html">ObservationGrpcConfiguration$ClientConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.grpc.client.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether gRPC client calls are observed. Default value ({@code true}).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.micrometer.observation.grpc.ObservationGrpcConfiguration$ServerConfiguration" href="#io.micronaut.micrometer.observation.grpc.ObservationGrpcConfiguration$ServerConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 20. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/grpc/ObservationGrpcConfiguration.ServerConfiguration.html">ObservationGrpcConfiguration$ServerConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.grpc.server.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether gRPC server calls are observed. Default value ({@code true}).</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
 </tr>
 </tbody>
 </table>
@@ -518,7 +889,7 @@
 <h3 id="_micronaut_micrometer_observation_http_config_properties">Micronaut Micrometer Observation Http Config Properties</h3>
 <a id="io.micronaut.micrometer.observation.http.ObservationHttpExclusionsConfiguration" href="#io.micronaut.micrometer.observation.http.ObservationHttpExclusionsConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 11. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/http/ObservationHttpExclusionsConfiguration.html">ObservationHttpExclusionsConfiguration</a></caption>
+<caption class="title">Table 21. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/http/ObservationHttpExclusionsConfiguration.html">ObservationHttpExclusionsConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -543,12 +914,9 @@
 </tbody>
 </table>
 <div style="page-break-after: always;"></div>
-</div>
-<div class="sect2">
-<h3 id="_micronaut_micrometer_registry_prometheus_config_properties">Micronaut Micrometer Registry Prometheus Config Properties</h3>
-<a id="io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusEndpoint" href="#io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusEndpoint">&#128279;</a>
+<a id="io.micronaut.micrometer.observation.http.ObservationHttpClientRequestsConfiguration" href="#io.micronaut.micrometer.observation.http.ObservationHttpClientRequestsConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 12. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusEndpoint.html">PrometheusEndpoint</a></caption>
+<caption class="title">Table 22. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/http/ObservationHttpClientRequestsConfiguration.html">ObservationHttpClientRequestsConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -565,10 +933,74 @@
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>endpoints.prometheus.last-scrape-size</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">int</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observations.http.client.requests.name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The name of the HTTP client observations, and so of the timers they record,
+             {@value #DEFAULT_NAME} by default. It applies to the default convention, not to a
+             {@code ClientRequestObservationConvention} bean.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.requests</p></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.micronaut.micrometer.observation.http.ObservationHttpServerRequestsConfiguration" href="#io.micronaut.micrometer.observation.http.ObservationHttpServerRequestsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 23. Configuration Properties for <a href="../api/io/micronaut/micrometer/observation/http/ObservationHttpServerRequestsConfiguration.html">ObservationHttpServerRequestsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observations.http.server.requests.name</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The name of the HTTP server observations, and so of the timers they record,
+             {@value #DEFAULT_NAME} by default. It applies to the default convention, not to a
+             {@code ServerRequestObservationConvention} bean.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.server.requests</p></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+</div>
+<div class="sect2">
+<h3 id="_micronaut_micrometer_registry_prometheus_config_properties">Micronaut Micrometer Registry Prometheus Config Properties</h3>
+<a id="io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusOpenMetricsConfiguration" href="#io.micronaut.configuration.metrics.micrometer.prometheus.management.PrometheusOpenMetricsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 24. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/prometheus/management/PrometheusOpenMetricsConfiguration.html">PrometheusOpenMetricsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether OpenMetrics is one of the formats the endpoint can return. When disabled, OpenMetrics is
+                removed from the available formats: the format is negotiated between the Prometheus text format and
+                protobuf, and a request whose {@code Accept} header rejects the text format explicitly and does not
+                accept protobuf gets {@code 406 Not Acceptable}. Default {@code true}.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">true</p></td>
 </tr>
 </tbody>
 </table>
@@ -578,7 +1010,7 @@
 <h3 id="_micronaut_micrometer_registry_prometheus_pushgateway_config_properties">Micronaut Micrometer Registry Prometheus Pushgateway Config Properties</h3>
 <a id="io.micronaut.configuration.metrics.micrometer.prometheus.pushgateway.PrometheusPushGatewayConfig" href="#io.micronaut.configuration.metrics.micrometer.prometheus.pushgateway.PrometheusPushGatewayConfig">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 13. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/prometheus/pushgateway/PrometheusPushGatewayConfig.html">PrometheusPushGatewayConfig</a></caption>
+<caption class="title">Table 25. Configuration Properties for <a href="../api/io/micronaut/configuration/metrics/micrometer/prometheus/pushgateway/PrometheusPushGatewayConfig.html">PrometheusPushGatewayConfig</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -595,9 +1027,9 @@
 </thead>
 <tbody>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.grouping-keys</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Map of the grouping keys.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.basic-auth-password</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">password for the basic auth.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -607,15 +1039,15 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.basic-auth-password</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">password for the basic auth.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">is PushGateway feature enabled.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.interval</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">interval of {@link PrometheusPushGatewayScheduler#pushData()}.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.grouping-keys</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.Map</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Map of the grouping keys.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
@@ -625,9 +1057,15 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.enabled</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">is PushGateway feature enabled.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.interval</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">interval of {@link PrometheusPushGatewayScheduler#pushData()}.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.shutdown-operation</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="../api/io/micronaut/configuration/metrics/micrometer/prometheus/pushgateway/PrometheusPushGatewayConfig.ShutdownOperation.html">PrometheusPushGatewayConfig$ShutdownOperation</a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What is done with the metrics in the Pushgateway when the application shuts down.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 </tbody>
@@ -635,7 +1073,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.prometheus.metrics.exporter.pushgateway.PushGateway$Builder" href="#io.prometheus.metrics.exporter.pushgateway.PushGateway$Builder">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 14. Configuration Properties for <a href="../api/io/micronaut/io/prometheus/metrics/exporter/pushgateway/PushGateway.Builder.html">PushGateway$Builder</a></caption>
+<caption class="title">Table 26. Configuration Properties for <a href="../api/io/micronaut/io/prometheus/metrics/exporter/pushgateway/PushGateway.Builder.html">PushGateway$Builder</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -651,12 +1089,6 @@
 </tr>
 </thead>
 <tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.format</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.exporter.pushgateway.Format</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.address</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
@@ -670,38 +1102,8 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.scheme</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.exporter.pushgateway.Scheme</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.connection-factory</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.exporter.pushgateway.HttpConnectionFactory</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.job</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.registry</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.model.registry.PrometheusRegistry</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.escaping-scheme</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.config.EscapingScheme</p></td>
-<td class="tableblock halign-left valign-top"></td>
-<td class="tableblock halign-left valign-top"></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.prometheus-timestamps-in-ms</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
@@ -712,8 +1114,44 @@
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.escaping-scheme</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.config.EscapingScheme</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.format</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.exporter.pushgateway.Format</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.job</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.lang.String</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.prometheus-timestamps-in-ms</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.read-timeout</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">java.time.Duration</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.registry</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.model.registry.PrometheusRegistry</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.prometheus.pushgateway.scheme</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">io.prometheus.metrics.exporter.pushgateway.Scheme</p></td>
 <td class="tableblock halign-left valign-top"></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>

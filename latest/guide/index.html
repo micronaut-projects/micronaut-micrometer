@@ -24,7 +24,7 @@
         }
     </script>
     <style type="text/css">
-        .lang-java { display: block }; .lang-python { display: block }; .lang-kotlin { display: block }; .lang-groovy { display: block }; .lang-scala { display: block }; 
+        
     </style>
 </head>
 
@@ -60,11 +60,15 @@
                                 
                                 <div class="toc-item" style="margin-left:0"><a href="#observation"><strong>7</strong><span>Observation</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#metricsGuides"><strong>8</strong><span>Guides</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#devmode"><strong>8</strong><span>Development Mode Reloading</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#breaks"><strong>9</strong><span>Breaking Changes</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#metricsTesting"><strong>9</strong><span>Testing</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>10</strong><span>Repository</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#metricsGuides"><strong>10</strong><span>Guides</span></a></div>
+                                
+                                <div class="toc-item" style="margin-left:0"><a href="#breaks"><strong>11</strong><span>Breaking Changes</span></a></div>
+                                
+                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>12</strong><span>Repository</span></a></div>
                                 
                             </div>
                         </div>
@@ -151,17 +155,21 @@
         
         <div class="toc-item" style="margin-left:10px" id="toc-item-metricsAndReportersStatsD"><a href="#metricsAndReportersStatsD"><strong>6.22</strong><span>StatsD Registry</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-metricsAndReportersWavefront"><a href="#metricsAndReportersWavefront"><strong>6.23</strong><span>Wavefront Registry</span></a></div>
-        
         <div class="toc-item" style="margin-left:0px" id="toc-item-observation"><a href="#observation"><strong>7</strong><span>Observation</span></a></div>
         
         <div class="toc-item" style="margin-left:10px" id="toc-item-datasourceObservation"><a href="#datasourceObservation"><strong>7.1</strong><span>Datasource Observation</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-metricsGuides"><a href="#metricsGuides"><strong>8</strong><span>Guides</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-grpcObservation"><a href="#grpcObservation"><strong>7.2</strong><span>gRPC Observation</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-breaks"><a href="#breaks"><strong>9</strong><span>Breaking Changes</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-devmode"><a href="#devmode"><strong>8</strong><span>Development Mode Reloading</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>10</strong><span>Repository</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-metricsTesting"><a href="#metricsTesting"><strong>9</strong><span>Testing</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-metricsGuides"><a href="#metricsGuides"><strong>10</strong><span>Guides</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-breaks"><a href="#breaks"><strong>11</strong><span>Breaking Changes</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>12</strong><span>Repository</span></a></div>
         
         </div>
     </div>
@@ -171,13 +179,13 @@
         <h1>Micronaut Micrometer</h1>
         <p></p>
         <p>Provides integration between Micronaut and Micrometer</p>
-        <p><strong>Version:</strong> 6.1.2 </p>
+        <p><strong>Version:</strong> 6.2.0 </p>
     </div>
     
 <h1 id="introduction"><a class="anchor" href="#introduction"></a>1 Introduction</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/introduction.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/introduction.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -190,7 +198,7 @@
 <h1 id="releaseHistory"><a class="anchor" href="#releaseHistory"></a>2 Release History</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/releaseHistory.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/releaseHistory.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -206,7 +214,7 @@
 <h1 id="metricsEndpoint"><a class="anchor" href="#metricsEndpoint"></a>3 Metrics Endpoint</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsEndpoint.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsEndpoint.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -299,6 +307,9 @@
 </div>
 <div class="paragraph">
 <p>You may even use multiple or nested tags, for example <code>/metrics/jvm.memory.used?tag=id:PS%20Old%20Gen&amp;tag=area:heap</code>.</p>
+</div>
+<div class="paragraph">
+<p>A tag filter is <code>key:value</code>: the first colon separates the key from the value, and both must be nonempty, otherwise the request is rejected with <code>400 Bad Request</code>. The colons after the first one belong to the value, so a tag whose value contains a colon, such as a <code>host:port</code>, is given as <code>/metrics/http.client.requests?tag=server:localhost:8080</code>.</p>
 </div>
 <div class="listingblock">
 <div class="title">Sample Metric Detail Json</div>
@@ -527,7 +538,7 @@ sensitive = "Boolean"</code></pre>
 <h1 id="metricsConcepts"><a class="anchor" href="#metricsConcepts"></a>4 Metrics Concepts</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsConcepts.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsConcepts.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -724,7 +735,9 @@ class SimpleMeterRegistryConfigurer implements MeterRegistryConfigurer&lt;Simple
 </div>
 </div>
 <div class="paragraph">
-<p>Micronaut can also add common tags to every meter via configuration. The legacy <code>micronaut.metrics.tags.<strong></code> prefix remains supported, and <code>micronaut.metrics.common-tags.</strong></code> is available as a clearer alias.</p>
+<p>Micronaut can also add common tags to every meter via configuration. The legacy <code>micronaut.metrics.tags.<strong></code> prefix remains supported, and <code>micronaut.metrics.common-tags.</strong></code> is available as a clearer alias.
+When both prefixes configure the same tag key, <code>micronaut.metrics.common-tags.<strong></code> takes precedence.
+A tag whose value resolves to <code>null</code> is ignored: it is not added to meters, and a <code>null</code> value under <code>micronaut.metrics.common-tags.</strong></code> neither overrides nor removes a value configured for the same key under <code>micronaut.metrics.tags.*</code>. For example, with <code>micronaut.metrics.tags.region=us-east-1</code> and a <code>null</code> <code>micronaut.metrics.common-tags.region</code>, meters keep the <code>region=us-east-1</code> tag.</p>
 </div>
 <div class="openblock">
 <div class="content">
@@ -961,6 +974,234 @@ class MeterFilterFactory {
 }</code></pre>
 </div>
 </div>
+<div class="sect3">
+<h4 id="_configuring_meters_with_properties">Configuring Meters with Properties</h4>
+<div class="paragraph">
+<p>Common filters can be declared in configuration instead of code. Every key below ends with a meter name prefix: a key applies to meters whose name equals the prefix or starts with the prefix followed by a dot. When several prefixes match, the most specific (longest) one wins. Where noted, the special key <code>all</code> applies to every meter that no other key matches.</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.enable.jvm.gc=false
+micronaut.metrics.enable.http.client=false
+micronaut.metrics.distribution.percentiles-histogram.http.server.requests=true
+micronaut.metrics.distribution.percentiles.all=0.5,0.95,0.99
+micronaut.metrics.distribution.slo.http.server.requests=100ms,500ms,1s
+micronaut.metrics.distribution.minimum-expected-value.http.server.requests=5ms
+micronaut.metrics.distribution.maximum-expected-value.http.server.requests=10s</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    enable:
+      jvm.gc: false
+      http.client: false
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        all: 0.5,0.95,0.99
+      slo:
+        http.server.requests: 100ms,500ms,1s
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.enable]
+"jvm.gc" = false
+"http.client" = false
+
+[micronaut.metrics.distribution.percentiles-histogram]
+"http.server.requests" = true
+
+[micronaut.metrics.distribution.percentiles]
+all = "0.5,0.95,0.99"
+
+[micronaut.metrics.distribution.slo]
+"http.server.requests" = "100ms,500ms,1s"
+
+[micronaut.metrics.distribution.minimum-expected-value]
+"http.server.requests" = "5ms"
+
+[micronaut.metrics.distribution.maximum-expected-value]
+"http.server.requests" = "10s"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    enable {
+      jvm.gc = false
+      http.client = false
+    }
+    distribution {
+      percentilesHistogram {
+        http.server.requests = true
+      }
+      percentiles {
+        all = "0.5,0.95,0.99"
+      }
+      slo {
+        http.server.requests = "100ms,500ms,1s"
+      }
+      minimumExpectedValue {
+        http.server.requests = "5ms"
+      }
+      maximumExpectedValue {
+        http.server.requests = "10s"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      enable {
+        "jvm.gc" = false
+        "http.client" = false
+      }
+      distribution {
+        percentiles-histogram {
+          "http.server.requests" = true
+        }
+        percentiles {
+          all = "0.5,0.95,0.99"
+        }
+        slo {
+          "http.server.requests" = "100ms,500ms,1s"
+        }
+        minimum-expected-value {
+          "http.server.requests" = "5ms"
+        }
+        maximum-expected-value {
+          "http.server.requests" = "10s"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "enable": {
+        "jvm.gc": false,
+        "http.client": false
+      },
+      "distribution": {
+        "percentiles-histogram": {
+          "http.server.requests": true
+        },
+        "percentiles": {
+          "all": "0.5,0.95,0.99"
+        },
+        "slo": {
+          "http.server.requests": "100ms,500ms,1s"
+        },
+        "minimum-expected-value": {
+          "http.server.requests": "5ms"
+        },
+        "maximum-expected-value": {
+          "http.server.requests": "10s"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Meter filter properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong><code>all</code> key</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.enable.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Set to <code>false</code> to deny meters whose names start with the prefix.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.percentiles-histogram.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether to publish a histogram suitable for computing aggregable percentile approximations.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.percentiles.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">list of doubles</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Client-side computed percentiles to publish, for example <code>0.5,0.95,0.99</code>. They cannot be aggregated across dimensions.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.slo.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">list of values</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Service level objective boundaries.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.minimum-expected-value.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The minimum value the meter is expected to observe. It bounds the histogram buckets that are published.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.maximum-expected-value.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">value</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">no</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum value the meter is expected to observe. It bounds the histogram buckets that are published.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.expiry.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">duration</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">How long samples are accumulated in decaying distribution statistics before they are reset and rotated.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.distribution.buffer-length.&lt;prefix&gt;</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">integer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The number of histograms to keep in the ring buffer.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Values for timers are durations such as <code>100ms</code>, <code>1d</code> or <code>PT1S</code>; a plain number is read as milliseconds. Percentiles must be between <code>0</code> and <code>1</code>. Every value is checked when the filter is created: a value that cannot be converted, such as <code>typo</code> in <code>0.5,typo</code>, <code>seven</code> for a buffer length or <code>maybe</code> for a boolean, fails at startup with an error that names the property, whether it is set in a configuration file or with an environment variable. Values for distribution summaries are plain numbers. Because the unit depends on the meter type, <code>slo</code>, <code>minimum-expected-value</code> and <code>maximum-expected-value</code> do not support the <code>all</code> key.</p>
+</div>
+<div class="paragraph">
+<p>The prefixes keep the case they are written with, so <code>micronaut.metrics.enable.myApp</code> applies to the <code>myApp.requests</code> meter. Environment variables can set them too: the part after the property name is read as a lower case prefix with <code>_</code> as the separator, so <code>MICRONAUT_METRICS_ENABLE_JVM_GC=false</code> disables the <code>jvm.gc</code> meters and <code>MICRONAUT_METRICS_DISTRIBUTION_PERCENTILES_HTTP_SERVER_REQUESTS=0.5,0.99</code> sets the percentiles of <code>http.server.requests</code>.</p>
+</div>
+<div class="paragraph">
+<p>The filter only exists when at least one of these properties is set. Like any <code>MeterFilter</code>, it is consulted when a meter is first registered and not when values are recorded. It is applied after the other filters, so its distribution settings take precedence over the <code>micronaut.metrics.binders.web.server</code> and <code>micronaut.metrics.binders.web.client</code> settings, which remain available as shortcuts for the <code>http.server.requests</code> and <code>http.client.requests</code> meters.</p>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_meter_binder">Meter Binder</h3>
@@ -981,7 +1222,7 @@ class MeterFilterFactory {
 <p><strong>Control Property</strong>: <code>micronaut.metrics.binders.jvm.enabled</code></p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 1. Metrics provided</caption>
+<caption class="title">Table 2. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1036,6 +1277,111 @@ class MeterFilterFactory {
 </tr>
 </tbody>
 </table>
+<div class="paragraph">
+<p>The following JVM binders can be toggled individually. They are also disabled when <code>micronaut.metrics.binders.jvm.enabled</code> is <code>false</code>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 3. Additional JVM binders</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Metrics provided</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Notes</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.jvm.info.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jvm.info</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The JVM version, vendor and runtime as tags.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.jvm.compilation.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jvm.compilation.time</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nothing is registered when the JVM does not report JIT compilation time, for example in a native image.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.jvm.heap-pressure.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jvm.gc.overhead</code>, <code>jvm.memory.usage.after.gc</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Listens to garbage collection notifications and is stopped when the application shuts down. Not available in a native image.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.jvm.deadlock.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>false</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>jvm.threads.deadlocked</code>, <code>jvm.threads.deadlocked.monitor</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Each read of the gauges searches the JVM for deadlocked threads, which can be expensive, so the binder is disabled by default. Not available in a native image, where the search for monitor deadlocks always returns no threads.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_virtual_thread_metrics">Virtual Thread Metrics</h5>
+<div class="paragraph">
+<p>When <code>io.micrometer:micrometer-java21</code> is on the classpath, metrics about virtual threads are registered. They are read from JDK Flight Recorder events through a recording stream that is closed when the application shuts down. They are not available in a native image, nor on a runtime without the <code>jdk.jfr</code> module.</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micrometer:micrometer-java21")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micrometer-java21&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micrometer:micrometer-java21"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p><strong>Control Property</strong>: <code>micronaut.metrics.binders.virtual-threads.enabled</code> (default <code>true</code> when the dependency is present)</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 4. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">jvm.threads.virtual.pinned</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">jvm.threads.virtual.submit.failed</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">jvm.threads.virtual.live</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">jvm.threads.virtual.parallelism</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">jvm.threads.virtual.pool.size</p></td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="sect4">
 <h5 id="_web_metrics">Web Metrics</h5>
@@ -1059,14 +1405,301 @@ This avoids creating <code>http.server.requests</code> metrics with high-cardina
 </table>
 </div>
 <div class="paragraph">
+<div class="title">When requests are recorded</div>
+<p>Each request is recorded exactly once.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A server request is timed from the moment it enters the filter chain until its response has been completely written, including a streamed body (for example a <code>Publisher</code> or <code>Flux</code> returned by a controller). If the client disconnects while the body is streamed, the request is recorded when the connection closes, with the status of the response. If writing the body fails before anything was sent, the request is recorded with the error response that replaced it. WebSocket upgrade requests are recorded when the response filters run, and so are the requests of a server whose requests do not support release callbacks (<code>LifecycleHttpRequest</code>, which the Netty server supports): for those, the timer ends when the response filters run, before a streamed body is written.</p>
+</li>
+<li>
+<p>A client request is recorded when its response or failure is received, or when the request is cancelled before that. A cancelled request is recorded with the status <code>CLIENT_ERROR</code> and the exception <code>CancellationException</code>.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Because the server timer is recorded once the response has been written, it can be recorded slightly after the client received the response. Tests that check <code>http.server.requests</code> right after a call returns should poll, for example with <code>PollingConditions</code> or Awaitility.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
 <div class="title">Filter Path</div>
 <p>If enabled, by default the path <code>/**</code> is intercepted. To change which paths are run through the filter for the server, set <code>micronaut.metrics.http.path</code>. For the client, set <code>micronaut.metrics.http.client.path</code>.</p>
+</div>
+<div class="paragraph">
+<div class="title">Excluding paths</div>
+<p>To avoid recording some requests, for example health checks or scrapes of the Prometheus endpoint, list regular expressions of the paths to exclude. A request is not recorded when its path matches one of the expressions entirely. Set <code>micronaut.metrics.http.exclusions</code> for the server and <code>micronaut.metrics.http.client.exclusions</code> for the client:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.http.exclusions[0]=/health.*
+micronaut.metrics.http.exclusions[1]=/prometheus
+micronaut.metrics.http.client.exclusions[0]=/internal/.*</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    http:
+      exclusions:
+        - /health.*
+        - /prometheus
+      client:
+        exclusions:
+          - /internal/.*</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.http]
+exclusions = ["/health.*", "/prometheus"]
+
+[micronaut.metrics.http.client]
+exclusions = ["/internal/.*"]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    http {
+      exclusions = ["/health.*", "/prometheus"]
+      client {
+        exclusions = ["/internal/.*"]
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      http {
+        exclusions = ["/health.*", "/prometheus"]
+        client {
+          exclusions = ["/internal/.*"]
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "http": {
+        "exclusions": ["/health.*", "/prometheus"],
+        "client": {
+          "exclusions": ["/internal/.*"]
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Alternatively, a <code>MeterFilter</code> bean can deny the meters of some URIs, for example <code>MeterFilter.deny(id &#8594; id.getName().startsWith("http.server.requests") &amp;&amp; "/health".equals(id.getTag("uri")))</code>.</p>
+</div>
+<div class="paragraph">
+<div class="title">Client service ID tag</div>
+<p>The <code>http.client.requests</code> timers always have the <code>serviceId</code> tag, so that all the client timers have the same tag keys, which some registries such as Prometheus require. It is the ID of the service of a declarative client (<code>embedded-server</code> for a client of the application&#8217;s own server), and <code>none</code> for a client without a service ID, for example one created with <code>HttpClient.create(url)</code>.</p>
 </div>
 <div class="paragraph">
 <div class="title">Client error URI reporting</div>
 <p>By default, client URIs are captured when an error is handled.
 This can cause trouble in some monitoring tools due to a large amount of distinct URIs captured.
 This URI capturing can be disabled by setting <code>micronaut.metrics.binders.web.client-errors-uris.enabled</code> to <code>false</code>.</p>
+</div>
+<div class="paragraph">
+<div class="title">Custom tags</div>
+<p>To add request-aware custom tags to the built-in HTTP server and client metrics, create a bean that implements <code>HttpMetricsTagProvider</code>.
+Each provider is invoked once per request, when Micronaut records <code>http.server.requests</code> or <code>http.client.requests</code>: with the final response of a server request, and with the response or the failure of a client request (the response is <code>null</code> when the client request failed without one or was cancelled).
+A tag of a provider replaces a default tag with the same key.
+Without provider beans, the web metrics do no extra work.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The tags must have a low cardinality: every distinct combination of tag values creates a new timer.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+A provider must return the same tag keys for every request: some registries, such as Prometheus, require all the meters of a name to have the same tag keys, and do not register a timer whose keys differ. Rather than omit a tag whose value is missing, for example when a header is absent, give it a fallback value such as <code>none</code>.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+A provider must not throw: if it does, the providers that follow it are not called and the request is not recorded, the failure being logged as a warning. Return a fallback value, such as <code>unknown</code>, when a value cannot be resolved.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The providers apply to the web metrics filters only. The Micrometer Observation HTTP module (<code>micronaut-micrometer-observation-http</code>) disables the web metrics filter of each side, server or client, on which observation is enabled, so the providers add no tags there: customize the observations with a <code>ServerRequestObservationConvention</code> or <code>ClientRequestObservationConvention</code> bean instead.
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">HttpMetricsTagProvider Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micrometer.core.instrument.Tag;
+import io.micronaut.configuration.metrics.binder.web.HttpMetricsTagProvider;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
+import jakarta.inject.Singleton;
+
+import java.util.List;
+import java.util.Set;
+
+@Singleton
+public class TenantTagProvider implements HttpMetricsTagProvider {
+
+    // a fixed set of values keeps the cardinality of the tag low
+    private static final Set&lt;String&gt; TENANTS = Set.of("acme", "globex");
+
+    @Override
+    public Iterable&lt;Tag&gt; getTags(HttpRequest&lt;?&gt; request, HttpResponse&lt;?&gt; response, Throwable throwable) {
+        String tenant = request.getHeaders().get("X-Tenant");
+        String value;
+        if (tenant == null) {
+            value = "none";
+        } else if (TENANTS.contains(tenant)) {
+            value = tenant;
+        } else {
+            value = "other";
+        }
+        return List.of(Tag.of("tenant", value));
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">HttpMetricsTagProvider Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from io.micrometer.core.instrument import Tag
+from jakarta.inject import Singleton
+from java.lang import Throwable
+from micronaut.configuration.metrics.binder.web import HttpMetricsTagProvider
+from micronaut.http import HttpRequest, HttpResponse
+
+@Singleton
+class TenantTagProvider(HttpMetricsTagProvider):
+
+    # a fixed set of values keeps the cardinality of the tag low
+    TENANTS = frozenset(["acme", "globex"])
+
+    def getTags(self, request: HttpRequest, response: HttpResponse | None, throwable: Throwable | None) -&gt; list[Tag]:
+        tenant = request.getHeaders().get("X-Tenant")
+        if tenant is None:
+            value = "none"
+        elif tenant in self.TENANTS:
+            value = tenant
+        else:
+            value = "other"
+        return [Tag.of("tenant", value)]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">HttpMetricsTagProvider Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micrometer.core.instrument.Tag
+import io.micronaut.configuration.metrics.binder.web.HttpMetricsTagProvider
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import jakarta.inject.Singleton
+
+@Singleton
+class TenantTagProvider : HttpMetricsTagProvider {
+
+    override fun getTags(request: HttpRequest&lt;*&gt;, response: HttpResponse&lt;*&gt;?, throwable: Throwable?): Iterable&lt;Tag&gt; {
+        val tenant = request.headers["X-Tenant"]
+        val value = when (tenant) {
+            null -&gt; "none"
+            in TENANTS -&gt; tenant
+            else -&gt; "other"
+        }
+        return listOf(Tag.of("tenant", value))
+    }
+
+    companion object {
+        // a fixed set of values keeps the cardinality of the tag low
+        private val TENANTS = setOf("acme", "globex")
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">HttpMetricsTagProvider Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micrometer.core.instrument.Tag
+import io.micronaut.configuration.metrics.binder.web.HttpMetricsTagProvider
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.HttpResponse
+import jakarta.inject.Singleton
+
+@Singleton
+class TenantTagProvider implements HttpMetricsTagProvider {
+
+    // a fixed set of values keeps the cardinality of the tag low
+    private static final Set&lt;String&gt; TENANTS = ["acme", "globex"] as Set
+
+    @Override
+    Iterable&lt;Tag&gt; getTags(HttpRequest&lt;?&gt; request, HttpResponse&lt;?&gt; response, Throwable throwable) {
+        String tenant = request.headers.get("X-Tenant")
+        String value = tenant == null ? "none" : (tenant in TENANTS ? tenant : "other")
+        [Tag.of("tenant", value)]
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The example maps the header to a fixed set of values, with <code>other</code> for any tenant it does not know, so that a client cannot create a timer for each value it sends, and <code>none</code> when the header is absent, so that every request has the <code>tenant</code> tag.</p>
 </div>
 <div class="paragraph">
 <div class="title">Customizing</div>
@@ -1214,7 +1847,7 @@ max = 60</code></pre>
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 2. Metrics provided</caption>
+<caption class="title">Table 5. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1230,6 +1863,133 @@ max = 60</code></pre>
 </tr>
 </tbody>
 </table>
+<div class="paragraph">
+<div class="title">Limiting URI tags</div>
+<p>The <code>uri</code> tag of the HTTP meters uses the route template (for example <code>/books/{id}</code>), so its number of values is normally bounded by the number of routes. Client requests without a URI template share a fallback value (<code>UNKNOWN</code> for the HTTP metrics filters and <code>none</code> for observations), so calling distinct absolute URLs does not add values either.
+The number of values is unbounded when the <code>uri</code> tag is computed from concrete paths, for example by a custom <code>ObservationConvention</code> that tags each request with its concrete path. Then every distinct path creates a new time series.
+To protect the meter registry and the monitoring backend, you can cap the number of distinct <code>uri</code> values of the <code>http.server.requests</code> and <code>http.client.requests</code> meters (their <code>.active</code> long task timers share the same limit; other meters, such as a custom <code>http.server.requests.retries</code> counter, are not affected). Once the limit is reached, meters with new <code>uri</code> values are not registered and a warning is logged once. The limits are also exposed as the <code>maxUriTags</code> property of the <code>HttpServerMeterConfig</code> and <code>HttpClientMeterConfig</code> beans.</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.binders.web.server.max-uri-tags=100
+micronaut.metrics.binders.web.client.max-uri-tags=100</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    binders:
+      web:
+        server:
+          max-uri-tags: 100
+        client:
+          max-uri-tags: 100</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.binders.web.server]
+max-uri-tags = 100
+
+[micronaut.metrics.binders.web.client]
+max-uri-tags = 100</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    binders {
+      web {
+        server {
+          maxUriTags = 100
+        }
+        client {
+          maxUriTags = 100
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      binders {
+        web {
+          server {
+            max-uri-tags = 100
+          }
+          client {
+            max-uri-tags = 100
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "binders": {
+        "web": {
+          "server": {
+            "max-uri-tags": 100
+          },
+          "client": {
+            "max-uri-tags": 100
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 6. URI tag limit properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.server.max-uri-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">integer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not set (disabled)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum number of distinct <code>uri</code> tag values of the <code>http.server.requests</code> meters. Zero or a negative value disables the limit.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.web.client.max-uri-tags</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">integer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">not set (disabled)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The maximum number of distinct <code>uri</code> tag values of the <code>http.client.requests</code> meters. Zero or a negative value disables the limit.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The limits match meters by name, so they also apply to the meters of the <a href="#observation">Micrometer Observation HTTP</a> module, including the <code>http.server.requests.active</code> long task timers. They are implemented as meter filters, so they are consulted when a meter is registered, but not when an existing meter is looked up again. A denied meter, however, has no registry entry: once the limit is reached, each later request whose <code>uri</code> value was denied, including repeated requests for the same URI, registers its meters again and runs the guard again, which takes a short lock on the set of known values.</p>
+</div>
 </div>
 <div class="sect4">
 <h5 id="_system_metrics">System Metrics</h5>
@@ -1245,7 +2005,7 @@ max = 60</code></pre>
 <p><strong>Control Property</strong>: <code>micronaut.metrics.binders.uptime.enabled</code></p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 3. Metrics provided</caption>
+<caption class="title">Table 7. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1272,7 +2032,7 @@ max = 60</code></pre>
 <p><strong>Control Property</strong>: <code>micronaut.metrics.binders.processor.enabled</code></p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 4. Metrics provided</caption>
+<caption class="title">Table 8. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1304,7 +2064,7 @@ max = 60</code></pre>
 <p><strong>Control Property</strong>: <code>micronaut.metrics.binders.files.enabled</code></p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 5. Metrics provided</caption>
+<caption class="title">Table 9. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1322,6 +2082,408 @@ max = 60</code></pre>
 </table>
 </div>
 <div class="sect4">
+<h5 id="_disk_space_metrics">Disk Space Metrics</h5>
+<div class="paragraph">
+<p>The disk space metrics bindings report the free and total space of the file system of each configured path. Each meter has a <code>path</code> tag with the absolute path.</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.binders.disk-space.paths[0]=.
+micronaut.metrics.binders.disk-space.paths[1]=/var/data</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    binders:
+      disk-space:
+        paths:
+          - .
+          - /var/data</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.binders.disk-space]
+paths = [".", "/var/data"]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    binders {
+      diskSpace {
+        paths = [".", "/var/data"]
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      binders {
+        disk-space {
+          paths = [".", "/var/data"]
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "binders": {
+        "disk-space": {
+          "paths": [".", "/var/data"]
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 10. Disk space properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.disk-space.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether disk space metrics are enabled.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.binders.disk-space.paths</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">list of paths</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>.</code> (the working directory)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The paths whose file system is reported.</p></td>
+</tr>
+</tbody>
+</table>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 11. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">disk.free</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">disk.total</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_startup_time_metrics">Startup Time Metrics</h5>
+<div class="paragraph">
+<p>The startup time metrics report how long the application took to start, measured as the JVM uptime when the event is published, so they include the time spent before the application context was created.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>application.started.time</code> is registered when the application context has started.</p>
+</li>
+<li>
+<p><code>application.ready.time</code> is registered when an embedded application, such as the HTTP server, has started. If the application has no embedded application, it has the same value as <code>application.started.time</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Both gauges have a <code>main.application.class</code> tag when the JVM reports the main class. The tag is omitted when the application was started with <code>java -jar</code> or in a native image.</p>
+</div>
+<div class="paragraph">
+<p><strong>Control Property</strong>: <code>micronaut.metrics.binders.startup.enabled</code> (default <code>true</code>)</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 12. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">application.started.time</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">application.ready.time</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_ssl_certificate_metrics">SSL Certificate Metrics</h5>
+<div class="paragraph">
+<p>When certificates are configured through certificate providers (<code>micronaut.certificate.*</code>, for example <code>micronaut.certificate.file.&lt;name&gt;</code> or <code>micronaut.certificate.self-signed.&lt;name&gt;</code>), the <code>ssl.chain.expiry</code> gauge reports, for each certificate chain, the number of seconds until the certificate that expires first in the chain expires. The value is negative once the certificate has expired, so you can alert before certificates expire.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 13. Tags of <code>ssl.chain.expiry</code></caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Tag</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>provider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The name of the certificate provider.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>store</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>key-store</code> or <code>trust-store</code>. The trust store is only reported when the provider has a trust store that is separate from its key store.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>chain</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The alias of the entry in the store.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>certificate</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The serial number, in hexadecimal, of the certificate that expires first in the chain.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>A provider is reported once the application has created it, for example because the HTTP server uses it (<code>micronaut.server.ssl.key-name</code>). Reloaded certificates are picked up when the provider publishes them, and the gauges of replaced certificates are removed. When a published key store cannot be read, a warning is logged and the gauges keep the last complete reading of that store. Only the expiry dates are kept, so reading the gauge does not read the key store.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Key stores configured directly with <code>micronaut.ssl.key-store.<strong></code> or <code>micronaut.server.ssl.key-store.</strong></code> are not reported; configure them as a certificate provider to get expiry metrics.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p><strong>Control Property</strong>: <code>micronaut.metrics.binders.ssl.enabled</code> (default <code>true</code> when a certificate provider is configured)</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 14. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ssl.chain.expiry</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_health_status_metrics">Health Status Metrics</h5>
+<div class="paragraph">
+<p>The <code>health.status</code> gauge reports the current health status of the application, so that you can alert on it from your monitoring system.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 15. Values of <code>health.status</code></caption>
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Value</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Status</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>3</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UP</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>2</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>OUT_OF_SERVICE</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>1</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>DOWN</code>, or any other status that is not operational</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>0</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>UNKNOWN</code>, or any other status</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The gauge reads the <code>CurrentHealthStatus</code> bean and does not run the health indicators when it is read. The health monitor of the <code>micronaut-management</code> module updates that status periodically, so enable it, otherwise the gauge only reflects the last status set by the application:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.binders.health.enabled=true
+micronaut.health.monitor.enabled=true
+micronaut.health.monitor.interval=30s</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    binders:
+      health:
+        enabled: true
+  health:
+    monitor:
+      enabled: true
+      interval: 30s</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.binders.health]
+enabled = true
+
+[micronaut.health.monitor]
+enabled = true
+interval = "30s"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    binders {
+      health {
+        enabled = true
+      }
+    }
+  }
+  health {
+    monitor {
+      enabled = true
+      interval = "30s"
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      binders {
+        health {
+          enabled = true
+        }
+      }
+    }
+    health {
+      monitor {
+        enabled = true
+        interval = "30s"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "binders": {
+        "health": {
+          "enabled": true
+        }
+      }
+    },
+    "health": {
+      "monitor": {
+        "enabled": true,
+        "interval": "30s"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The health monitor runs when an embedded server is present and <code>micronaut.application.name</code> is set.
+</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+<code>CurrentHealthStatus</code> starts at <code>UP</code>, so the gauge reads <code>3</code> before the first health check has run, and keeps reading <code>3</code> if nothing updates the status, for example when the health monitor is not running. Do not treat an early <code>3</code> as proof that the health indicators passed.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p><strong>Control Property</strong>: <code>micronaut.metrics.binders.health.enabled</code> (default <code>false</code>)</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 16. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">health.status</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
 <h5 id="_logback_metrics">Logback Metrics</h5>
 <div class="paragraph">
 <p>The logging metrics bindings provide logging metrics if using <a href="https://logback.qos.ch/">Logback</a>.</p>
@@ -1330,7 +2492,7 @@ max = 60</code></pre>
 <p><strong>Control Property</strong>: <code>micronaut.metrics.binders.logback.enabled</code></p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 6. Metrics provided</caption>
+<caption class="title">Table 17. Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1340,6 +2502,29 @@ max = 60</code></pre>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">logback.events</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect4">
+<h5 id="_log4j_2_metrics">Log4j 2 Metrics</h5>
+<div class="paragraph">
+<p>The logging metrics bindings provide logging metrics if using <a href="https://logging.apache.org/log4j/2.x/">Log4j 2</a>, that is when <code>org.apache.logging.log4j:log4j-core</code> is on the classpath and implements the Log4j API. They are not registered when the Log4j API is routed to another logging framework, for example with <code>log4j-to-slf4j</code>. The filter that the binder adds to the Log4j configuration is removed when the application shuts down.</p>
+</div>
+<div class="paragraph">
+<p><strong>Control Property</strong>: <code>micronaut.metrics.binders.log4j2.enabled</code> (default <code>true</code>)</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 18. Metrics provided</caption>
+<colgroup>
+<col style="width: 100%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">log4j2.events</p></td>
 </tr>
 </tbody>
 </table>
@@ -1479,7 +2664,7 @@ There is a different set of pool metric names for HikariCP and other pool provid
 <p>If you use <code>io.micronaut.sql:micronaut-jdbc-hikari</code> you will get additional pool metrics, as HikariCP has built-in support for meter registries.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 7. HikariCP Metrics Provided</caption>
+<caption class="title">Table 19. HikariCP Metrics Provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1523,7 +2708,7 @@ There is a different set of pool metric names for HikariCP and other pool provid
 <p>If you use <code>io.micronaut.sql:micronaut-jdbc-tomcat</code> or <code>io.micronaut.sql:micronaut-jdbc-dbcp</code>, you will get the following metrics</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 8. Generic Pool Metrics provided</caption>
+<caption class="title">Table 20. Generic Pool Metrics provided</caption>
 <colgroup>
 <col style="width: 100%;">
 </colgroup>
@@ -1557,15 +2742,31 @@ There is a different set of pool metric names for HikariCP and other pool provid
 <p><strong>Executor binder</strong>: When <code>micronaut.metrics.binders.executor.enabled</code> is enabled, configured Netty event loop groups also expose <code>executor.queued</code> and <code>executor.pool.size</code> metrics tagged with the event loop group name.</p>
 </li>
 <li>
-<p><strong>Netty queue binder</strong>: Instrument and expose Netty event loop queue metrics for event loop groups used by the server and HTTP clients; use <code>micronaut.metrics.binders.netty.queues.enabled</code> to toggle. Default is <strong>false</strong>. The queues' size and tasks wait and execution time are exposed.</p>
+<p><strong>Netty queue binder</strong>: Instrument and expose Netty event loop queue metrics for event loop groups used by the server and HTTP clients; use <code>micronaut.metrics.binders.netty.queues.enabled</code> to toggle. Default is <strong>false</strong>. The queues' size and tasks wait and execution time are exposed, tagged with the <code>group</code> of the event loop: <code>worker</code> for the server&#8217;s worker group, <code>parent</code> for its acceptor group (the group the server looks up by name: <code>parent</code> by default, or the group <code>micronaut.server.netty.parent.event-loop-group</code> names), and the configured name for other groups, such as the <code>micronaut.netty.event-loops.<strong></code> group an HTTP client selects with <code>micronaut.http.services.</strong>.event-loop-group</code>.</p>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The queues are instrumented for the event loop groups configured with <code>micronaut.netty.event-loops.*</code>, and for the server&#8217;s worker group, except for groups configured with <code>loom-carrier: true</code>: Micronaut Core does not apply the queue instrumentation to them. When no group has the name the server looks up for its acceptor group (<code>parent</code> by default), the server creates its own acceptor group, and that group is not instrumented. Configure it, for example with <code>micronaut.netty.event-loops.parent.num-threads: 1</code>, to get the <code>parent</code> queue metrics. Likewise, the server&#8217;s worker group is instrumented when it is a configured group: the <code>default</code> group, or the group <code>micronaut.server.netty.worker.event-loop-group</code> names. When that property names a group that is not configured with <code>micronaut.netty.event-loops.&lt;name&gt;</code>, the server creates its own worker group, and that group is not instrumented. Configure the group with <code>micronaut.netty.event-loops.&lt;name&gt;</code> to get the <code>worker</code> queue metrics.
+</td>
+</tr>
+</table>
+</div>
 </li>
 <li>
-<p><strong>ByteBufAllocatorMetricsBinder</strong>: Expose <code>ByteBuf</code> default allocators (<a href="https://netty.io/4.1/api/io/netty/buffer/ByteBufAllocatorMetric.html">UnpooledByteBufAllocator</a>, <a href="https://netty.io/4.1/api/io/netty/buffer/PooledByteBufAllocatorMetric.html">PooledByteBufAllocator</a>) metrics; use <code>micronaut.metrics.binders.netty.bytebuf-allocators.enabled</code> to toggle. Default is <strong>false</strong>.
+<p><strong>ByteBufAllocatorMetricsBinder</strong>: Expose <code>ByteBuf</code> default allocators (<a href="https://netty.io/4.2/api/io/netty/buffer/ByteBufAllocatorMetric.html">UnpooledByteBufAllocator</a>, <a href="https://netty.io/4.2/api/io/netty/buffer/PooledByteBufAllocatorMetric.html">PooledByteBufAllocator</a>, <a href="https://netty.io/4.2/api/io/netty/buffer/AdaptiveByteBufAllocator.html">AdaptiveByteBufAllocator</a>) metrics; use <code>micronaut.metrics.binders.netty.bytebuf-allocators.enabled</code> to toggle. Default is <strong>false</strong>.
+The server and the HTTP clients use Netty&#8217;s default allocator, which the <code>io.netty.allocator.type</code> system property selects. Since Netty 4.2 the default allocator is the adaptive allocator (<code>alloc=adaptive</code>); the pooled allocator (<code>alloc=pooled</code>) is only metered when it is the default allocator (<code>-Dio.netty.allocator.type=pooled</code>).
 You can customize what metrics are exposed using <code>micronaut.metrics.binders.netty.bytebuf-allocators.metrics</code>. By default, all available metrics are exposed. These flags are supported:</p>
 <div class="ulist">
 <ul>
 <li>
-<p><code>POOLED_ALLOCATOR</code>: expose <code>PooledByteBufAllocator</code> metrics,</p>
+<p><code>ADAPTIVE_ALLOCATOR</code>: expose <code>AdaptiveByteBufAllocator</code> metrics, when it is the default allocator,</p>
+</li>
+<li>
+<p><code>POOLED_ALLOCATOR</code>: expose <code>PooledByteBufAllocator</code> metrics, when it is the default allocator,</p>
 </li>
 <li>
 <p><code>UNPOOLED_ALLOCATOR</code>: expose <code>UnpooledByteBufAllocator</code> metrics,</p>
@@ -1586,11 +2787,70 @@ You can customize what metrics are exposed using <code>micronaut.metrics.binders
 </div>
 </li>
 <li>
-<p><strong>NettyMetricsPipelineBinder</strong>: Instrument Netty&#8217;s channel, use <code>micronaut.metrics.binders.netty.channels.enabled</code> to toggle. Default is <strong>false</strong>.
+<p><strong>NettyMetricsPipelineBinder</strong>: Instrument Netty&#8217;s connection channels (HTTP/1.1, h2c and HTTP/2 over TLS; for HTTP/3 the UDP channel of the listener), use <code>micronaut.metrics.binders.netty.channels.enabled</code> to toggle. Default is <strong>false</strong>.
 The provided metrics include the channel count, current active channel count, channel error count, bytes read and written.</p>
 </li>
 </ul>
 </div>
+</div>
+<div class="sect4">
+<h5 id="_http_client_pool_metrics">HTTP Client Pool Metrics</h5>
+<div class="paragraph">
+<p>The connection pools of the Netty HTTP clients can be instrumented with <code>micronaut.metrics.binders.web.client.pool.enabled=true</code>. Default is <strong>false</strong>. The meters cover the connections and requests of the Netty HTTP clients that the application context manages, such as injected and declarative clients and clients created with <code>ApplicationContext.createBean(HttpClient.class, &#8230;&#8203;)</code>, and every per-host pool of those clients. Clients created outside the context, for example with <code>HttpClient.create(&#8230;&#8203;)</code>, do not use the context&#8217;s customizers and are not counted. They have no client or host tag, so the per-host pools that a client creates and evicts never leave meters behind. WebSocket connections are not pool connections and are not counted.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 21. HTTP Client Pool Metrics provided</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Tags</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.connections</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gauge</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>state=open</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connections that the pools can use</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.connections</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gauge</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>state=pending</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connection attempts in progress, until the TLS handshake and the protocol negotiation are done</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.connections.created</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Counter</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>protocol</code> (<code>http/1.1</code>, <code>h2</code>, <code>h3</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connections established</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.connections.create.time</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Timer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>protocol</code> (<code>http/1.1</code>, <code>h2</code>, <code>h3</code>)</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Time from the start of a connection attempt until the connection is established</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.connections.failed</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Counter</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connection attempts that closed before the connection was established. An attempt whose setup fails before the client identifies the channel as a pool connection is not counted: for example a plaintext HTTP/1 attempt with a log level that Netty does not support, which the client closes before connecting. The H2C initializers identify the channel as a pool connection before they set up the frame codec, so the same failure of an H2C attempt is counted</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">http.client.pool.requests</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gauge</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>state=active</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Requests running on a pool connection</p></td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 </div>
@@ -1777,7 +3037,7 @@ class OutOfStockException extends RuntimeException implements HttpResponseProvid
 <h1 id="metricsAnnotations"><a class="anchor" href="#metricsAnnotations"></a>5 Metrics Annotations</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAnnotations.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAnnotations.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -1818,6 +3078,234 @@ build = [
 <div class="paragraph">
 <p>The annotation processor dependency is required so Micronaut can create the AOP proxy for <code>@Timed</code> and <code>@Counted</code>.
 Without it, the annotations remain on the method, but no interceptor runs and no meter is recorded.</p>
+</div>
+<div class="paragraph">
+<p>How the result of an invocation is measured depends on the return type of the method:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Synchronous methods are timed and counted when the method returns or throws.</p>
+</li>
+<li>
+<p>Methods returning a <code>CompletionStage</code>, and Kotlin <code>suspend</code> functions, are timed and counted when the stage completes. The <code>exception</code> tag uses the cause of a <code>CompletionException</code> or <code>ExecutionException</code>.</p>
+</li>
+<li>
+<p>Reactive methods (for example <code>Mono</code>, <code>Flux</code> or <code>Publisher</code>) are timed from subscription until the publisher completes, errors or is cancelled, once for each subscription. <code>@Timed</code> records a cancelled subscription with the tag <code>exception=CancellationException</code>. <code>@Counted</code> does not count it. A publisher that is never subscribed records nothing. A single-result publisher, such as a <code>Mono</code>, is recorded as a success when it emits its value, so a subscriber that cancels after receiving it, as <code>Flux.from(mono).next()</code> does, has already been timed and, unless <code>recordFailuresOnly</code> is set, counted as a success.</p>
+</li>
+<li>
+<p>A method that throws before returning its <code>CompletionStage</code> or publisher is recorded as a failure.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><code>@Counted(recordFailuresOnly = true)</code> only counts failures, whatever the return type. <code>@Timed(longTask = true)</code> records a <code>LongTaskTimer</code> that tracks in-flight invocations instead of a <code>Timer</code>.</p>
+</div>
+<div class="sect2">
+<h3 id="_tags_from_arguments_and_results">Tags from arguments and results</h3>
+<div class="paragraph">
+<p>Micrometer&#8217;s <code>@MeterTag</code> annotation (<code>io.micrometer.core.aop.MeterTag</code>, repeatable with <code>@MeterTags</code>) adds tags to the meters of <code>@Timed</code> and <code>@Counted</code> methods:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>On a parameter, the tag value is computed from the argument. Annotations on the parameters of an implemented interface method are also applied.</p>
+</li>
+<li>
+<p>On the method, the tag value is computed from the result: the return value, the completed value of a <code>CompletionStage</code> or Kotlin <code>suspend</code> function, or the value of a single result publisher such as a <code>Mono</code>. The value is empty when the invocation fails, and for publishers that can emit several values, even when it comes from an expression that reads the arguments. A <code>@Timed(longTask = true)</code> long task timer only has the parameter tags, because the result is not known when it starts.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The value is computed in this order of precedence:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><code>resolver</code>: a <code>io.micrometer.common.annotation.ValueResolver</code>. The bean of that type is used. A class that is not a bean must be annotated with <code>@Introspected</code> and have a public no-argument constructor: it is instantiated from its generated introspection. Resolvers are never instantiated by reflection, so they work the same in a native image. Any other resolver, or a resolver whose creation fails, gives an empty value, and an error is logged.</p>
+</li>
+<li>
+<p><code>expression</code>: a Micronaut evaluated expression (<code>#{&#8230;&#8203;}</code>). It is compiled with your application and evaluated for each invocation, without reflection. On the method, the arguments are available by name. On a parameter, Micronaut only gives the expression <code>this</code>, the environment and the beans, not the arguments. Use a method-level tag to compute a value from an argument.</p>
+</li>
+<li>
+<p><code>expression</code> without <code>#{&#8230;&#8203;}</code>: it is passed, with the argument or result, to the <code>io.micrometer.common.annotation.ValueExpressionResolver</code> bean. Micronaut does not provide one. Without such a bean the value is empty, and an error is logged.</p>
+</li>
+<li>
+<p>Otherwise <code>toString()</code> of the argument or result. <code>null</code> becomes an empty string.</p>
+</li>
+</ol>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">@MeterTag example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micrometer.core.annotation.Timed;
+import io.micrometer.core.aop.MeterTag;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class OrderService {
+
+    @Timed("orders.lookup")
+    @MeterTag("status") // <b class="conum">(1)</b>
+    @MeterTag(key = "label", expression = "#{ 'tenant-' + #tenant }") // <b class="conum">(2)</b>
+    public String lookup(@MeterTag("tenant") String tenant, // <b class="conum">(3)</b>
+                         @MeterTag(key = "region", resolver = RegionResolver.class) Order order) { // <b class="conum">(4)</b>
+        return "shipped";
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">@MeterTag example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from io.micrometer.core.annotation import Timed
+from io.micrometer.core.aop import MeterTag
+from jakarta.inject import Singleton
+
+from .Order import Order
+from .RegionResolver import RegionResolver
+
+@Singleton
+class OrderService:
+
+    @Timed("orders.lookup")
+    @MeterTag("status")  # <b class="conum">(1)</b>
+    @MeterTag(key="label", expression="#{ 'tenant-' + #tenant }")  # <b class="conum">(2)</b>
+    def lookup(self,
+               tenant: Annotated[str, MeterTag("tenant")],  # <b class="conum">(3)</b>
+               order: Annotated[Order, MeterTag(key="region", resolver=RegionResolver)]) -&gt; str:  # <b class="conum">(4)</b>
+        return "shipped"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">@MeterTag example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micrometer.core.annotation.Timed
+import io.micrometer.core.aop.MeterTag
+import jakarta.inject.Singleton
+
+@Singleton
+open class OrderService {
+
+    @Timed("orders.lookup")
+    @MeterTag("status") // <b class="conum">(1)</b>
+    @MeterTag(key = "label", expression = "#{ 'tenant-' + #tenant }") // <b class="conum">(2)</b>
+    open fun lookup(@MeterTag("tenant") tenant: String, // <b class="conum">(3)</b>
+                    @MeterTag(key = "region", resolver = RegionResolver::class) order: Order): String { // <b class="conum">(4)</b>
+        return "shipped"
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">@MeterTag example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micrometer.core.annotation.Timed
+import io.micrometer.core.aop.MeterTag
+import jakarta.inject.Singleton
+
+@Singleton
+class OrderService {
+
+    @Timed("orders.lookup")
+    @MeterTag("status") // <b class="conum">(1)</b>
+    @MeterTag(key = "label", expression = "#{ 'tenant-' + #tenant }") // <b class="conum">(2)</b>
+    String lookup(@MeterTag("tenant") String tenant, // <b class="conum">(3)</b>
+                  @MeterTag(key = "region", resolver = RegionResolver) Order order) { // <b class="conum">(4)</b>
+        "shipped"
+    }
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The <code>toString()</code> of the result.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>An expression compiled with the application and evaluated against the arguments of each invocation.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>The <code>toString()</code> of the argument.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="4"></i><b>4</b></td>
+<td>The value computed by the <code>RegionResolver</code> bean.</td>
+</tr>
+</table>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">ValueResolver example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micrometer.common.annotation.ValueResolver;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class RegionResolver implements ValueResolver {
+
+    @Override
+    public String resolve(Object parameter) {
+        return ((Order) parameter).region();
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">ValueResolver example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from io.micrometer.common.annotation import ValueResolver
+from jakarta.inject import Singleton
+
+@Singleton
+class RegionResolver(ValueResolver):
+
+    def resolve(self, parameter) -&gt; str:
+        return parameter.region</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">ValueResolver example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micrometer.common.annotation.ValueResolver
+import jakarta.inject.Singleton
+
+@Singleton
+class RegionResolver : ValueResolver {
+
+    override fun resolve(parameter: Any?): String = (parameter as Order).region
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">ValueResolver example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micrometer.common.annotation.ValueResolver
+import jakarta.inject.Singleton
+
+@Singleton
+class RegionResolver implements ValueResolver {
+
+    @Override
+    String resolve(Object parameter) {
+        ((Order) parameter).region()
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If a resolver or an expression throws, the value of its tag is empty and an error is logged. The other tags are kept and the invocation is still measured.</p>
+</div>
+<div class="paragraph">
+<p>Each distinct combination of tag values creates a separate meter, which the registry and your monitoring system keep in memory. Use tag values from a small, bounded set, such as a region or the status of an order, and never unbounded values such as an order or user ID. Use a resolver or an expression to map an argument or a result to such a set.</p>
+</div>
+<div class="paragraph">
+<p>The key of the tag is the <code>value</code> or <code>key</code> of the annotation. A <code>@MeterTag</code> on a parameter without a key uses the name of the parameter as key.</p>
+</div>
+<div class="paragraph">
+<p>When several <code>@MeterTag</code> annotations use the same key, the first one wins, and a tag on a parameter wins over a tag on the method. The <code>exception</code> tag, and the <code>result</code> tag of <code>@Counted</code>, take precedence over a <code>@MeterTag</code> with the same key. Methods without <code>@MeterTag</code> do no extra work per invocation.</p>
 </div>
 <div class="paragraph">
 <p>In order to support adding additional tags programmatically similar to Micrometer&#8217;s <code>TimedAspect</code> / <code>CountedAspect</code> ability using a <code>ProceedingJoinPoint</code>, create beans of type <code>AbstractMethodTagger</code></p>
@@ -2060,11 +3548,12 @@ class MetricOptionsConditionExample {
 }</code></pre>
 </div>
 </div>
+</div>
 
 <h1 id="metricsAndReporters"><a class="anchor" href="#metricsAndReporters"></a>6 Metrics Registries & Reporters</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2076,13 +3565,148 @@ class MetricOptionsConditionExample {
 <div class="paragraph">
 <p>By default, there is a <code>/metrics</code> endpoint configured, and metrics are provided to it for viewing or retrieving via HTTP. To register a specific type of reporter, include a typed registry configuration. The following are the currently supported libraries for reporting metrics.</p>
 </div>
+<div class="sect2">
+<h3 id="_enabling_and_disabling_registries">Enabling and Disabling Registries</h3>
+<div class="paragraph">
+<p>Each registry is enabled when its module is on the classpath, and can be disabled with <code>micronaut.metrics.export.&lt;name&gt;.enabled: false</code>, for example <code>micronaut.metrics.export.prometheus.enabled: false</code>.</p>
+</div>
+<div class="paragraph">
+<p>To change the default for every registry that exports metrics, set <code>micronaut.metrics.export.defaults.enabled</code>. A registry whose own <code>enabled</code> property is set ignores the default, so you can disable all registries and enable only some of them:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.export.defaults.enabled=false
+micronaut.metrics.export.prometheus.enabled=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    export:
+      defaults:
+        enabled: false
+      prometheus:
+        enabled: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.export.defaults]
+enabled = false
+
+[micronaut.metrics.export.prometheus]
+enabled = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    export {
+      defaults {
+        enabled = false
+      }
+      prometheus {
+        enabled = true
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      export {
+        defaults {
+          enabled = false
+        }
+        prometheus {
+          enabled = true
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "export": {
+        "defaults": {
+          "enabled": false
+        },
+        "prometheus": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Export properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.defaults.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether registries that export metrics are enabled when their own <code>enabled</code> property is not set.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.&lt;name&gt;.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">the value of <code>micronaut.metrics.export.defaults.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the registry is enabled.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>When no registry is enabled, meters are recorded in a <code>SimpleMeterRegistry</code>, so the metrics endpoint and the application code keep working. This is useful in tests: set <code>micronaut.metrics.export.defaults.enabled: false</code> in <code>application-test.yml</code>, or add the <a href="#metricsTesting">test support module</a>, which does it for you.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>micronaut.metrics.export.defaults.enabled</code> does not affect the logging registry, which is only enabled when <code>micronaut.metrics.export.logging.enabled</code> is <code>true</code>.
+</td>
+</tr>
+</table>
+</div>
+</div>
 </div>
 </div>
 
 <h2 id="metricsAndReportersAppOptics"><a class="anchor" href="#metricsAndReportersAppOptics"></a>6.1 AppOptics Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAppOptics.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAppOptics.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2246,7 +3870,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersAtlas"><a class="anchor" href="#metricsAndReportersAtlas"></a>6.2 Atlas Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAtlas.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAtlas.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2400,7 +4024,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersAzureMonitor"><a class="anchor" href="#metricsAndReportersAzureMonitor"></a>6.3 Azure Monitor Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAzureMonitor.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersAzureMonitor.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2554,7 +4178,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersCloudWatch"><a class="anchor" href="#metricsAndReportersCloudWatch"></a>6.4 CloudWatch Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersCloudWatch.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersCloudWatch.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2723,7 +4347,7 @@ See the guide for <a href="https://guides.micronaut.io/latest/micronaut-metrics-
 <h2 id="metricsAndReportersDatadog"><a class="anchor" href="#metricsAndReportersDatadog"></a>6.5 Datadog Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersDatadog.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersDatadog.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -2881,7 +4505,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersDynatrace"><a class="anchor" href="#metricsAndReportersDynatrace"></a>6.6 Dynatrace Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersDynatrace.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersDynatrace.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3081,7 +4705,7 @@ micronaut {
 <h2 id="metricsAndReportersElastic"><a class="anchor" href="#metricsAndReportersElastic"></a>6.7 Elasticsearch Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersElastic.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersElastic.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3225,7 +4849,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersGanglia"><a class="anchor" href="#metricsAndReportersGanglia"></a>6.8 Ganglia Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersGanglia.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersGanglia.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3379,7 +5003,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersGraphite"><a class="anchor" href="#metricsAndReportersGraphite"></a>6.9 Graphite Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersGraphite.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersGraphite.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3543,7 +5167,7 @@ port = 2004</code></pre>
 <h2 id="metricsAndReportersHumio"><a class="anchor" href="#metricsAndReportersHumio"></a>6.10 Humio Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersHumio.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersHumio.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3687,7 +5311,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersInflux"><a class="anchor" href="#metricsAndReportersInflux"></a>6.11 Influx Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersInflux.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersInflux.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3835,7 +5459,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersJmx"><a class="anchor" href="#metricsAndReportersJmx"></a>6.12 JMX Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersJmx.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersJmx.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -3979,7 +5603,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersKairos"><a class="anchor" href="#metricsAndReportersKairos"></a>6.13 Kairos Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersKairos.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersKairos.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4137,7 +5761,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersNewRelic"><a class="anchor" href="#metricsAndReportersNewRelic"></a>6.14 New Relic Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersNewRelic.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersNewRelic.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4305,7 +5929,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersNewRelicTelemetry"><a class="anchor" href="#metricsAndReportersNewRelicTelemetry"></a>6.15 New Relic Telemetry Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersNewRelicTelemetry.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersNewRelicTelemetry.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4468,11 +6092,108 @@ step = "PT1M"</code></pre>
 </div>
 </div>
 </div>
+<div class="paragraph">
+<p>Every metric is reported with a <code>host</code> attribute set to the local host name. When the local host name cannot be resolved, for example in some containers, the <code>HOSTNAME</code> or <code>COMPUTERNAME</code> environment variable is used instead, and the attribute is omitted when neither is set.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Before Micronaut Micrometer 6.2.0, this registry dropped every meter whose name starts with <code>jvm.threads</code> and removed any <code>plz_ignore_me</code> tag. These filters were copied from New Relic&#8217;s sample code and have been removed, so the <code>jvm.threads.*</code> meters are now reported. To keep excluding them from New Relic only, add the filter to the <code>NewRelicRegistry</code> when the registry bean is created, before any meters are bound to it:
+</td>
+</tr>
+</table>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import com.newrelic.telemetry.micrometer.NewRelicRegistry;
+import io.micrometer.core.instrument.config.MeterFilter;
+import io.micronaut.context.event.BeanCreatedEvent;
+import io.micronaut.context.event.BeanCreatedEventListener;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class NewRelicThreadMetricsFilter implements BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    @Override
+    public NewRelicRegistry onCreated(BeanCreatedEvent&lt;NewRelicRegistry&gt; event) {
+        NewRelicRegistry registry = event.getBean();
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"));
+        return registry;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from com.newrelic.telemetry.micrometer import NewRelicRegistry
+from io.micrometer.core.instrument.config import MeterFilter
+from jakarta.inject import Singleton
+from micronaut.context.event import BeanCreatedEvent, BeanCreatedEventListener
+
+@Singleton
+class NewRelicThreadMetricsFilter(BeanCreatedEventListener[NewRelicRegistry]):
+
+    def onCreated(self, event: BeanCreatedEvent[NewRelicRegistry]) -&gt; NewRelicRegistry:
+        registry = event.getBean()
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import com.newrelic.telemetry.micrometer.NewRelicRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.event.BeanCreatedEvent
+import io.micronaut.context.event.BeanCreatedEventListener
+import jakarta.inject.Singleton
+
+@Singleton
+class NewRelicThreadMetricsFilter : BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    override fun onCreated(event: BeanCreatedEvent&lt;NewRelicRegistry&gt;): NewRelicRegistry {
+        val registry = event.bean
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import com.newrelic.telemetry.micrometer.NewRelicRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.event.BeanCreatedEvent
+import io.micronaut.context.event.BeanCreatedEventListener
+import jakarta.inject.Singleton
+
+@Singleton
+class NewRelicThreadMetricsFilter implements BeanCreatedEventListener&lt;NewRelicRegistry&gt; {
+
+    @Override
+    NewRelicRegistry onCreated(BeanCreatedEvent&lt;NewRelicRegistry&gt; event) {
+        NewRelicRegistry registry = event.bean
+        registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+        return registry
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>A <code>MeterFilter</code> bean is not equivalent: it is installed on the composite registry, so it would also exclude the thread meters from every other registry.</p>
+</div>
 
 <h2 id="metricsAndReportersOracleCloud"><a class="anchor" href="#metricsAndReportersOracleCloud"></a>6.16 Oracle Cloud Monitoring Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersOracleCloud.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersOracleCloud.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4500,7 +6221,7 @@ See the guide for <a href="https://guides.micronaut.io/latest/micronaut-metrics-
 <h2 id="metricsAndReportersOtlp"><a class="anchor" href="#metricsAndReportersOtlp"></a>6.17 OTLP Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersOtlp.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersOtlp.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4640,11 +6361,54 @@ url = "http://otel-collector:4318/v1/metrics"</code></pre>
 </div>
 </div>
 </div>
+<div class="sect2">
+<h3 id="_otlp_registry_customization">OTLP Registry Customization</h3>
+<div class="paragraph">
+<p>The registry is built with the following beans when they exist:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Bean</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Use</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.core.instrument.Clock</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The clock of the registry. Default: the system clock</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.registry.otlp.OtlpMetricsSender</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sends the metrics, for example over gRPC or through a custom HTTP client. Default: HTTP to <code>url</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>io.micrometer.registry.otlp.ExemplarContextProvider</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Provides the trace context of exemplars, see below</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>java.util.concurrent.ThreadFactory</code> named <code>otlp</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Creates the thread that publishes the metrics</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_exemplars">Exemplars</h3>
+<div class="paragraph">
+<p>The OTLP registry records exemplars with the trace context that an <code>ExemplarContextProvider</code> bean provides. An application can supply its own provider, which needs no <code>Tracer</code> and decides itself which spans it provides; it takes precedence over the built-in one. When a Micrometer Tracing <code>io.micrometer.tracing.Tracer</code> bean exists, for example from Micronaut Tracing, and the application has no provider, the built-in provider supplies the trace and span ids of the current span. Without a <code>Tracer</code> bean or a provider of the application, the registry is created without exemplar support.</p>
+</div>
+<div class="paragraph">
+<p>Set <code>micronaut.metrics.exemplars.enabled</code> to <code>false</code> to not record exemplars, also from a provider of the application. <code>micronaut.metrics.exemplars.include</code> applies to the built-in provider only: the default, <code>sampled-traces</code>, only provides sampled spans, <code>all</code> also provides spans that are not sampled, and any other value fails the startup. The built-in provider never provides a span without trace and span ids, such as the span of <code>Tracer.NOOP</code>. The OTLP trace ids are 16 bytes: a 64-bit trace id, which Brave can use, is left-padded with zeros.</p>
+</div>
+</div>
 
 <h2 id="metricsAndReportersPrometheus"><a class="anchor" href="#metricsAndReportersPrometheus"></a>6.18 Prometheus Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersPrometheus.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersPrometheus.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4820,6 +6584,135 @@ micronaut {
 <p><strong>IMPORTANT NOTE</strong>: Once configured, the Prometheus-compatible metrics can be accessed from the path <code>/prometheus</code>. By default, Prometheus looks for <code>/metrics</code>, but that path serves the core Micronaut metrics, hence the need to point to <code>/prometheus</code>.</p>
 </div>
 <div class="sect2">
+<h3 id="_prometheus_endpoint_formats">Prometheus Endpoint Formats</h3>
+<div class="paragraph">
+<p>The <code>/prometheus</code> endpoint selects the format of the scrape from the <code>Accept</code> header of the request, all its fields included:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;">
+<col style="width: 50%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Accept</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Format</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>application/openmetrics-text</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenMetrics text format (<code>application/openmetrics-text; version=1.0.0</code>)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Prometheus protobuf format, which Prometheus asks for to scrape native histograms</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>text/plain</code>, <code>*/*</code>, no <code>Accept</code> header</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Prometheus text format (<code>text/plain; version=0.0.4</code>)</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The quality (<code>q</code>) of each format is that of the most specific media range that matches it, and the acceptable format with the highest quality is used. The text format is also used when the accepted formats are not available, for example OpenMetrics with other parameters, unless the request rejects the text format with <code>q=0</code>: the response is then <code>406 Not Acceptable</code>. A request that accepts none of the media types the endpoint produces, for example only <code>application/json</code>, is rejected with <code>406 Not Acceptable</code> by the router before the endpoint runs. The responses have the <code>Vary: Accept</code> header, as their format depends on the <code>Accept</code> header.</p>
+</div>
+<div class="paragraph">
+<p>Prometheus asks for the OpenMetrics format by default. To remove OpenMetrics from the formats the endpoint can return, for example for a scraper that does not support OpenMetrics, set <code>micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled</code> to <code>false</code>. The endpoint then returns the Prometheus text format, or protobuf when the <code>Accept</code> header asks for it, and <code>406 Not Acceptable</code> when the header rejects the text format explicitly and does not accept protobuf.</p>
+</div>
+<div class="paragraph">
+<p>The <code>includedNames</code> query parameter restricts the scrape to the given metric names, for example <code>/prometheus?includedNames=jvm_memory_used_bytes,http_server_requests_seconds</code>. The names are the names of the metric families, so a counter is given without its <code>_total</code> suffix.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_prometheus_client_properties">Prometheus Client Properties</h3>
+<div class="paragraph">
+<p>The Prometheus client is configured with <code>io.prometheus.*</code> properties, for example to enable native histograms or to change how exemplars are sampled. Set them under <code>micronaut.metrics.export.prometheus.properties</code>; their keys are passed to the client unchanged.</p>
+</div>
+<div class="openblock">
+<div class="title">Example Prometheus Client Properties</div>
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.export.prometheus.properties.io.prometheus.metrics.histogram_native_only=true
+micronaut.metrics.export.prometheus.properties.io.prometheus.exemplars.sample_interval_milliseconds=200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
+  metrics:
+    export:
+      prometheus:
+        properties:
+          io.prometheus.metrics.histogram_native_only: true
+          io.prometheus.exemplars.sample_interval_milliseconds: 200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics.export.prometheus.properties]
+"io.prometheus.metrics.histogram_native_only" = true
+"io.prometheus.exemplars.sample_interval_milliseconds" = 200</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
+  metrics {
+    export {
+      prometheus {
+        properties {
+          io.prometheus.metrics.histogram_native_only = true
+          io.prometheus.exemplars.sample_interval_milliseconds = 200
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micronaut {
+    metrics {
+      export {
+        prometheus {
+          properties {
+            "io.prometheus.metrics.histogram_native_only" = true
+            "io.prometheus.exemplars.sample_interval_milliseconds" = 200
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micronaut": {
+    "metrics": {
+      "export": {
+        "prometheus": {
+          "properties": {
+            "io.prometheus.metrics.histogram_native_only": true,
+            "io.prometheus.exemplars.sample_interval_milliseconds": 200
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>See the <a href="https://prometheus.github.io/client_java/config/config/">Prometheus client configuration</a> for the available properties.</p>
+</div>
+</div>
+<div class="sect2">
 <h3 id="_prometheus_default_metrics">Prometheus Default Metrics</h3>
 <div class="paragraph">
 <p>By default, there is a set of metrics that are exposed by the different binders. If you include the Prometheus reporter, those metrics will be available in Prometheus format as well.</p>
@@ -4868,11 +6761,20 @@ micronaut {
 </table>
 </div>
 </div>
+<div class="sect2">
+<h3 id="_prometheus_exemplars">Prometheus Exemplars</h3>
+<div class="paragraph">
+<p>The Prometheus registry records exemplars with the span that a <code>io.prometheus.metrics.tracer.common.SpanContext</code> bean provides. An application can supply its own <code>SpanContext</code>, which needs no <code>Tracer</code> and decides itself which spans are sampled; it takes precedence over the built-in one. When a Micrometer Tracing <code>io.micrometer.tracing.Tracer</code> bean exists and the application has no <code>SpanContext</code>, the built-in one supplies the trace and span ids of the current span. Exemplars are only included in the OpenMetrics and protobuf formats. Set <code>micronaut.metrics.exemplars.enabled</code> to <code>false</code> to disable them, a <code>SpanContext</code> bean of the application included. <code>micronaut.metrics.exemplars.include</code> applies to the built-in <code>SpanContext</code> only: the default, <code>sampled-traces</code>, only reports sampled spans, and <code>all</code> also reports spans that are not sampled. The built-in <code>SpanContext</code> never reports a span without trace and span ids, such as the span of <code>Tracer.NOOP</code>. A <code>io.micrometer.core.instrument.Clock</code> bean replaces the system clock of the registry.</p>
+</div>
+<div class="paragraph">
+<p>How often exemplars are sampled is configured with the <code>io.prometheus.exemplars.*</code> Prometheus client properties, see above.</p>
+</div>
+</div>
 
 <h2 id="metricsAndReportersPrometheusPushGateway"><a class="anchor" href="#metricsAndReportersPrometheusPushGateway"></a>6.19 Prometheus PushGateway</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersPrometheusPushGateway.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersPrometheusPushGateway.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -4929,16 +6831,20 @@ runtime = [
 <td class="tableblock halign-left valign-top"><p class="tableblock">How frequently to push metrics data. Default: <code>PT1M</code> (1 min). See <code>java.time.Duration#parse(CharSequence)</code></p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">initial-delay</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">How long to wait before the first push. Default: <code>PT1M</code> (1 min).</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">address</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Address of the Pushgateway in format host:port. Default is <code>localhost:9091</code></p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">format</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Default is <code>Format.PROMETHEUS_PROTOBUF</code>.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The format the metrics are pushed in, <code>PROMETHEUS_PROTOBUF</code> or <code>PROMETHEUS_TEXT</code>. Default is <code>PROMETHEUS_PROTOBUF</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">scheme</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Specify if metrics should be pushed using HTTP or HTTPS. Default is HTTP.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Specify if metrics should be pushed using <code>HTTP</code> or <code>HTTPS</code>. Default is <code>HTTP</code>.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">job</p></td>
@@ -4953,8 +6859,24 @@ runtime = [
 <td class="tableblock halign-left valign-top"><p class="tableblock">Password for basic auth</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">bearer-token</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bearer token sent in the <code>Authorization</code> header, instead of basic auth</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">connection-timeout</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connection timeout of the push requests</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">read-timeout</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Read timeout of the push requests</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">grouping-keys</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Grouping keys to be used when pushing/deleting metrics.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">shutdown-operation</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What is done with the metrics in the Pushgateway when the application shuts down: <code>NONE</code> leaves them, <code>PUSH</code> pushes them a last time and <code>DELETE</code> deletes them. With <code>PUSH</code> and <code>DELETE</code>, the scheduled pushes stop first and the shutdown waits for a push in flight to complete before the operation; with <code>NONE</code>, the shutdown returns immediately, without waiting for a push in flight. <code>DELETE</code> deletes the whole group of the job and grouping keys: replicas that push with the same job and grouping keys share the group, so one that shuts down deletes the metrics of the others too. Give each replica its own grouping key, such as an instance key, to delete only its metrics. Default is <code>NONE</code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -5099,7 +7021,7 @@ micronaut {
 <h2 id="metricsAndReportersSignalFx"><a class="anchor" href="#metricsAndReportersSignalFx"></a>6.20 SignalFx Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersSignalFx.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersSignalFx.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -5257,7 +7179,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersStackdriver"><a class="anchor" href="#metricsAndReportersStackdriver"></a>6.21 Stackdriver Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersStackdriver.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersStackdriver.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -5416,7 +7338,7 @@ step = "PT1M"</code></pre>
 <h2 id="metricsAndReportersStatsD"><a class="anchor" href="#metricsAndReportersStatsD"></a>6.22 StatsD Registry</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersStatsD.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersStatsD.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -5587,178 +7509,10 @@ port = 8125</code></pre>
 </div>
 </div>
 
-<h2 id="metricsAndReportersWavefront"><a class="anchor" href="#metricsAndReportersWavefront"></a>6.23 Wavefront Registry</h2>
-
-<div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsAndReporters/metricsAndReportersWavefront.adoc"'>
-        <i class='fa fa-pencil-square-o'></i> Improve this doc
-    </button>
-</div>
-
-
-<div class="paragraph">
-<p>You can include the Wavefront reporter via <code>io.micronaut.micrometer:micronaut-micrometer-registry-wavefront</code></p>
-</div>
-<div class="paragraph">
-<p>        <div class="listingblock multi-language-sample">
-<div class="title"></div>
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-registry-wavefront")</span></code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
-    &lt;groupId&gt;io.micronaut.micrometer&lt;/groupId&gt;
-    &lt;artifactId&gt;micronaut-micrometer-registry-wavefront&lt;/artifactId&gt;
-&lt;/dependency&gt;</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="title"></div>
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
-runtime = [
-    <span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-registry-wavefront"</span>,
-]</code></pre>
-</div>
-</div>
-</p>
-</div>
-<div class="paragraph">
-<p>You can configure this reporter using <code>micronaut.metrics.export.wavefront</code>. The most commonly changed configuration properties are listed below, but see <a href="https://github.com/micrometer-metrics/micrometer/blob/master/implementations/micrometer-registry-wavefront/src/main/java/io/micrometer/wavefront/WavefrontConfig.java">WavefrontConfig</a> for more options.</p>
-</div>
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 50%;">
-<col style="width: 50%;">
-</colgroup>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Name</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">enabled</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Whether to enable the reporter, for example per-environment or for local development. Default: <code>true</code></p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">apiToken</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Wavefront API token. Required.</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">uri</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Wavefront service URI. Required.</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">step</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">How frequently to report metrics. Default: <code>PT1M</code> (1 min). See <code>java.time.Duration#parse(CharSequence)</code></p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">descriptions</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Whether meter descriptions should be sent to InfluxDB. Disable to minimize the amount of data sent on each scrape. Default: <code>true</code></p></td>
-</tr>
-</tbody>
-</table>
-<div class="openblock">
-<div class="title">Example Wavefront Config</div>
-<div class="content">
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micronaut.metrics.enabled=true
-micronaut.metrics.export.wavefront.enabled=true
-micronaut.metrics.export.wavefront.apiToken=${WAVEFRONT_API_TOKEN}
-micronaut.metrics.export.wavefront.uri=https://longboard.wavefront.com
-micronaut.metrics.export.wavefront.step=PT1M</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micronaut:
-  metrics:
-    enabled: true
-    export:
-      wavefront:
-        enabled: true
-        apiToken: ${WAVEFRONT_API_TOKEN}
-        uri: https://longboard.wavefront.com
-        step: PT1M</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micronaut.metrics]
-enabled = true
-
-[micronaut.metrics.export.wavefront]
-enabled = true
-apiToken = "${WAVEFRONT_API_TOKEN}"
-uri = "https://longboard.wavefront.com"
-step = "PT1M"</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micronaut {
-  metrics {
-    enabled = true
-    export {
-      wavefront {
-        enabled = true
-        apiToken = "${WAVEFRONT_API_TOKEN}"
-        uri = "https://longboard.wavefront.com"
-        step = "PT1M"
-      }
-    }
-  }
-}</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
-  micronaut {
-    metrics {
-      enabled = true
-      export {
-        wavefront {
-          enabled = true
-          apiToken = "${WAVEFRONT_API_TOKEN}"
-          uri = "https://longboard.wavefront.com"
-          step = "PT1M"
-        }
-      }
-    }
-  }
-}</code></pre>
-</div>
-</div>
-<div class="listingblock multi-language-sample">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
-  "micronaut": {
-    "metrics": {
-      "enabled": true,
-      "export": {
-        "wavefront": {
-          "enabled": true,
-          "apiToken": "${WAVEFRONT_API_TOKEN}",
-          "uri": "https://longboard.wavefront.com",
-          "step": "PT1M"
-        }
-      }
-    }
-  }
-}</code></pre>
-</div>
-</div>
-</div>
-</div>
-
 <h1 id="observation"><a class="anchor" href="#observation"></a>7 Observation</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/observation.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/observation.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -5800,6 +7554,9 @@ runtime = [
 <p>This module enables you to leverage the <a href="https://micrometer.io/docs/observation#_using_annotations_with_observed"><code>@Observed</code></a> annotation in your code, making it easier to monitor your application. Additionally, it allows you to create custom Observations.</p>
 </div>
 <div class="paragraph">
+<p>An <code>@Observed</code> method that returns a <code>CompletionStage</code> is observed until the stage completes. The error recorded is the cause of a <code>CompletionException</code> or <code>ExecutionException</code>. A reactive method (for example one returning a <code>Mono</code> or <code>Flux</code>) is observed once for each subscription, from subscription until the publisher completes, errors or is cancelled. A publisher that is never subscribed creates no observation. The observation is added to the Reactor context of the subscription. Observations created while the method assembles its publisher are not children of it.</p>
+</div>
+<div class="paragraph">
 <p>When your application registers a singleton instance of the <code>MeterRegistry</code> class, the Observation API will export metrics. Similarly, registering a singleton instance of the <code>Trace</code> class will enable the export of traces.</p>
 </div>
 <div class="paragraph">
@@ -5835,7 +7592,125 @@ runtime = [
 <p>It&#8217;s worth noting that at present, the creation of a singleton instance for Trace requires manual configuration and is not automated by default.</p>
 </div>
 <div class="paragraph">
-<p>You can also specify key-value pairs inside the <code>micrometer.observations.common-key-value</code> configuration, which will be added as low-cardinality key-values to all your observations.</p>
+<p>The observations can be configured under <code>micrometer.observations</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>micrometer.observations.common-key-value.&lt;key&gt;</code>: low-cardinality key-values added to all your observations. The <code>ObservationFilter</code> bean that adds them is always available for injection, but it is only added to the observation registry when key-values are configured.</p>
+</li>
+<li>
+<p><code>micrometer.observations.enable.&lt;prefix&gt;</code>: <code>true</code> or <code>false</code> to enable or disable the observations whose name starts with the prefix, matched on the dot-separated segments of the name: <code>http.server</code> matches <code>http.server.requests</code> but not <code>http.serverless</code>. The longest matching prefix wins, <code>all</code> matches every observation, and an observation without a matching prefix is enabled. A disabled observation is a no-op: it records nothing, and the HTTP filters skip it. The <code>ObservationPredicate</code> that applies these settings is only registered when they are configured.</p>
+</li>
+<li>
+<p><code>micrometer.observations.long-task-timer.enabled</code>: whether the observations recorded as meters also start a <code>&lt;name&gt;.active</code> long task timer (the default is <code>true</code>). Disabling it removes the start and stop of one <code>LongTaskTimer</code> per observation, for example per HTTP request; in a single-threaded micro-benchmark with a <code>SimpleMeterRegistry</code>, it brought the cost of the meter handler for an observation from about 240 ns and 980 bytes allocated to about 135 ns and 750 bytes.</p>
+</li>
+</ul>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">micrometer.observations.common-key-value.region=eu-west-1
+micrometer.observations.enable.all=true
+micrometer.observations.enable.jdbc=false
+micrometer.observations.enable.http.client=false
+micrometer.observations.long-task-timer.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">micrometer:
+  observations:
+    common-key-value:
+      region: eu-west-1
+    enable:
+      all: true
+      jdbc: false
+      http.client: false
+    long-task-timer:
+      enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[micrometer.observations.common-key-value]
+region = "eu-west-1"
+
+[micrometer.observations.enable]
+all = true
+jdbc = false
+"http.client" = false
+
+[micrometer.observations.long-task-timer]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">micrometer {
+  observations {
+    commonKeyValue {
+      region = "eu-west-1"
+    }
+    enable {
+      all = true
+      jdbc = false
+      http.client = false
+    }
+    longTaskTimer {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  micrometer {
+    observations {
+      common-key-value {
+        region = "eu-west-1"
+      }
+      enable {
+        all = true
+        jdbc = false
+        "http.client" = false
+      }
+      long-task-timer {
+        enabled = false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "micrometer": {
+    "observations": {
+      "common-key-value": {
+        "region": "eu-west-1"
+      },
+      "enable": {
+        "all": true,
+        "jdbc": false,
+        "http.client": false
+      },
+      "long-task-timer": {
+        "enabled": false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>@Observed</code> annotation can be placed on a method or on a class. On a class, it observes every public method of the bean, and the annotation of a method takes precedence over the annotation of its class.</p>
 </div>
 <div class="sect2">
 <h3 id="_micrometer_observation_http">Micrometer Observation HTTP</h3>
@@ -5895,7 +7770,95 @@ runtime = [
 <li>
 <p>To disable HTTP client instrumentation, set the <code>micrometer.observation.http.client.enabled</code> property to <code>false</code> (the default value is <code>true</code>).</p>
 </li>
+<li>
+<p>To exclude paths from the server and client observations, set <code>micrometer.observation.http.exclusions</code> to a list of regular expressions. A request is not observed when its path matches one of the expressions entirely.</p>
+</li>
+<li>
+<p>To rename the HTTP observations, and so the timers they record, set <code>micrometer.observations.http.server.requests.name</code> (the default is <code>http.server.requests</code>) and <code>micrometer.observations.http.client.requests.name</code> (the default is <code>http.client.requests</code>). The names apply to the default conventions; a <code>ServerRequestObservationConvention</code> or <code>ClientRequestObservationConvention</code> bean replaces them.</p>
+</li>
 </ul>
+</div>
+<div class="paragraph">
+<p>When the observation registry has no handler (for example with <code>micronaut.metrics.enabled</code> set to <code>false</code> and no tracer), or an HTTP observation is disabled, the HTTP filters do nothing for the request.</p>
+</div>
+<div class="paragraph">
+<p>Each HTTP observation is stopped exactly once:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A server observation is started when the request enters the filter chain and stopped once its response has been completely written, including a streamed body. If the client disconnects while the body is streamed, the observation is stopped when the connection closes. If writing the body fails before anything was sent, the observation is stopped with the error response that replaced it. WebSocket upgrade requests are stopped when the response filters run, and so are the requests of a server whose requests do not support release callbacks (<code>LifecycleHttpRequest</code>, which the Netty server supports): for those, the observation ends when the response filters run, before a streamed body is written.</p>
+</li>
+<li>
+<p>A client observation is stopped when the response or the failure is received, or when the request is cancelled. An error status (for example <code>404</code> or <code>500</code>) stops it with that status and the <code>HttpClientResponseException</code> as its error. A failure without a response (for example a refused connection or a read timeout) stops it with the status <code>CLIENT_ERROR</code> and the failure as its error. A cancelled request stops it with the status <code>CLIENT_ERROR</code> and no error.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>The server filter runs in the <code>ServerFilterPhase.METRICS</code> phase, like the web metrics filter: before the tracing, session and security filters. A filter that should run with the server observation as its current observation must have an order after <code>ServerFilterPhase.METRICS.order()</code>.</p>
+</div>
+<div class="paragraph">
+<p>The meters created from HTTP observations have the same names as those of the HTTP metrics filters (<code>http.server.requests</code> and <code>http.client.requests</code>), so the <code>micronaut.metrics.binders.web.server.max-uri-tags</code> and <code>micronaut.metrics.binders.web.client.max-uri-tags</code> limits described in the Web Metrics section apply to them too. When the observations are renamed with <code>micrometer.observations.http.server.requests.name</code> or <code>micrometer.observations.http.client.requests.name</code>, each limit also applies to the meters of the configured name. The limits are installed as meter filters by the <code>micronaut-micrometer-core</code> module, which the Micrometer Observation HTTP module does not depend on at runtime: an application that supplies its own <code>MeterRegistry</code> must also add <code>micronaut-micrometer-core</code> for these settings to take effect.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_micrometer_observation_kafka">Micrometer Observation Kafka</h3>
+<div class="paragraph">
+<p>The Micronaut Observation Kafka module records an observation for each record that a single-record Micronaut Kafka listener consumes. Batch listeners (<code>@KafkaListener(batch = true)</code>) get no per-record observations: Micronaut Kafka does not notify the module of the records of a batch. The observation spans the whole processing of the record: it starts when the record is first processed, is the current observation during each processing attempt (the first delivery and every blocking retry, but not the delay between them), and stops when the record is processed successfully or fails for good. A record that is handed off to a retry topic stops its observation with the error, and the retry record gets its own observation.</p>
+</div>
+<div class="paragraph">
+<p>The observation is named <code>messaging.kafka.listener</code>, and its contextual name is the topic followed by <code>receive</code>. Its low cardinality key values are <code>messaging.system</code> (<code>kafka</code>), <code>messaging.operation</code> (<code>receive</code>), <code>messaging.destination.name</code> (the topic), <code>messaging.kafka.consumer.group</code> (the consumer group, or <code>unknown</code>) and <code>error</code>. Its high cardinality key values are <code>messaging.kafka.client.id</code>, <code>messaging.kafka.destination.partition</code> and <code>messaging.kafka.message.offset</code>. The observation is a consumer observation, so a tracing handler joins the trace context propagated in the record headers.</p>
+</div>
+<div class="paragraph">
+<p>To include this module in your project, add the following dependency:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-observation-kafka")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-micrometer-observation-kafka&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-observation-kafka"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>To disable Kafka listener instrumentation, set the <code>micrometer.observation.kafka.enabled</code> property to <code>false</code> (the default value is <code>true</code>).</p>
+</li>
+<li>
+<p>To change the name or the key values of the observation, register a bean of type <code>KafkaListenerObservationConvention</code>.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The module needs a version of Micronaut Kafka that provides the <code>KafkaConsumerProcessingObserver</code> integration point.
+</td>
+</tr>
+</table>
 </div>
 </div>
 </div>
@@ -5904,7 +7867,7 @@ runtime = [
 <h2 id="datasourceObservation"><a class="anchor" href="#datasourceObservation"></a>7.1 Datasource Observation</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/datasourceObservation.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/datasourceObservation.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -6023,10 +7986,364 @@ To trace query parameter values, this property <code>micrometer.observation.data
 </div>
 </div>
 
-<h1 id="metricsGuides"><a class="anchor" href="#metricsGuides"></a>8 Guides</h1>
+<h2 id="grpcObservation"><a class="anchor" href="#grpcObservation"></a>7.2 gRPC Observation</h2>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/metricsGuides.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/grpcObservation.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="sect1">
+<h2 id="_micrometer_grpc_observation">Micrometer gRPC Observation</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The Micronaut Micrometer Observation gRPC module instruments <a href="https://micronaut-projects.github.io/micronaut-grpc/latest/guide/">Micronaut gRPC</a> servers and clients with the Micrometer Observation API. Every call received by the server and every call made through a managed channel creates an observation. Depending on the configured handlers, observations produce metrics (when a <code>MeterRegistry</code> bean exists) and trace spans (when a <code>Tracer</code> bean exists).</p>
+</div>
+<div class="paragraph">
+<p>To include this module in your project, add the following dependency:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-observation-grpc")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-micrometer-observation-grpc&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-observation-grpc"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>The module registers Micrometer&#8217;s <code>ObservationGrpcServerInterceptor</code> as a <code>ServerInterceptor</code> bean and <code>ObservationGrpcClientInterceptor</code> as a <code>ClientInterceptor</code> bean. Micronaut gRPC applies these beans to the gRPC server and to the managed channels it creates. Observations are named <code>grpc.server</code> and <code>grpc.client</code> and have the low-cardinality keys <code>rpc.service</code>, <code>rpc.method</code>, <code>grpc.status_code</code> and <code>rpc.type</code>. The interceptors run ahead of interceptors with the default order, so calls that another interceptor rejects or fails are observed too.</p>
+</div>
+<div class="paragraph">
+<p>On the client, the observations also have the <code>net.peer.name</code> and <code>net.peer.port</code> low-cardinality keys; on the server these two are high-cardinality keys that only appear on spans. Micrometer&#8217;s <code>GrpcObservationDocumentation</code> also defines an <code>rpc.error_code</code> key, which the default conventions do not set.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. gRPC observation properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.grpc.server.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether gRPC server calls are observed.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observation.grpc.client.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether gRPC client calls are observed.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>To customize the observation names or key-values, register a bean of type <code>GrpcServerObservationConvention</code> or <code>GrpcClientObservationConvention</code>. It replaces the default convention. Register at most one bean of each convention type: two beans of the same type fail startup with a <code>NonUniqueBeanException</code>, unless one of them is annotated with <code>@Primary</code>.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+If another gRPC tracing interceptor is also installed, for example the one from Micronaut Tracing, each call is traced twice and produces duplicate spans. Use only one of them.
+</td>
+</tr>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_relation_to_grpc_metrics">Relation to gRPC metrics</h3>
+<div class="paragraph">
+<p>Without this module, <code>micronaut-micrometer-core</code> records gRPC calls with Micrometer&#8217;s <code>MetricCollectingServerInterceptor</code> and <code>MetricCollectingClientInterceptor</code> (meters such as <code>grpc.server.processing.duration</code>), controlled by <code>micronaut.metrics.binders.grpc.enabled</code>, <code>micronaut.metrics.binders.grpc.server.enabled</code> and <code>micronaut.metrics.binders.grpc.client.enabled</code>.</p>
+</div>
+<div class="paragraph">
+<p>When this module is on the classpath and server or client observations are enabled, the corresponding metric collecting interceptor is not created, so calls are not measured twice. Set <code>micrometer.observation.grpc.server.enabled</code> or <code>micrometer.observation.grpc.client.enabled</code> to <code>false</code> to go back to the metric collecting interceptor for that side.</p>
+</div>
+</div>
+</div>
+</div>
+
+<h1 id="devmode"><a class="anchor" href="#devmode"></a>8 Development Mode Reloading</h1>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/devmode.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>In development mode, when the application restarts after a change, each generation of the application creates its own <code>MeterRegistry</code>, with its own registries, filters and binders, and the registry of the stopped generation is closed with it. The cumulative meters, such as counters and timers, therefore start again from zero after each restart, as they do when the process restarts: the Prometheus <code>rate()</code> and <code>increase()</code> functions, for example, treat a counter that goes back to zero as a reset. Gauges are not reset: the new registry samples them from the running JVM, so a gauge such as <code>jvm.memory.used</code> can have a nonzero value right after a restart.</p>
+</div>
+<div class="paragraph">
+<p>The registry is not kept across restarts because a registry cannot let go of what the application gave it. Micrometer offers no way to remove a <code>MeterFilter</code> from a registry, so the filters of every generation would pile up, and those of the application would keep running its old code. The meters of a registry also hold the functions they are computed by, such as the lambda of a gauge, which are often classes of the application: a registry that outlived its generation would keep that generation&#8217;s classes, and with them its class loader, alive.</p>
+</div>
+<div class="paragraph">
+<p>The JVM binder (<code>micronaut.metrics.binders.jvm</code>) and the Logback binder (<code>micronaut.metrics.binders.logback</code>) register with objects that outlive the application: the JVM binder adds a notification listener to the garbage collector beans of the JVM, and the Logback binder a turbo filter and a reset listener to the Logback context. Both are closed with the context that created them, which removes the listeners and the filter, so that they keep neither the registry of a stopped generation nor record into it. This also applies outside development mode, whenever an application context is closed.</p>
+</div>
+
+<h1 id="metricsTesting"><a class="anchor" href="#metricsTesting"></a>9 Testing</h1>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsTesting.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="sect1">
+<h2 id="_testing">Testing</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The Micronaut Micrometer test module helps test applications that record metrics and observations. Add it to the test classpath:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">testImplementation(<span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-test")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.micrometer&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-micrometer-test&lt;/artifactId&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+test = [
+    <span class="hljs-string">"io.micronaut.micrometer:micronaut-micrometer-test"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>The module does the following:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>In the <code>test</code> environment, it disables the registries that export metrics, so that tests do not publish metrics to monitoring systems. Meters are recorded in a <code>SimpleMeterRegistry</code> that tests can inspect. It does this by setting <code>micronaut.metrics.export.defaults.enabled</code> to <code>false</code> with a lower precedence than the configuration files of the application, so a registry is still enabled when <code>micronaut.metrics.export.&lt;name&gt;.enabled</code> is <code>true</code>, and setting <code>micronaut.metrics.export.defaults.enabled: true</code> in <code>application-test.yml</code> restores the default.</p>
+</li>
+<li>
+<p>When <code>micronaut-micrometer-observation</code> is on the classpath, it replaces the <code>ObservationRegistry</code> with Micrometer&#8217;s <code>TestObservationRegistry</code>. The registry has the same handlers, predicates, filters and conventions as the default one, so observations still produce meters and spans. Inject <code>TestObservationRegistry</code> and verify observations with <code>TestObservationRegistryAssert</code>. Set <code>micrometer.observations.test-registry.enabled</code> to <code>false</code> to keep the default registry.</p>
+</li>
+<li>
+<p>It provides <code>MeterRegistryAssert</code>, a set of <a href="https://assertj.github.io/doc/">AssertJ</a> assertions for a <code>MeterRegistry</code>.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Test example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
+import io.micrometer.observation.tck.TestObservationRegistry;
+import io.micrometer.observation.tck.TestObservationRegistryAssert;
+import io.micronaut.micrometer.test.MeterRegistryAssert;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+@MicronautTest
+class BookServiceTest {
+
+    @Inject
+    MeterRegistry meterRegistry;
+
+    @Inject
+    TestObservationRegistry observationRegistry;
+
+    @Inject
+    BookService bookService;
+
+    @Test
+    void recordsMetricsAndObservations() {
+        bookService.find("Dune");
+
+        MeterRegistryAssert.assertThat(meterRegistry)
+            .hasTimerWithNameAndTags("books.find", Tags.of("exception", "none"), 1);
+        TestObservationRegistryAssert.assertThat(observationRegistry)
+            .hasObservationWithNameEqualTo("books.lookup");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Test example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from typing import Annotated
+
+from io.micrometer.core.instrument import MeterRegistry, Tags
+from io.micrometer.observation.tck import TestObservationRegistry, TestObservationRegistryAssert
+from jakarta.inject import Inject
+from micronaut.micrometer.test import MeterRegistryAssert
+from micronaut.test.extensions.junit5.annotation import MicronautTest
+from org.junit.jupiter.api import Test
+
+from .BookService import BookService
+
+@MicronautTest
+class BookServiceTest:
+    meterRegistry: Annotated[MeterRegistry, Inject]
+    observationRegistry: Annotated[TestObservationRegistry, Inject]
+    bookService: Annotated[BookService, Inject]
+
+    @Test
+    def test_records_metrics_and_observations(self):
+        self.bookService.find("Dune")
+
+        MeterRegistryAssert.assertThat(self.meterRegistry) \
+            .hasTimerWithNameAndTags("books.find", Tags.of("exception", "none"), 1)
+        TestObservationRegistryAssert.assertThat(self.observationRegistry) \
+            .hasObservationWithNameEqualTo("books.lookup")</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Test example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.Tags
+import io.micrometer.observation.tck.TestObservationRegistry
+import io.micrometer.observation.tck.TestObservationRegistryAssert
+import io.micronaut.micrometer.test.MeterRegistryAssert
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import jakarta.inject.Inject
+import org.junit.jupiter.api.Test
+
+@MicronautTest
+class BookServiceTest {
+
+    @Inject
+    lateinit var meterRegistry: MeterRegistry
+
+    @Inject
+    lateinit var observationRegistry: TestObservationRegistry
+
+    @Inject
+    lateinit var bookService: BookService
+
+    @Test
+    fun recordsMetricsAndObservations() {
+        bookService.find("Dune")
+
+        MeterRegistryAssert.assertThat(meterRegistry)
+            .hasTimerWithNameAndTags("books.find", Tags.of("exception", "none"), 1)
+        TestObservationRegistryAssert.assertThat(observationRegistry)
+            .hasObservationWithNameEqualTo("books.lookup")
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Test example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.Tags
+import io.micrometer.observation.tck.TestObservationRegistry
+import io.micrometer.observation.tck.TestObservationRegistryAssert
+import io.micronaut.micrometer.test.MeterRegistryAssert
+import io.micronaut.test.extensions.spock.annotation.MicronautTest
+import jakarta.inject.Inject
+import spock.lang.Specification
+
+@MicronautTest
+class BookServiceTest extends Specification {
+
+    @Inject
+    MeterRegistry meterRegistry
+
+    @Inject
+    TestObservationRegistry observationRegistry
+
+    @Inject
+    BookService bookService
+
+    void "records metrics and observations"() {
+        when:
+        bookService.find("Dune")
+
+        then:
+        MeterRegistryAssert.assertThat(meterRegistry)
+            .hasTimerWithNameAndTags("books.find", Tags.of("exception", "none"), 1)
+        TestObservationRegistryAssert.assertThat(observationRegistry)
+            .hasObservationWithNameEqualTo("books.lookup")
+    }
+}</code></pre>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Test support properties</caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Property</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Type</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Default</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Description</strong></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micronaut.metrics.export.defaults.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>false</code> in the <code>test</code> environment</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether registries that export metrics are enabled when their own <code>enabled</code> property is not set.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>micrometer.observations.test-registry.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>true</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the observation registry is replaced with a <code>TestObservationRegistry</code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h1 id="metricsGuides"><a class="anchor" href="#metricsGuides"></a>10 Guides</h1>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/metricsGuides.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -6039,10 +8356,10 @@ To trace query parameter values, this property <code>micrometer.observation.data
 <p><a href="https://guides.micronaut.io/latest/tag-metrics.html" class="bare">https://guides.micronaut.io/latest/tag-metrics.html</a></p>
 </div>
 
-<h1 id="breaks"><a class="anchor" href="#breaks"></a>9 Breaking Changes</h1>
+<h1 id="breaks"><a class="anchor" href="#breaks"></a>11 Breaking Changes</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/breaks.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/breaks.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
@@ -6050,6 +8367,55 @@ To trace query parameter values, this property <code>micrometer.observation.data
 
 <div class="paragraph">
 <p>This section documents breaking changes between Micronaut Micrometer versions:</p>
+</div>
+<div class="sect2">
+<h3 id="_micronaut_micrometer_6_2_0">Micronaut Micrometer 6.2.0</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>The <code>http.server.requests</code> timers and the HTTP server observations are recorded once the response has been completely written, instead of when the response filters run. Streamed responses are now timed until their last byte, and a response that fails to be written is recorded once, with the error response that replaced it. The timer can be recorded slightly after the client received the response.</p>
+</li>
+<li>
+<p>The <code>http.client.requests</code> timers of the web metrics always have the <code>serviceId</code> tag. It is <code>none</code> for a client without a service ID; before, the tag was missing.</p>
+</li>
+<li>
+<p>A client request that is cancelled before its response is received is recorded with the status <code>CLIENT_ERROR</code>.</p>
+</li>
+<li>
+<p>The HTTP client observations are now also stopped for error statuses and for failures without a response, which leaked them before.</p>
+</li>
+<li>
+<p><code>ObservationServerFilter</code> runs in the <code>ServerFilterPhase.METRICS</code> phase. It had the default order <code>0</code> before.</p>
+</li>
+<li>
+<p>The New Relic Telemetry registry (<code>micronaut-micrometer-registry-new-relic-telemetry</code>) no longer drops meters whose name starts with <code>jvm.threads</code> or removes <code>plz_ignore_me</code> tags. These filters were copied from New Relic&#8217;s sample code. To keep excluding the thread meters from New Relic only, add <code>MeterFilter.denyNameStartsWith("jvm.threads")</code> to the <code>NewRelicRegistry</code> from a <code>BeanCreatedEventListener&lt;NewRelicRegistry&gt;</code>, as shown in the <a href="#metricsAndReportersNewRelicTelemetry">New Relic Telemetry Registry</a> section. A <code>MeterFilter</code> bean would also exclude them from every other registry. The registry also no longer fails to start when the local host name cannot be resolved.</p>
+</li>
+<li>
+<p>The Netty <code>ByteBufAllocatorMetricsBinder</code> meters Netty&#8217;s default allocator. Since Netty 4.2 that is the adaptive allocator, so the <code>netty.alloc.memory.used</code> gauges are tagged <code>alloc=adaptive</code> by default. The <code>alloc=pooled</code> meters (including the arena meters) are only registered when the pooled allocator is the default allocator (<code>-Dio.netty.allocator.type=pooled</code>); previously they metered <code>PooledByteBufAllocator.DEFAULT</code> even when nothing used it. <code>netty.alloc.thread.local.cache.count</code> now reports the number of thread local caches; it previously reported the number of direct arenas.</p>
+</li>
+<li>
+<p>The <code>/prometheus</code> endpoint selects the format from the <code>Accept</code> header. Prometheus asks for the OpenMetrics format by default, so it now receives OpenMetrics instead of the Prometheus text format. The metric names are unchanged. Set <code>micronaut.metrics.export.prometheus.endpoint.openmetrics.enabled</code> to <code>false</code> to keep the Prometheus text format. <code>PrometheusEndpoint.scrapeStream()</code> is no longer the endpoint operation and is deprecated: the operation is <code>PrometheusEndpoint.scrapeRequest(HttpHeaders, Set)</code>, which reads the <code>Accept</code> header of the request. Java code that scrapes the endpoint without a request calls <code>PrometheusEndpoint.scrape(String, Set)</code> with the <code>Accept</code> header, or <code>null</code> for the Prometheus text format.</p>
+</li>
+<li>
+<p>The meter filter that applies the <code>micronaut.metrics.binders.web.server</code> and <code>micronaut.metrics.binders.web.client</code> distribution settings is only created when one of its own properties (<code>percentiles</code>, <code>histogram</code>, <code>slos</code>, <code>min</code> or <code>max</code>) is set. Before, any property under those prefixes created it, and it reset the percentiles, histogram and service level objectives that earlier filters configured for <code>http.server.requests</code> or <code>http.client.requests</code>.</p>
+</li>
+<li>
+<p>New JVM and system meters are registered by default: <code>jvm.info</code>, <code>jvm.compilation.time</code>, <code>jvm.gc.overhead</code>, <code>jvm.memory.usage.after.gc</code>, <code>disk.free</code> and <code>disk.total</code>, plus the <code>jvm.threads.virtual.*</code> meters when <code>io.micrometer:micrometer-java21</code> is on the classpath. Disable them with <code>micronaut.metrics.binders.jvm.info.enabled</code>, <code>micronaut.metrics.binders.jvm.compilation.enabled</code>, <code>micronaut.metrics.binders.jvm.heap-pressure.enabled</code>, <code>micronaut.metrics.binders.disk-space.enabled</code> and <code>micronaut.metrics.binders.virtual-threads.enabled</code>.</p>
+</li>
+<li>
+<p>The <code>application.started.time</code> and <code>application.ready.time</code> gauges are registered by default. Disable them with <code>micronaut.metrics.binders.startup.enabled</code>.</p>
+</li>
+<li>
+<p>When <code>micronaut-micrometer-observation-grpc</code> is on the classpath, gRPC calls are recorded by observations (<code>grpc.server</code> and <code>grpc.client</code> meters) instead of the <code>MetricCollectingServerInterceptor</code> and <code>MetricCollectingClientInterceptor</code> meters (such as <code>grpc.server.processing.duration</code>). Set <code>micrometer.observation.grpc.server.enabled</code> or <code>micrometer.observation.grpc.client.enabled</code> to <code>false</code> to keep the previous meters.</p>
+</li>
+<li>
+<p>The <code>ssl.chain.expiry</code> gauges are registered by default for the certificate providers (<code>micronaut.certificate.*</code>) that the application uses. Disable them with <code>micronaut.metrics.binders.ssl.enabled</code>.</p>
+</li>
+<li>
+<p>The <code>log4j2.events</code> counters are registered by default when Log4j Core implements the Log4j API. Disable them with <code>micronaut.metrics.binders.log4j2.enabled</code>.</p>
+</li>
+</ul>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_micronaut_micrometer_6_0_0">Micronaut Micrometer 6.0.0</h3>
@@ -6082,10 +8448,10 @@ To trace query parameter values, this property <code>micrometer.observation.data
 </div>
 </div>
 
-<h1 id="repository"><a class="anchor" href="#repository"></a>10 Repository</h1>
+<h1 id="repository"><a class="anchor" href="#repository"></a>12 Repository</h1>
 
 <div class='contribute-btn'>
-    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.1.x/src/main/docs/guide/repository.adoc"'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-micrometer/edit/6.2.x/src/main/docs/guide/repository.adoc"'>
         <i class='fa fa-pencil-square-o'></i> Improve this doc
     </button>
 </div>
