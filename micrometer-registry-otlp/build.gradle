@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    testImplementation 'org.apache.groovy:groovy-json'
     api libs.micrometer.registry.otlp
     // exemplars are sampled from the current Micrometer Tracing span when a Tracer bean exists
     compileOnly libs.managed.micrometer.tracing
