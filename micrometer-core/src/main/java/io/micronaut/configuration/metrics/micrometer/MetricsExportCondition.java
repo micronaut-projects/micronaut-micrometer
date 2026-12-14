@@ -45,10 +45,11 @@ public final class MetricsExportCondition implements Condition {
         if (property.isPresent()) {
             Optional<Boolean> enabled = context.getProperty(property.get(), Boolean.class);
             if (enabled.isPresent()) {
-                if (!enabled.get()) {
+                boolean value = enabled.get();
+                if (!value) {
                     context.fail("Property [" + property.get() + "] is false");
                 }
-                return enabled.get();
+                return value;
             }
         }
         boolean defaultsEnabled = context.getProperty(DEFAULTS_ENABLED, Boolean.class).orElse(true);

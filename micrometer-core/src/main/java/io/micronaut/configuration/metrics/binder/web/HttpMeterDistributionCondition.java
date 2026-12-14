@@ -33,8 +33,7 @@ import java.util.List;
  * @since 6.2.0
  */
 @Internal
-public abstract sealed class HttpMeterDistributionCondition implements Condition
-    permits HttpMeterDistributionCondition.Server, HttpMeterDistributionCondition.Client {
+public abstract sealed class HttpMeterDistributionCondition implements Condition {
 
     private static final List<String> KEYS = List.of("percentiles", "histogram", "slos", "min", "max");
 

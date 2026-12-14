@@ -25,7 +25,6 @@ import io.micronaut.configuration.metrics.binder.web.config.HttpServerMeterConfi
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
-import io.micronaut.core.util.StringUtils;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
@@ -119,7 +118,7 @@ public class HttpUriTagsMeterFilterFactory {
 
     private static MeterFilter maximumUriTags(String meterName, @Nullable String observationName, String property, int maxUriTags) {
         MeterFilter filter = new MaximumUriTagsMeterFilter(meterName, property, maxUriTags);
-        if (StringUtils.isEmpty(observationName) || observationName.equals(meterName)) {
+        if (observationName == null || observationName.isEmpty() || observationName.equals(meterName)) {
             return filter;
         }
         return new CompositeMeterFilter(filter, new MaximumUriTagsMeterFilter(observationName, property, maxUriTags));

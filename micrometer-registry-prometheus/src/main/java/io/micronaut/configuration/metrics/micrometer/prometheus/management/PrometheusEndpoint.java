@@ -236,6 +236,7 @@ public class PrometheusEndpoint {
         return HttpResponse.ok(pipe.input()).contentType(contentType).header(HttpHeaders.VARY, HttpHeaders.ACCEPT);
     }
 
+    @SuppressWarnings("java:S1181") // an error is passed to the reader and rethrown, not swallowed
     private void writeScrape(ScrapePipe pipe, String contentType, @Nullable Set<String> includedNames) {
         boolean completed = false;
         Throwable failure = null;

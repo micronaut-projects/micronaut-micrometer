@@ -375,14 +375,17 @@ public class TimedInterceptor implements MethodInterceptor<Object, Object> {
                 }
             } else {
                 if (meterTags == null && timedMethod.meterTags != null) {
-                    // a failed or cancelled invocation, or a publisher that can emit several values, has no result
-                    final boolean resultAvailable = MethodMetricsSupport.NONE.equals(exception)
-                        && (timedMethod.resultType != InterceptedMethod.ResultType.PUBLISHER || timedMethod.singleResult);
-                    meterTags = meterTags(context, timedMethod.meterTags, result, resultAvailable);
+                    meterTags = meterTags(context, timedMethod.meterTags, result, isResultAvailable(timedMethod, exception));
                 }
                 recordTimer(context, timedMethod, timer, duration, exception, meterTags);
             }
         }
+    }
+
+    private static boolean isResultAvailable(TimedMethod timedMethod, String exception) {
+        // a failed or cancelled invocation, or a publisher that can emit several values, has no result
+        return MethodMetricsSupport.NONE.equals(exception)
+            && (timedMethod.resultType != InterceptedMethod.ResultType.PUBLISHER || timedMethod.singleResult);
     }
 
     private void recordTimer(MethodInvocationContext<Object, Object> context,
