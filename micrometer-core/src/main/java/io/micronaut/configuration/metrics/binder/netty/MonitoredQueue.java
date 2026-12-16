@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Queue;
 import java.util.Spliterator;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -54,7 +55,7 @@ final class MonitoredQueue implements Queue<Runnable> {
 
     private final Queue<Runnable> delegate;
     // Publish all meters together to threads that may already be submitting tasks.
-    private volatile @Nullable QueueMetrics metrics;
+    private final AtomicReference<@Nullable QueueMetrics> metrics = new AtomicReference<>();
 
     MonitoredQueue(Queue<Runnable> queue) {
         this.delegate = queue;
@@ -77,7 +78,7 @@ final class MonitoredQueue implements Queue<Runnable> {
                 .description("Runnable execution time.")
                 .publishPercentileHistogram()
                 .register(meterRegistry);
-        metrics = new QueueMetrics(group, waitTime, executionTime);
+        metrics.set(new QueueMetrics(group, waitTime, executionTime));
     }
 
     @Override
@@ -96,7 +97,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     private Runnable instrument(Runnable task) {
-        QueueMetrics current = metrics;
+        QueueMetrics current = metrics.get();
         return current == null ? task : current.time(task);
     }
 
