@@ -19,16 +19,20 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.Timer;
-import io.micronaut.context.BeanProvider;
 import io.micronaut.context.annotation.BootstrapContextCompatible;
 import io.micronaut.core.annotation.Internal;
 import io.netty.util.internal.PlatformDependent;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.COUNT;
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.ELEMENT;
@@ -51,15 +55,13 @@ import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.dot;
 @Singleton
 @BootstrapContextCompatible
 @Internal
+@NullMarked
 final class NettyQueueMetricsSupport {
 
-    private final BeanProvider<MeterRegistry> meterRegistryProvider;
     private final ConcurrentMap<String, GroupMetrics> groupMetrics = new ConcurrentHashMap<>();
-    private final ConcurrentMap<String, AtomicInteger> groupCounters = new ConcurrentHashMap<>();
-
-    NettyQueueMetricsSupport(BeanProvider<MeterRegistry> meterRegistryProvider) {
-        this.meterRegistryProvider = meterRegistryProvider;
-    }
+    private final Map<String, Integer> groupCounters = new HashMap<>();
+    private final List<PendingQueue> pendingQueues = new ArrayList<>();
+    private @Nullable MeterRegistry registry;
 
     Queue<Runnable> newTaskQueue(String kind, int maxCapacity) {
         Queue<Runnable> queue = maxCapacity == Integer.MAX_VALUE
@@ -69,21 +71,43 @@ final class NettyQueueMetricsSupport {
     }
 
     Queue<Runnable> wrapTaskQueue(String kind, Queue<Runnable> queue) {
-        GroupMetrics metrics = groupMetrics.computeIfAbsent(kind, this::createGroupMetrics);
-        int index = groupCounters.computeIfAbsent(kind, ignored -> new AtomicInteger(-1)).incrementAndGet();
-        return new MonitoredQueue(
-                index,
-                metrics.meterRegistry,
-                Tag.of(GROUP, kind),
-                metrics.taskCounter,
-                metrics.globalWaitTimeTimer,
-                metrics.globalExecutionTimer,
-                queue
-        );
+        MonitoredQueue monitored = new MonitoredQueue(queue);
+        MeterRegistry current;
+        int index;
+        synchronized (pendingQueues) {
+            index = groupCounters.merge(kind, 1, Integer::sum) - 1;
+            current = registry;
+            if (current == null) {
+                pendingQueues.add(new PendingQueue(kind, index, monitored));
+                return monitored;
+            }
+        }
+        bind(current, kind, index, monitored);
+        return monitored;
     }
 
-    private GroupMetrics createGroupMetrics(String kind) {
-        MeterRegistry registry = meterRegistryProvider.get();
+    /**
+     * Attach meters to existing queues and bind subsequent queues as they are created.
+     * Register meters outside the lock so registry callbacks can create other queues.
+     */
+    void bindTo(MeterRegistry current) {
+        List<PendingQueue> queues;
+        synchronized (pendingQueues) {
+            registry = current;
+            queues = List.copyOf(pendingQueues);
+            pendingQueues.clear();
+        }
+        for (PendingQueue pending : queues) {
+            bind(current, pending.kind, pending.index, pending.queue);
+        }
+    }
+
+    private void bind(MeterRegistry current, String kind, int index, MonitoredQueue queue) {
+        GroupMetrics metrics = groupMetrics.computeIfAbsent(kind, name -> createGroupMetrics(current, name));
+        queue.bind(index, Tag.of(GROUP, kind), metrics);
+    }
+
+    private static GroupMetrics createGroupMetrics(MeterRegistry registry, String kind) {
         Counter taskCounter = Counter.builder(dot(NETTY, QUEUE, GLOBAL, ELEMENT, COUNT))
                 .tag(GROUP, kind)
                 .register(registry);
@@ -120,9 +144,12 @@ final class NettyQueueMetricsSupport {
         return "Global runnable execution time for the event loop queues.";
     }
 
-    private record GroupMetrics(MeterRegistry meterRegistry,
-                                Counter taskCounter,
-                                Timer globalWaitTimeTimer,
-                                Timer globalExecutionTimer) {
+    private record PendingQueue(String kind, int index, MonitoredQueue queue) {
+    }
+
+    record GroupMetrics(MeterRegistry meterRegistry,
+                        Counter taskCounter,
+                        Timer globalWaitTimeTimer,
+                        Timer globalExecutionTimer) {
     }
 }

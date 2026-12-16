@@ -15,13 +15,15 @@
  */
 package io.micronaut.configuration.metrics.binder.netty;
 
-import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.Tags;
 import io.micrometer.core.instrument.Timer;
+import io.micronaut.configuration.metrics.binder.netty.NettyQueueMetricsSupport.GroupMetrics;
 import io.micronaut.core.annotation.Internal;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Iterator;
@@ -47,51 +49,35 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
  * @since 2.0
  */
 @Internal
+@NullMarked
 final class MonitoredQueue implements Queue<Runnable> {
 
     private final Queue<Runnable> delegate;
-    private final MeterRegistry meterRegistry;
-    private final Timer waitTimeTimer;
-    private final Timer executionTimer;
-    private final Timer globalWaitTimeTimer;
-    private final Timer globalExecutionTimeTimer;
-    private final Counter globalTaskCounter;
+    // Publish all meters together to threads that may already be submitting tasks.
+    private volatile @Nullable QueueMetrics metrics;
 
-    /**
-     * @param index                    An index.
-     * @param meterRegistry            The meter registry.
-     * @param tag                      A Tag.
-     * @param globalTaskCounter        A counter.
-     * @param globalWaitTimeTimer      The global wait time timer.
-     * @param globalExecutionTimeTimer The global execution time timer.
-     * @param queue                    The Queue.
-     */
-    MonitoredQueue(int index,
-                   MeterRegistry meterRegistry,
-                   Tag tag,
-                   Counter globalTaskCounter,
-                   Timer globalWaitTimeTimer,
-                   Timer globalExecutionTimeTimer,
-                   Queue<Runnable> queue) {
+    MonitoredQueue(Queue<Runnable> queue) {
         this.delegate = queue;
-        this.meterRegistry = meterRegistry;
-        this.globalExecutionTimeTimer = globalExecutionTimeTimer;
-        this.globalWaitTimeTimer = globalWaitTimeTimer;
-        this.globalTaskCounter = globalTaskCounter;
-        Tags tags = Tags.of(tag, Tag.of(QUEUE, SIZE))
-                .and(NUMBER, Integer.toString(index));
+    }
+
+    void bind(int index, Tag tag, GroupMetrics group) {
+        MeterRegistry meterRegistry = group.meterRegistry();
+        Tags tags = Tags.of(tag).and(NUMBER, Integer.toString(index));
         Gauge.builder(dot(NETTY, QUEUE, SIZE), delegate, Queue::size)
-                .tags(tags)
+                .tags(tags).tag(QUEUE, SIZE)
                 .description("The approximate number of tasks that are queued for execution.")
                 .register(meterRegistry);
-
-        tags = Tags.of(tag, Tag.of(QUEUE, WAIT_TIME))
-                .and(NUMBER, Integer.toString(index));
-        waitTimeTimer = Timer.builder(dot(NETTY, QUEUE, WAIT_TIME)).description("Wait time spent in the Queue.").publishPercentileHistogram().tags(tags).register(meterRegistry);
-
-        tags = Tags.of(tag, Tag.of(QUEUE, EXECUTION_TIME))
-                .and(NUMBER, Integer.toString(index));
-        executionTimer = Timer.builder(dot(NETTY, QUEUE, EXECUTION_TIME)).description("Runnable execution time.").publishPercentileHistogram().tags(tags).register(meterRegistry);
+        Timer waitTime = Timer.builder(dot(NETTY, QUEUE, WAIT_TIME))
+                .tags(tags).tag(QUEUE, WAIT_TIME)
+                .description("Wait time spent in the Queue.")
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+        Timer executionTime = Timer.builder(dot(NETTY, QUEUE, EXECUTION_TIME))
+                .tags(tags).tag(QUEUE, EXECUTION_TIME)
+                .description("Runnable execution time.")
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+        metrics = new QueueMetrics(group, waitTime, executionTime);
     }
 
     @Override
@@ -101,14 +87,17 @@ final class MonitoredQueue implements Queue<Runnable> {
 
     @Override
     public boolean add(Runnable e) {
-        globalTaskCounter.increment();
-        return delegate.add(new TimedRunnable(meterRegistry, executionTimer, waitTimeTimer, globalExecutionTimeTimer, globalWaitTimeTimer, e));
+        return delegate.add(instrument(e));
     }
 
     @Override
     public boolean offer(Runnable e) {
-        globalTaskCounter.increment();
-        return delegate.offer(new TimedRunnable(meterRegistry, executionTimer, waitTimeTimer, globalExecutionTimeTimer, globalWaitTimeTimer, e));
+        return delegate.offer(instrument(e));
+    }
+
+    private Runnable instrument(Runnable task) {
+        QueueMetrics current = metrics;
+        return current == null ? task : current.time(task);
     }
 
     @Override
@@ -122,7 +111,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     @Override
-    public boolean contains(Object o) {
+    public boolean contains(@Nullable Object o) {
         return delegate.contains(o);
     }
 
@@ -132,7 +121,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     @Override
-    public Runnable poll() {
+    public @Nullable Runnable poll() {
         return delegate.poll();
     }
 
@@ -147,7 +136,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     @Override
-    public Runnable peek() {
+    public @Nullable Runnable peek() {
         return delegate.peek();
     }
 
@@ -162,7 +151,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     @Override
-    public boolean remove(Object o) {
+    public boolean remove(@Nullable Object o) {
         return delegate.remove(o);
     }
 
@@ -202,7 +191,7 @@ final class MonitoredQueue implements Queue<Runnable> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return delegate.equals(o);
     }
 
@@ -226,44 +215,19 @@ final class MonitoredQueue implements Queue<Runnable> {
         return delegate.parallelStream();
     }
 
-    /**
-     * Runnable Wrapper that register time spent in queue and execution time.
-     *
-     * @since 2.0
-     */
-    static final class TimedRunnable implements Runnable {
-        private final MeterRegistry registry;
-        private final Timer executionTimer;
-        private final Timer waitTimeTimer;
-        private final Timer globalWaitTimeTimer;
-        private final Timer globalExecutionTimeTimer;
-        private final Runnable delegate;
-        private final Timer.Sample idleSample;
-
-        TimedRunnable(MeterRegistry registry,
-                      Timer executionTimer,
-                      Timer waitTimeTimer,
-                      Timer globalExecutionTimeTimer,
-                      Timer globalWaitTimeTimer,
-                      Runnable delegate) {
-            this.registry = registry;
-            this.executionTimer = executionTimer;
-            this.waitTimeTimer = waitTimeTimer;
-            this.globalExecutionTimeTimer = globalExecutionTimeTimer;
-            this.globalWaitTimeTimer = globalWaitTimeTimer;
-            this.delegate = delegate;
-            this.idleSample = Timer.start(registry);
-        }
-
-        @Override
-        public void run() {
-            globalWaitTimeTimer.record(idleSample.stop(waitTimeTimer), NANOSECONDS);
-            final Timer.Sample executionSample = Timer.start(registry);
-            try {
-                delegate.run();
-            } finally {
-                globalExecutionTimeTimer.record(executionSample.stop(executionTimer), NANOSECONDS);
-            }
+    private record QueueMetrics(GroupMetrics group, Timer waitTime, Timer executionTime) {
+        Runnable time(Runnable task) {
+            group.taskCounter().increment();
+            Timer.Sample idleSample = Timer.start(group.meterRegistry());
+            return () -> {
+                group.globalWaitTimeTimer().record(idleSample.stop(waitTime), NANOSECONDS);
+                Timer.Sample executionSample = Timer.start(group.meterRegistry());
+                try {
+                    task.run();
+                } finally {
+                    group.globalExecutionTimer().record(executionSample.stop(executionTime), NANOSECONDS);
+                }
+            };
         }
     }
 }
