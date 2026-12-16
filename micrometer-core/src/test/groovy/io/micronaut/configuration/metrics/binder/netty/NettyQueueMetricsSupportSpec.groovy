@@ -32,6 +32,44 @@ class NettyQueueMetricsSupportSpec extends Specification {
 
     MeterRegistry registry = new SimpleMeterRegistry()
 
+    void "a meter callback can create another queue in the same group (startup complete: #started)"() {
+        given:
+        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport()
+        Queue<Runnable> second
+        registry.config().onMeterAdded { meter ->
+            if (meter.id.name == dot(NETTY, QUEUE, GLOBAL, ELEMENT, COUNT)) {
+                second = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+            }
+        }
+        if (started) {
+            support.bindTo(registry)
+        }
+
+        when:
+        Queue<Runnable> first = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+        if (!started) {
+            support.bindTo(registry)
+        }
+        first.offer { }
+        second.offer { }
+
+        then:
+        taskCounter(WORKER).count() == 2
+        queueSize(WORKER, "0").value() == 1
+        queueSize(WORKER, "1").value() == 1
+
+        when:
+        first.poll().run()
+        second.poll().run()
+
+        then:
+        globalTimer(WORKER, WAIT_TIME).count() == 2
+        globalTimer(WORKER, EXECUTION_TIME).count() == 2
+
+        where:
+        started << [false, true]
+    }
+
     void "queues created before, during and after registry initialization share group meters"() {
         given:
         NettyQueueMetricsSupport support = new NettyQueueMetricsSupport()
@@ -53,8 +91,18 @@ class NettyQueueMetricsSupportSpec extends Specification {
         executions.get() == 1
         registry.meters.empty
 
-        when:
+        when: 'a task submitted before binding runs after startup'
+        early.offer { executions.incrementAndGet() }
         new InstrumentedEventLoopTaskQueueFactory(support).onStartup(new StartupEvent(context))
+        early.poll().run()
+
+        then:
+        executions.get() == 2
+        taskCounter(WORKER).count() == 0
+        globalTimer(WORKER, WAIT_TIME).count() == 0
+        globalTimer(WORKER, EXECUTION_TIME).count() == 0
+
+        when:
         Queue<Runnable> late = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
         early.offer { executions.incrementAndGet() }
         during.add { executions.incrementAndGet() }
@@ -72,7 +120,7 @@ class NettyQueueMetricsSupportSpec extends Specification {
         late.poll().run()
 
         then:
-        executions.get() == 4
+        executions.get() == 5
         globalTimer(WORKER, WAIT_TIME).count() == 3
         globalTimer(WORKER, EXECUTION_TIME).count() == 3
     }

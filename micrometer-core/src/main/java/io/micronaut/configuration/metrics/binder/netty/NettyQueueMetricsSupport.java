@@ -31,8 +31,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.COUNT;
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.ELEMENT;
@@ -58,9 +56,7 @@ import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.dot;
 @NullMarked
 final class NettyQueueMetricsSupport {
 
-    private final ConcurrentMap<String, GroupMetrics> groupMetrics = new ConcurrentHashMap<>();
-    private final Map<String, Integer> groupCounters = new HashMap<>();
-    private final List<PendingQueue> pendingQueues = new ArrayList<>();
+    private final Map<String, QueueGroup> groups = new HashMap<>();
     private @Nullable MeterRegistry registry;
 
     Queue<Runnable> newTaskQueue(String kind, int maxCapacity) {
@@ -72,39 +68,69 @@ final class NettyQueueMetricsSupport {
 
     Queue<Runnable> wrapTaskQueue(String kind, Queue<Runnable> queue) {
         MonitoredQueue monitored = new MonitoredQueue(queue);
+        QueueGroup group;
         MeterRegistry current;
+        GroupMetrics metrics;
         int index;
-        synchronized (pendingQueues) {
-            index = groupCounters.merge(kind, 1, Integer::sum) - 1;
+        synchronized (groups) {
+            group = groups.computeIfAbsent(kind, QueueGroup::new);
+            index = group.nextIndex++;
+            metrics = group.metrics;
             current = registry;
-            if (current == null) {
-                pendingQueues.add(new PendingQueue(kind, index, monitored));
-                return monitored;
+            if (metrics == null) {
+                group.pending.add(new PendingQueue(index, monitored));
             }
         }
-        bind(current, kind, index, monitored);
+        if (metrics != null) {
+            monitored.bind(index, group.tag, metrics);
+        } else if (current != null) {
+            bindGroup(current, group);
+        }
         return monitored;
     }
 
     /**
      * Attach meters to existing queues and bind subsequent queues as they are created.
-     * Register meters outside the lock so registry callbacks can create other queues.
      */
     void bindTo(MeterRegistry current) {
-        List<PendingQueue> queues;
-        synchronized (pendingQueues) {
+        List<QueueGroup> existing;
+        synchronized (groups) {
             registry = current;
-            queues = List.copyOf(pendingQueues);
-            pendingQueues.clear();
+            existing = List.copyOf(groups.values());
         }
-        for (PendingQueue pending : queues) {
-            bind(current, pending.kind, pending.index, pending.queue);
+        for (QueueGroup group : existing) {
+            bindGroup(current, group);
         }
     }
 
-    private void bind(MeterRegistry current, String kind, int index, MonitoredQueue queue) {
-        GroupMetrics metrics = groupMetrics.computeIfAbsent(kind, name -> createGroupMetrics(current, name));
-        queue.bind(index, Tag.of(GROUP, kind), metrics);
+    private void bindGroup(MeterRegistry current, QueueGroup group) {
+        synchronized (groups) {
+            if (group.registering || group.metrics != null) {
+                return;
+            }
+            group.registering = true;
+        }
+        // Meter registration can call back into wrapTaskQueue. Leave those queues pending
+        // until all group meters are available, without holding the lock across callbacks.
+        GroupMetrics metrics;
+        List<PendingQueue> queues;
+        try {
+            metrics = createGroupMetrics(current, group.tag.getValue());
+        } catch (RuntimeException | Error e) {
+            synchronized (groups) {
+                group.registering = false;
+            }
+            throw e;
+        }
+        synchronized (groups) {
+            group.metrics = metrics;
+            group.registering = false;
+            queues = List.copyOf(group.pending);
+            group.pending.clear();
+        }
+        for (PendingQueue pending : queues) {
+            pending.queue.bind(pending.index, group.tag, metrics);
+        }
     }
 
     private static GroupMetrics createGroupMetrics(MeterRegistry registry, String kind) {
@@ -144,7 +170,19 @@ final class NettyQueueMetricsSupport {
         return "Global runnable execution time for the event loop queues.";
     }
 
-    private record PendingQueue(String kind, int index, MonitoredQueue queue) {
+    private static final class QueueGroup {
+        private final Tag tag;
+        private final List<PendingQueue> pending = new ArrayList<>();
+        private int nextIndex;
+        private boolean registering;
+        private @Nullable GroupMetrics metrics;
+
+        QueueGroup(String kind) {
+            this.tag = Tag.of(GROUP, kind);
+        }
+    }
+
+    private record PendingQueue(int index, MonitoredQueue queue) {
     }
 
     record GroupMetrics(MeterRegistry meterRegistry,
