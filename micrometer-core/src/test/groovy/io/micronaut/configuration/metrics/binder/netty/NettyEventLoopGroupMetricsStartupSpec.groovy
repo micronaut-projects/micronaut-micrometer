@@ -14,10 +14,12 @@ import io.micronaut.http.client.DefaultHttpClientConfiguration
 import io.micronaut.http.client.HttpVersionSelection
 import io.micronaut.http.client.RawHttpClient
 import io.micronaut.http.client.RawHttpClientRegistry
+import io.micronaut.inject.qualifiers.Qualifiers
 import io.netty.channel.DefaultEventLoop
 import io.netty.channel.EventLoopGroup
 import jakarta.inject.Singleton
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.TimeUnit
 
@@ -53,6 +55,50 @@ class NettyEventLoopGroupMetricsStartupSpec extends Specification {
 
         cleanup:
         context.close()
+    }
+
+    void "queue metrics record tasks on the startup client's event loop with executor metrics #executorEnabled"() {
+        given:
+        ApplicationContext context = ApplicationContext.builder([
+                'spec.name': SPEC_NAME,
+                'micronaut.metrics.enabled': true,
+                'micronaut.metrics.binders.netty.queues.enabled': true,
+                'micronaut.metrics.binders.executor.enabled': executorEnabled,
+                'micronaut.netty.event-loops.default.num-threads': 1
+        ]).build()
+
+        when:
+        context.start()
+
+        then:
+        ClientDependentMeterBinder binder = context.getBean(ClientDependentMeterBinder)
+        binder.client.is(context.getBean(StartupHttpClient).client)
+        binder.bound
+
+        when:
+        def loop = context.getBean(EventLoopGroup, Qualifiers.byName('default')).next()
+        MeterRegistry registry = context.getBean(MeterRegistry)
+        def tasks = registry.get('netty.queue.global.element.count').tag('group', 'worker').counter()
+        // Netty creates separate task and tail-task queues even for a single event loop.
+        def waitTimers = registry.get('netty.queue.wait.time').tag('group', 'worker').timers()
+        def executionTimers = registry.get('netty.queue.execution.time').tag('group', 'worker').timers()
+        double initialTasks = tasks.count()
+        long initialWaits = waitTimers*.count().sum()
+        long initialExecutions = executionTimers*.count().sum()
+        loop.submit({ } as Runnable).get(5, TimeUnit.SECONDS)
+
+        then: 'the execution timer is updated just after the submitted task completes'
+        new PollingConditions(timeout: 5).eventually {
+            tasks.count() > initialTasks
+            waitTimers*.count().sum() > initialWaits
+            executionTimers*.count().sum() > initialExecutions
+        }
+
+        cleanup:
+        context.close()
+
+        where:
+        executorEnabled << [false, true]
     }
 
     void "event loop metrics resolve the registry only after startup"() {
