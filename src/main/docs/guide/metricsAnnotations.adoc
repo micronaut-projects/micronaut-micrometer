@@ -2,6 +2,9 @@ You can use the Micrometer `@Timed` and `@Counted` annotations on any bean metho
 
 dependency:micronaut-micrometer-annotation[groupId="io.micronaut.micrometer", scope="annotationProcessor"]
 
+[.lang-typescript]
+NOTE: For TypeScript, put `micronaut-micrometer-annotation` on the classpath of the TypeScript compile tool instead, see https://docs.micronaut.io/latest/guide/#tsBuilding[Building an Application].
+
 The annotation processor dependency is required so Micronaut can create the AOP proxy for `@Timed` and `@Counted`.
 Without it, the annotations remain on the method, but no interceptor runs and no meter is recorded.
 
@@ -11,6 +14,9 @@ How the result of an invocation is measured depends on the return type of the me
 * Methods returning a `CompletionStage`, and Kotlin `suspend` functions, are timed and counted when the stage completes. The `exception` tag uses the cause of a `CompletionException` or `ExecutionException`.
 * Reactive methods (for example `Mono`, `Flux` or `Publisher`) are timed from subscription until the publisher completes, errors or is cancelled, once for each subscription. `@Timed` records a cancelled subscription with the tag `exception=CancellationException`. `@Counted` does not count it. A publisher that is never subscribed records nothing. A single-result publisher, such as a `Mono`, is recorded as a success when it emits its value, so a subscriber that cancels after receiving it, as `Flux.from(mono).next()` does, has already been timed and, unless `recordFailuresOnly` is set, counted as a success.
 * A method that throws before returning its `CompletionStage` or publisher is recorded as a failure.
+
+[.lang-typescript]
+An `async` method counts as one that returns a `CompletionStage`: it is measured until its promise settles. An `async *` generator counts as a publisher.
 
 `@Counted(recordFailuresOnly = true)` only counts failures, whatever the return type. `@Timed(longTask = true)` records a `LongTaskTimer` that tracks in-flight invocations instead of a `Timer`.
 

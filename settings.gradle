@@ -10,7 +10,7 @@ pluginManagement {
 }
 
 plugins {
-    id('io.micronaut.build.shared.settings') version '8.2.3'
+    id('io.micronaut.build.shared.settings') version '8.4.0'
 }
 
 rootProject.name = 'micrometer-parent'
@@ -54,6 +54,7 @@ include 'test-suite'
 include 'test-suite-groovy'
 include 'test-suite-kotlin'
 include 'test-suite-python'
+include 'test-suite-typescript'
 
 // micrometer-observation-kafka implements the KafkaConsumerProcessingObserver SPI of micronaut-kafka 6.3
 include 'micrometer-observation-kafka'
@@ -78,6 +79,8 @@ micronautBuild {
     importMicronautCatalog("micronaut-data")
     importMicronautCatalog("micronaut-validation")
     importMicronautCatalog("micronaut-reactor")
+    // until Micronaut Core 5.4.0 is released
+    requiresDevelopmentVersion("micronaut-core", "claude/typescript-spike-tsc-api")
 }
 
 dependencyResolutionManagement {

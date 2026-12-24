@@ -1,0 +1,13 @@
+plugins {
+    id 'io.micronaut.build.internal.micrometer-test-suite'
+    id 'io.micronaut.build.internal.typescript'
+}
+
+dependencies {
+    // The annotation processors of the TypeScript sources
+    typescriptCompiler mnValidation.micronaut.validation.processor
+    // creates the AOP proxies for @Timed / @Counted
+    typescriptCompiler projects.micronautMicrometerAnnotation
+
+    testImplementation "io.micronaut:micronaut-context-typescript"
+}
