@@ -1,6 +1,9 @@
 [versions]
 micronaut-platform = "5.2.10"
 micronaut = "5.3.1"
+micronaut-scala = "1.0.0-M3"
+# The compiler plugin of Micronaut Scala is published once per Scala version, so this must be a version it supports
+scala = "3.9.0"
 
 micronaut-gradle-plugin = "5.1.0"
 managed-metrics-core = '4.2.40'
@@ -109,6 +112,10 @@ gradle-micronaut = { module = "io.micronaut.gradle:micronaut-gradle-plugin", ver
 # Benchmarks only (not published)
 jmh-core = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
 jmh-generator-annprocess = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }
+
+# Scala
+micronaut-runtime-scala = { module = "io.micronaut.scala:micronaut-runtime-scala", version.ref = "micronaut-scala" }
+scala3-library = { module = "org.scala-lang:scala3-library_3", version.ref = "scala" }
 
 [plugins]
 jmh = { id = 'me.champeau.jmh', version.ref = 'jmh-gradle-plugin' }
