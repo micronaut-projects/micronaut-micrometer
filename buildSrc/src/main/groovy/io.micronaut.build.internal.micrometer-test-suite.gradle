@@ -1,7 +1,7 @@
 /*
  * Convention for the documentation test suites (test-suite, test-suite-groovy, test-suite-kotlin,
- * test-suite-python). The user guide `snippet::` macros resolve their sources in these projects,
- * so every example is compiled and tested in all four languages.
+ * test-suite-python, test-suite-scala). The user guide `snippet::` macros resolve their sources in these
+ * projects, so every example is compiled and tested in all five languages.
  */
 plugins {
     id 'java'
