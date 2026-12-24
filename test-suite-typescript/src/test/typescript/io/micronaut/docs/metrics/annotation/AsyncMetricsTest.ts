@@ -70,11 +70,13 @@ export class AsyncMetricsTest {
 
     @Test
     async aRejectedPromiseIsCountedAsAFailure(): Promise<void> {
+        let message: string | null = null;
         try {
             await this.slowService.refuse();
         } catch (e) {
-            Assertions.assertEquals("Refused", (e as Error).message);
+            message = (e as Error).message;
         }
+        Assertions.assertEquals("Refused", message);
 
         Assertions.assertEquals(1, this.meterRegistry.get("refused.count").tags("result", "failure").counter().count());
     }
