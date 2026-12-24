@@ -1,8 +1,8 @@
 // tag::imports[]
 import { ValueResolver } from "java:io.micrometer.common.annotation";
 import { Singleton } from "java:jakarta.inject";
-// end::imports[]
 import { Order } from "./Order";
+// end::imports[]
 
 // tag::class[]
 @Singleton

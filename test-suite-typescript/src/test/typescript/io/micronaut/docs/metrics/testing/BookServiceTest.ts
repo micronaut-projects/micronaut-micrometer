@@ -5,8 +5,8 @@ import { MeterRegistryAssert } from "java:io.micronaut.micrometer.test";
 import { MicronautTest } from "java:io.micronaut.test.extensions.junit5.annotation";
 import { Inject } from "java:jakarta.inject";
 import { Test } from "java:org.junit.jupiter.api";
-// end::imports[]
 import { BookService } from "./BookService";
+// end::imports[]
 
 // tag::class[]
 @MicronautTest

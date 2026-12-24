@@ -2,9 +2,9 @@
 import { Timed } from "java:io.micrometer.core.annotation";
 import { MeterTag } from "java:io.micrometer.core.aop";
 import { Singleton } from "java:jakarta.inject";
-// end::imports[]
 import { Order } from "./Order";
 import { RegionResolver } from "./RegionResolver";
+// end::imports[]
 
 // tag::class[]
 @Singleton

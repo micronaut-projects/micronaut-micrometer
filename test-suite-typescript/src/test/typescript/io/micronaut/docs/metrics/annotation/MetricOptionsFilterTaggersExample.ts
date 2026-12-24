@@ -2,8 +2,8 @@
 import { Timed } from "java:io.micrometer.core.annotation";
 import { MetricOptions } from "java:io.micronaut.configuration.metrics.annotation";
 import { Singleton } from "java:jakarta.inject";
-// end::imports[]
 import { MethodNameTagger } from "./MethodNameTagger";
+// end::imports[]
 
 // tag::class[]
 @Singleton
