@@ -1,9 +1,9 @@
 [versions]
 micronaut-platform = "5.2.11"
 micronaut = "5.3.3"
-micronaut-scala = "1.0.0-M3"
+micronaut-scala = "1.0.0-M6"
 # The compiler plugin of Micronaut Scala is published once per Scala version, so this must be a version it supports
-scala = "3.9.0"
+scala = "3.10.1"
 
 micronaut-gradle-plugin = "5.1.0"
 managed-metrics-core = '4.2.40'
@@ -24,7 +24,7 @@ guava = '33.8.0-jre'
 jackson2 = '2.23.1'
 amqp-client = '5.39.0'
 # only used by tests to decode OTLP requests
-opentelemetry-proto = '1.10.0-alpha'
+opentelemetry-proto = '1.12.0-alpha'
 
 micronaut-aws = "5.1.2"
 micronaut-cache = "6.2.0"
