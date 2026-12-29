@@ -734,6 +734,26 @@ class SimpleMeterRegistryConfigurer implements MeterRegistryConfigurer&lt;Simple
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micronaut.configuration.metrics.aggregator.MeterRegistryConfigurer
+import io.micronaut.configuration.metrics.annotation.RequiresMetrics
+import io.micronaut.core.annotation.Order
+import jakarta.inject.Singleton
+
+@Order(Int.MaxValue)
+@Singleton
+@RequiresMetrics
+class SimpleMeterRegistryConfigurer extends MeterRegistryConfigurer[SimpleMeterRegistry]:
+
+  override def configure(meterRegistry: SimpleMeterRegistry): Unit =
+    meterRegistry.config().commonTags("key", "value")
+
+  override def getType: Class[SimpleMeterRegistry] = classOf[SimpleMeterRegistry]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Micronaut can also add common tags to every meter via configuration. The legacy <code>micronaut.metrics.tags.<strong></code> prefix remains supported, and <code>micronaut.metrics.common-tags.</strong></code> is available as a clearer alias.
 When both prefixes configure the same tag key, <code>micronaut.metrics.common-tags.<strong></code> takes precedence.
@@ -972,6 +992,43 @@ class MeterFilterFactory {
         MeterFilter.renameTag("http.server.requests", "method", "httpmethod")
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.Tag
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.annotation.{Bean, Factory}
+import jakarta.inject.Singleton
+
+@Factory
+class MeterFilterFactory:
+
+  /**
+   * Add global tags to all metrics.
+   *
+   * @return meter filter
+   */
+  @Bean
+  @Singleton
+  def addCommonTagFilter(): MeterFilter =
+    MeterFilter.commonTags(java.util.List.of(Tag.of("scope", "demo")))
+
+  /**
+   * Rename a tag key for every metric beginning with a given prefix.
+   *
+   * This will rename the metric name http.server.requests tag value called `method` to `httpmethod`
+   *
+   * OLD: http.server.requests ['method':'GET", ...]
+   * NEW: http.server.requests ['httpmethod':'GET", ...]
+   *
+   * @return meter filter
+   */
+  @Bean
+  @Singleton
+  def renameFilter(): MeterFilter =
+    MeterFilter.renameTag("http.server.requests", "method", "httpmethod")</code></pre>
 </div>
 </div>
 <div class="sect3">
@@ -1696,6 +1753,28 @@ class TenantTagProvider implements HttpMetricsTagProvider {
         [Tag.of("tenant", value)]
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">HttpMetricsTagProvider Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.Tag
+import io.micronaut.configuration.metrics.binder.web.HttpMetricsTagProvider
+import io.micronaut.http.{HttpRequest, HttpResponse}
+import jakarta.inject.Singleton
+
+@Singleton
+class TenantTagProvider extends HttpMetricsTagProvider:
+
+  // a fixed set of values keeps the cardinality of the tag low
+  private val tenants = Set("acme", "globex")
+
+  override def getTags(request: HttpRequest[?], response: HttpResponse[?], throwable: Throwable): java.lang.Iterable[Tag] =
+    val tenant = Option(request.getHeaders.get("X-Tenant")) match
+      case None =&gt; "none"
+      case Some(name) if tenants.contains(name) =&gt; name
+      case Some(_) =&gt; "other"
+    java.util.List.of(Tag.of("tenant", tenant))</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -2965,6 +3044,25 @@ class IndexController {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Custom Metrics Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.MeterRegistry
+import io.micronaut.http.annotation.{Controller, Get}
+import jakarta.validation.constraints.NotBlank
+import reactor.core.publisher.Mono
+
+@Controller
+class IndexController(meterRegistry: MeterRegistry):
+
+  @Get("/hello/{name}")
+  def hello(@NotBlank name: String): Mono[String] =
+    meterRegistry
+      .counter("web.access", "controller", "index", "action", "hello")
+      .increment()
+    Mono.just(s"Hello $name")</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -3031,6 +3129,16 @@ class OutOfStockException extends RuntimeException implements HttpResponseProvid
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">ExceptionHandler Reporting Example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micronaut.http.{HttpResponse, HttpResponseProvider}
+
+class OutOfStockException extends RuntimeException, HttpResponseProvider:
+
+  override def getResponse: HttpResponse[?] = HttpResponse.ok(0)</code></pre>
+</div>
+</div>
 </div>
 </div>
 
@@ -3078,6 +3186,22 @@ build = [
 <div class="paragraph">
 <p>The annotation processor dependency is required so Micronaut can create the AOP proxy for <code>@Timed</code> and <code>@Counted</code>.
 Without it, the annotations remain on the method, but no interceptor runs and no meter is recorded.</p>
+</div>
+<div class="openblock multi-language-text lang-scala">
+<div class="content">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+For Scala, set up the Micronaut compiler plugin as described in the <a href="https://micronaut-projects.github.io/micronaut-scala/1.0.0-M3/guide/#buildTools">Micronaut Scala guide</a>, and add <code>micronaut-micrometer-annotation</code> to the compile classpath, for example with the <code>compileOnly</code> configuration in Gradle. The Micronaut compiler plugin for Scala loads processors from there instead of from an annotation processor path.
+</td>
+</tr>
+</table>
+</div>
+</div>
 </div>
 <div class="paragraph">
 <p>How the result of an invocation is measured depends on the return type of the method:</p>
@@ -3217,6 +3341,26 @@ class OrderService {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">@MeterTag example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.annotation.Timed
+import io.micrometer.core.aop.MeterTag
+import jakarta.inject.Singleton
+
+@Singleton
+class OrderService:
+
+  @Timed("orders.lookup")
+  @MeterTag("status") // <b class="conum">(1)</b>
+  @MeterTag(key = "label", expression = "#{ 'tenant-' + #tenant }") // <b class="conum">(2)</b>
+  def lookup(
+    @MeterTag("tenant") tenant: String, // <b class="conum">(3)</b>
+    @MeterTag(key = "region", resolver = classOf[RegionResolver]) order: Order // <b class="conum">(4)</b>
+  ): String =
+    "shipped"</code></pre>
+</div>
+</div>
 <div class="colist arabic">
 <table>
 <tr>
@@ -3293,6 +3437,21 @@ class RegionResolver implements ValueResolver {
         ((Order) parameter).region()
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">ValueResolver example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.common.annotation.ValueResolver
+import jakarta.inject.Singleton
+
+@Singleton
+class RegionResolver extends ValueResolver:
+
+  override def resolve(parameter: Object): String =
+    parameter match
+      case Order(region) =&gt; region
+      case _ =&gt; ""</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -3374,6 +3533,21 @@ class MethodNameTagger extends AbstractMethodTagger {
         [Tag.of("method", context.methodName)]
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">MetricsTagger example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.Tag
+import io.micronaut.aop.MethodInvocationContext
+import io.micronaut.configuration.metrics.aggregator.AbstractMethodTagger
+import jakarta.inject.Singleton
+
+@Singleton
+class MethodNameTagger extends AbstractMethodTagger:
+
+  override def buildTags(context: MethodInvocationContext[Object, Object]): java.util.List[Tag] =
+    java.util.List.of(Tag.of("method", context.getMethodName))</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -3463,6 +3637,26 @@ class MetricOptionsFilterTaggersExample {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">MetricOptions filtering taggers example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.annotation.Timed
+import io.micronaut.configuration.metrics.annotation.MetricOptions
+import jakarta.inject.Singleton
+
+@Singleton
+class MetricOptionsFilterTaggersExample:
+
+  @MetricOptions(
+    filterTaggers = true, // Specify that not all taggers should be applied
+    taggers = Array(classOf[MethodNameTagger]) // Specific taggers to apply
+  )
+  @Timed("do_something")
+  def doSomething(): Unit =
+    // ...
+    ()</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The <code>MetricOptions</code> annotation also provides a means of only processing / publishing a metric based on an <code>EvaluatedExpression</code></p>
 </div>
@@ -3546,6 +3740,26 @@ class MetricOptionsConditionExample {
         // ...
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">MetricOptions condition example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.annotation.Timed
+import io.micronaut.configuration.metrics.annotation.MetricOptions
+import jakarta.inject.Singleton
+
+@Singleton
+class MetricOptionsConditionExample:
+
+  @MetricOptions(
+    // If condition is set, the metric will only be processed and published when it evaluates to true
+    condition = "#{ env['property'] == 'true' }"
+  )
+  @Timed("do_something_conditionally")
+  def doSomething(): Unit =
+    // ...
+    ()</code></pre>
 </div>
 </div>
 </div>
@@ -6186,6 +6400,23 @@ class NewRelicThreadMetricsFilter implements BeanCreatedEventListener&lt;NewReli
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Excluding the thread meters from New Relic</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import com.newrelic.telemetry.micrometer.NewRelicRegistry
+import io.micrometer.core.instrument.config.MeterFilter
+import io.micronaut.context.event.{BeanCreatedEvent, BeanCreatedEventListener}
+import jakarta.inject.Singleton
+
+@Singleton
+class NewRelicThreadMetricsFilter extends BeanCreatedEventListener[NewRelicRegistry]:
+
+  override def onCreated(event: BeanCreatedEvent[NewRelicRegistry]): NewRelicRegistry =
+    val registry = event.getBean
+    registry.config().meterFilter(MeterFilter.denyNameStartsWith("jvm.threads"))
+    registry</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>A <code>MeterFilter</code> bean is not equivalent: it is installed on the composite registry, so it would also exclude the thread meters from every other registry.</p>
 </div>
@@ -8306,6 +8537,33 @@ class BookServiceTest extends Specification {
             .hasObservationWithNameEqualTo("books.lookup")
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Test example</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micrometer.core.instrument.{MeterRegistry, Tags}
+import io.micrometer.observation.tck.{TestObservationRegistry, TestObservationRegistryAssert}
+import io.micronaut.micrometer.test.MeterRegistryAssert
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import org.junit.jupiter.api.Test
+
+@MicronautTest
+class BookServiceTest(
+  meterRegistry: MeterRegistry,
+  observationRegistry: TestObservationRegistry,
+  bookService: BookService
+):
+
+  @Test
+  def recordsMetricsAndObservations(): Unit =
+    bookService.find("Dune")
+
+    MeterRegistryAssert.assertThat(meterRegistry)
+      .hasTimerWithNameAndTags("books.find", Tags.of("exception", "none"), 1)
+
+    TestObservationRegistryAssert.assertThat(observationRegistry)
+      .hasObservationWithNameEqualTo("books.lookup")</code></pre>
 </div>
 </div>
 <table class="tableblock frame-all grid-all stretch">
