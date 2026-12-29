@@ -19,16 +19,18 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.Timer;
-import io.micronaut.context.BeanProvider;
 import io.micronaut.context.annotation.BootstrapContextCompatible;
 import io.micronaut.core.annotation.Internal;
 import io.netty.util.internal.PlatformDependent;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.COUNT;
 import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.ELEMENT;
@@ -51,15 +53,11 @@ import static io.micronaut.configuration.metrics.binder.netty.NettyMetrics.dot;
 @Singleton
 @BootstrapContextCompatible
 @Internal
+@NullMarked
 final class NettyQueueMetricsSupport {
 
-    private final BeanProvider<MeterRegistry> meterRegistryProvider;
-    private final ConcurrentMap<String, GroupMetrics> groupMetrics = new ConcurrentHashMap<>();
-    private final ConcurrentMap<String, AtomicInteger> groupCounters = new ConcurrentHashMap<>();
-
-    NettyQueueMetricsSupport(BeanProvider<MeterRegistry> meterRegistryProvider) {
-        this.meterRegistryProvider = meterRegistryProvider;
-    }
+    private final Map<String, QueueGroup> groups = new HashMap<>();
+    private @Nullable MeterRegistry registry;
 
     Queue<Runnable> newTaskQueue(String kind, int maxCapacity) {
         Queue<Runnable> queue = maxCapacity == Integer.MAX_VALUE
@@ -69,21 +67,73 @@ final class NettyQueueMetricsSupport {
     }
 
     Queue<Runnable> wrapTaskQueue(String kind, Queue<Runnable> queue) {
-        GroupMetrics metrics = groupMetrics.computeIfAbsent(kind, this::createGroupMetrics);
-        int index = groupCounters.computeIfAbsent(kind, ignored -> new AtomicInteger(-1)).incrementAndGet();
-        return new MonitoredQueue(
-                index,
-                metrics.meterRegistry,
-                Tag.of(GROUP, kind),
-                metrics.taskCounter,
-                metrics.globalWaitTimeTimer,
-                metrics.globalExecutionTimer,
-                queue
-        );
+        MonitoredQueue monitored = new MonitoredQueue(queue);
+        QueueGroup group;
+        MeterRegistry current;
+        GroupMetrics metrics;
+        int index;
+        synchronized (groups) {
+            group = groups.computeIfAbsent(kind, QueueGroup::new);
+            index = group.nextIndex++;
+            metrics = group.metrics;
+            current = registry;
+            if (metrics == null) {
+                group.pending.add(new PendingQueue(index, monitored));
+            }
+        }
+        if (metrics != null) {
+            monitored.bind(index, group.tag, metrics);
+        } else if (current != null) {
+            bindGroup(current, group);
+        }
+        return monitored;
     }
 
-    private GroupMetrics createGroupMetrics(String kind) {
-        MeterRegistry registry = meterRegistryProvider.get();
+    /**
+     * Attach meters to existing queues and bind subsequent queues as they are created.
+     */
+    void bindTo(MeterRegistry current) {
+        List<QueueGroup> existing;
+        synchronized (groups) {
+            registry = current;
+            existing = List.copyOf(groups.values());
+        }
+        for (QueueGroup group : existing) {
+            bindGroup(current, group);
+        }
+    }
+
+    private void bindGroup(MeterRegistry current, QueueGroup group) {
+        synchronized (groups) {
+            if (group.registering || group.metrics != null) {
+                return;
+            }
+            group.registering = true;
+        }
+        // Meter registration can call back into wrapTaskQueue. Leave those queues pending
+        // until all group meters are available, without holding the lock across callbacks.
+        GroupMetrics metrics;
+        List<PendingQueue> queues;
+        try {
+            metrics = createGroupMetrics(current, group.tag.getValue());
+        } catch (RuntimeException | Error e) {
+            synchronized (groups) {
+                group.registering = false;
+            }
+            throw e;
+        }
+        synchronized (groups) {
+            group.metrics = metrics;
+            group.registering = false;
+            queues = List.copyOf(group.pending);
+            group.pending.clear();
+        }
+        for (PendingQueue pending : queues) {
+            pending.queue.bind(pending.index, group.tag, metrics);
+        }
+    }
+
+    private static GroupMetrics createGroupMetrics(MeterRegistry registry, String kind) {
         Counter taskCounter = Counter.builder(dot(NETTY, QUEUE, GLOBAL, ELEMENT, COUNT))
                 .tag(GROUP, kind)
                 .register(registry);
@@ -120,9 +170,24 @@ final class NettyQueueMetricsSupport {
         return "Global runnable execution time for the event loop queues.";
     }
 
-    private record GroupMetrics(MeterRegistry meterRegistry,
-                                Counter taskCounter,
-                                Timer globalWaitTimeTimer,
-                                Timer globalExecutionTimer) {
+    private static final class QueueGroup {
+        private final Tag tag;
+        private final List<PendingQueue> pending = new ArrayList<>();
+        private int nextIndex;
+        private boolean registering;
+        private @Nullable GroupMetrics metrics;
+
+        QueueGroup(String kind) {
+            this.tag = Tag.of(GROUP, kind);
+        }
+    }
+
+    private record PendingQueue(int index, MonitoredQueue queue) {
+    }
+
+    record GroupMetrics(MeterRegistry meterRegistry,
+                        Counter taskCounter,
+                        Timer globalWaitTimeTimer,
+                        Timer globalExecutionTimer) {
     }
 }

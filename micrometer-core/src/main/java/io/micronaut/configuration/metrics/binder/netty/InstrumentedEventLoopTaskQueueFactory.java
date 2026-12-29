@@ -15,10 +15,13 @@
  */
 package io.micronaut.configuration.metrics.binder.netty;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.configuration.metrics.annotation.RequiresMetrics;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.context.event.StartupEvent;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.http.server.netty.NettyHttpServer;
+import io.micronaut.runtime.event.annotation.EventListener;
 import io.netty.channel.EventLoopTaskQueueFactory;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
@@ -50,6 +53,13 @@ final class InstrumentedEventLoopTaskQueueFactory implements EventLoopTaskQueueF
      */
     public InstrumentedEventLoopTaskQueueFactory(NettyQueueMetricsSupport queueMetricsSupport) {
         this.queueMetricsSupport = queueMetricsSupport;
+    }
+
+    @EventListener
+    void onStartup(StartupEvent event) {
+        // Creating the registry can instantiate a binder that requests the same HTTP client
+        // whose event loop is being built. Resolve it outside queue construction.
+        queueMetricsSupport.bindTo(event.getSource().getBean(MeterRegistry.class));
     }
 
     @Override

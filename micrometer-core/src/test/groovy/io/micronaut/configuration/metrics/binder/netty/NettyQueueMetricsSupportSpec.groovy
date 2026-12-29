@@ -5,7 +5,9 @@ import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.micronaut.context.BeanContext
 import io.micronaut.context.BeanProvider
+import io.micronaut.context.event.StartupEvent
 import io.micronaut.http.netty.channel.EventLoopGroupConfiguration
 import io.micronaut.http.server.netty.configuration.NettyHttpServerConfiguration
 import spock.lang.Specification
@@ -30,9 +32,102 @@ class NettyQueueMetricsSupportSpec extends Specification {
 
     MeterRegistry registry = new SimpleMeterRegistry()
 
+    void "a meter callback can create another queue in the same group (startup complete: #started)"() {
+        given:
+        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport()
+        Queue<Runnable> second
+        registry.config().onMeterAdded { meter ->
+            if (meter.id.name == dot(NETTY, QUEUE, GLOBAL, ELEMENT, COUNT)) {
+                second = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+            }
+        }
+        if (started) {
+            support.bindTo(registry)
+        }
+
+        when:
+        Queue<Runnable> first = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+        if (!started) {
+            support.bindTo(registry)
+        }
+        first.offer { }
+        second.offer { }
+
+        then:
+        taskCounter(WORKER).count() == 2
+        queueSize(WORKER, "0").value() == 1
+        queueSize(WORKER, "1").value() == 1
+
+        when:
+        first.poll().run()
+        second.poll().run()
+
+        then:
+        globalTimer(WORKER, WAIT_TIME).count() == 2
+        globalTimer(WORKER, EXECUTION_TIME).count() == 2
+
+        where:
+        started << [false, true]
+    }
+
+    void "queues created before, during and after registry initialization share group meters"() {
+        given:
+        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport()
+        Queue<Runnable> early = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+        Queue<Runnable> during
+        BeanContext context = Stub() {
+            getBean(MeterRegistry) >> {
+                during = support.newTaskQueue(WORKER, Integer.MAX_VALUE)
+                registry
+            }
+        }
+        AtomicInteger executions = new AtomicInteger()
+
+        when: 'the event loop can run tasks without a registry'
+        early.offer { executions.incrementAndGet() }
+        early.poll().run()
+
+        then:
+        executions.get() == 1
+        registry.meters.empty
+
+        when: 'a task submitted before binding runs after startup'
+        early.offer { executions.incrementAndGet() }
+        new InstrumentedEventLoopTaskQueueFactory(support).onStartup(new StartupEvent(context))
+        early.poll().run()
+
+        then:
+        executions.get() == 2
+        taskCounter(WORKER).count() == 0
+        globalTimer(WORKER, WAIT_TIME).count() == 0
+        globalTimer(WORKER, EXECUTION_TIME).count() == 0
+
+        when:
+        Queue<Runnable> late = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
+        early.offer { executions.incrementAndGet() }
+        during.add { executions.incrementAndGet() }
+        late.offer { executions.incrementAndGet() }
+
+        then:
+        taskCounter(WORKER).count() == 3
+        queueSize(WORKER, "0").value() == 1
+        queueSize(WORKER, "1").value() == 1
+        queueSize(WORKER, "2").value() == 1
+
+        when:
+        early.poll().run()
+        during.poll().run()
+        late.poll().run()
+
+        then:
+        executions.get() == 5
+        globalTimer(WORKER, WAIT_TIME).count() == 3
+        globalTimer(WORKER, EXECUTION_TIME).count() == 3
+    }
+
     void "test parent and worker queues share global meters and record task metrics"() {
         given:
-        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport(meterRegistryProvider())
+        NettyQueueMetricsSupport support = startedSupport()
         Queue<Runnable> parentQueue = support.wrapTaskQueue(PARENT, new ArrayDeque<Runnable>())
         Queue<Runnable> workerQueue = support.wrapTaskQueue(WORKER, new ArrayDeque<Runnable>())
         AtomicInteger executions = new AtomicInteger()
@@ -63,7 +158,7 @@ class NettyQueueMetricsSupportSpec extends Specification {
 
     void "test new task queue supports bounded and unbounded capacities"() {
         given:
-        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport(meterRegistryProvider())
+        NettyQueueMetricsSupport support = startedSupport()
 
         when:
         Queue<Runnable> unbounded = support.newTaskQueue(PARENT, Integer.MAX_VALUE)
@@ -88,7 +183,7 @@ class NettyQueueMetricsSupportSpec extends Specification {
         BeanProvider<NettyHttpServerConfiguration> serverConfigurationProvider = Stub() {
             find(_) >> Optional.empty()
         }
-        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport(meterRegistryProvider())
+        NettyQueueMetricsSupport support = startedSupport()
         InstrumentedTaskQueueInterceptor interceptor = new InstrumentedTaskQueueInterceptor(serverConfigurationProvider, support)
 
         when:
@@ -111,10 +206,10 @@ class NettyQueueMetricsSupportSpec extends Specification {
         queueSize("other", "0").value() == 1
     }
 
-    private BeanProvider<MeterRegistry> meterRegistryProvider() {
-        Stub(BeanProvider) {
-            get() >> registry
-        }
+    private NettyQueueMetricsSupport startedSupport() {
+        NettyQueueMetricsSupport support = new NettyQueueMetricsSupport()
+        support.bindTo(registry)
+        support
     }
 
     private Counter taskCounter(String group) {
