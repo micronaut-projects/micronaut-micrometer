@@ -5,6 +5,11 @@ dependency:micronaut-micrometer-annotation[groupId="io.micronaut.micrometer", sc
 The annotation processor dependency is required so Micronaut can create the AOP proxy for `@Timed` and `@Counted`.
 Without it, the annotations remain on the method, but no interceptor runs and no meter is recorded.
 
+[.multi-language-text.lang-scala]
+--
+NOTE: For Scala, set up the Micronaut compiler plugin as described in the https://micronaut-projects.github.io/micronaut-scala/1.0.0-M3/guide/#buildTools[Micronaut Scala guide], and add `micronaut-micrometer-annotation` to the compile classpath, for example with the `compileOnly` configuration in Gradle. The Micronaut compiler plugin for Scala loads processors from there instead of from an annotation processor path.
+--
+
 How the result of an invocation is measured depends on the return type of the method:
 
 * Synchronous methods are timed and counted when the method returns or throws.

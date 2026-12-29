@@ -1,0 +1,6 @@
+# The New Relic Telemetry registry is on the classpath for its documentation example, which enables it
+micronaut:
+  metrics:
+    export:
+      newrelic:
+        enabled: false
